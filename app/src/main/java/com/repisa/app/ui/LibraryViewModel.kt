@@ -71,6 +71,8 @@ data class ViewOptions(
     val collections: List<GameCollection> = emptyList(),
     /** Solo los juegos de esta consola (al elegirla en «Mis consolas»). */
     val console: String? = null,
+    /** Juegos quitados de «Seguir jugando» → cuándo (vuelven si se juegan después). */
+    val continueHidden: Map<String, Long> = emptyMap(),
 )
 
 /** Colección propia del usuario (repisa con nombre). */
@@ -94,6 +96,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             sort = runCatching { SortMode.valueOf(settings.sortMode) }.getOrDefault(SortMode.ALPHA),
             group = runCatching { GroupMode.valueOf(settings.groupMode) }.getOrDefault(GroupMode.NONE),
             continueShelf = settings.continueShelf,
+            continueHidden = settings.continueHidden,
             collections = runCatching {
                 kotlinx.serialization.json.Json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(GameCollection.serializer()),
                     settings.collectionsJson ?: "[]")
@@ -102,6 +105,14 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     )
 
     fun setContinueShelf(on: Boolean) { settings.continueShelf = on; _options.update { it.copy(continueShelf = on) } }
+
+    /** Quita un juego de «Seguir jugando» (vuelve solo si se juega otra vez después). */
+    fun hideFromContinue(game: Game) {
+        val now = System.currentTimeMillis()
+        val next = _options.value.continueHidden + (listOf(game.id) + game.copyIds).associateWith { now }
+        settings.continueHidden = next
+        _options.update { it.copy(continueHidden = next) }
+    }
     val options: StateFlow<ViewOptions> = _options.asStateFlow()
 
     /** Texto de progreso de la sincronización (null = sin tareas). */
@@ -219,7 +230,8 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Carga los logros de un juego (caché de 1 día; [force] para pedirlos ya). */
     fun loadAchievements(game: Game, force: Boolean = false) = viewModelScope.launch {
-        val cached = achievementStore.cached(game.id)
+        // Leer del disco fuera del hilo de la pantalla (se llama al abrir la ficha).
+        val cached = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { achievementStore.cached(game.id) }
         if (cached != null) achievements.update { it + (game.id to cached) }
         if (!force && cached != null && System.currentTimeMillis() - cached.fetchedAt < 86_400_000L) return@launch
         if (game.id in achievementsLoading.value) return@launch
@@ -228,9 +240,43 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         val fresh = result.getOrNull()
         // Si el servicio no respondió, se avisa con «Reintentar» en vez de decir que el juego no tiene logros.
         achievementErrors.update { if (result.isFailure) it + game.id else it - game.id }
-        if (fresh != null) achievementStore.save(game.id, fresh)
+        if (fresh != null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { achievementStore.save(game.id, fresh) }
         publishAchievements(game, fresh ?: cached)
         achievementsLoading.update { it - game.id }
+    }
+
+    /** Un aviso de «¡Logro conseguido!» (se enseñan arriba de uno en uno). */
+    data class AchievementToast(val id: Long, val achievement: com.repisa.app.sources.Achievement, val game: String)
+
+    /** Logros conseguidos en la última partida, en cola. */
+    val achievementToasts = MutableStateFlow<List<AchievementToast>>(emptyList())
+    fun dismissAchievementToast(id: Long) = achievementToasts.update { list -> list.filter { it.id != id } }
+
+    /** Logros ya avisados (juego|logro): cada uno se avisa una sola vez, aunque se jueguen dos partidas seguidas. */
+    private val toasted = java.util.Collections.synchronizedSet(HashSet<String>())
+    private var toastSeq = 0L
+
+    /**
+     * Tras una partida: mira los logros del juego y enseña los conseguidos durante ella (por su fecha). Espera unos
+     * segundos (lo que tarda la transición de vuelta y que el juego los envíe a Steam); mientras se juega, nada.
+     */
+    private fun checkNewAchievements(game: Game, since: Long) {
+        if (!settings.achievementAlerts) return
+        val ra = settings.raUser != null && settings.raApiKey != null
+        val supported = game.source == Source.STEAM ||
+            (game.source == Source.EMULATOR && ra && game.consoleId in com.repisa.app.sources.Achievements.raConsoles)
+        if (!supported) return
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(6000)
+            // Si ya se estaban cargando sus logros por detrás, se espera a esa carga y luego se piden de nuevo.
+            var waited = 0
+            while (game.id in achievementsLoading.value && waited < 30_000) { kotlinx.coroutines.delay(500); waited += 500 }
+            loadAchievements(game, force = true).join()
+            val set = achievements.value[game.id] ?: return@launch
+            val new = set.items.filter { !it.manual && (it.unlockedAt ?: 0L) >= since && toasted.add(game.id + "|" + it.id) }
+                .sortedBy { it.unlockedAt }
+            if (new.isNotEmpty()) achievementToasts.update { list -> list + new.map { AchievementToast(++toastSeq, it, game.title) } }
+        }
     }
 
     /** Marca o desmarca a mano un logro (juegos de Epic con la lista de Steam, o perfil de Steam privado). */
@@ -345,6 +391,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }.take(80)
             for (g in pending) {
+                waitWhilePlaying()
                 loadAchievements(g).join()
                 kotlinx.coroutines.delay(1200)
             }
@@ -631,25 +678,32 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                     g.otherTitles.any { it.lowercase().contains(q) } ||
                     g.genres.any { it.lowercase().contains(q) } || g.console.name.lowercase().contains(q))
         }
-        val sorted = when (o.sort) {
-            SortMode.ALPHA -> filtered.sortedBy { it.sortKey }
-            SortMode.PLAYTIME -> filtered.sortedWith(compareByDescending<Game> { it.totalMinutes }.thenBy { it.sortKey })
-            SortMode.RECENT -> filtered.sortedWith(compareByDescending<Game> { it.lastPlayedAny ?: 0 }.thenBy { it.sortKey })
-            SortMode.YEAR -> filtered.sortedWith(compareBy<Game> { it.releaseYear ?: 9999 }.thenBy { it.sortKey })
-            SortMode.CONSOLE -> filtered.sortedWith(compareBy<Game> { it.console.year }.thenBy { it.console.name }.thenBy { it.sortKey })
-            SortMode.RATING -> filtered.sortedWith(compareByDescending<Game> { it.rating?.overall ?: -1f }.thenBy { it.sortKey })
-            SortMode.METACRITIC -> filtered.sortedWith(compareByDescending<Game> { it.metascore ?: -1 }.thenBy { it.sortKey })
-            SortMode.ACHIEVEMENTS -> filtered.sortedWith(compareByDescending<Game> { g ->
-                g.achTotal?.takeIf { it > 0 }?.let { (g.achUnlocked ?: 0).toFloat() / it } ?: -1f
-            }.thenBy { it.sortKey })
-        }
+        // El nombre para ordenar se calcula una vez por juego (antes, en cada comparación: miles de veces).
+        class K(val g: Game) { val key = g.sortKey }
+        val byKey = compareBy<K> { it.key }
+        val sorted = filtered.map(::K).sortedWith(when (o.sort) {
+            SortMode.ALPHA -> byKey
+            SortMode.PLAYTIME -> compareByDescending<K> { it.g.totalMinutes }.then(byKey)
+            SortMode.RECENT -> compareByDescending<K> { it.g.lastPlayedAny ?: 0 }.then(byKey)
+            SortMode.YEAR -> compareBy<K> { it.g.releaseYear ?: 9999 }.then(byKey)
+            SortMode.CONSOLE -> compareBy<K> { it.g.console.year }.thenBy { it.g.console.name }.then(byKey)
+            SortMode.RATING -> compareByDescending<K> { it.g.rating?.overall ?: -1f }.then(byKey)
+            SortMode.METACRITIC -> compareByDescending<K> { it.g.metascore ?: -1 }.then(byKey)
+            SortMode.ACHIEVEMENTS -> compareByDescending<K> { k ->
+                k.g.achTotal?.takeIf { it > 0 }?.let { (k.g.achUnlocked ?: 0).toFloat() / it } ?: -1f
+            }.then(byKey)
+        }).map { it.g }
         fun group(title: String, games: List<Game>, key: String = "grp:${o.group.name}:$title", consoleId: String? = null) =
             ShelfGroup(title, "${L10n.games(games.size)} · ${hours(games)}", games, key, consoleId)
 
         // «Seguir jugando»: los últimos jugados (90 días), arriba del todo, sin buscar.
         val cont = if (o.continueShelf && q.isEmpty()) {
             val since = System.currentTimeMillis() - 90L * 86_400_000
-            sorted.filter { (it.lastPlayedAny ?: 0) > since }.sortedByDescending { it.lastPlayedAny }.take(8)
+            // Sin los que quitaste (salvo que los hayas vuelto a jugar después); la balda solo muestra los que caben en una.
+            sorted.filter { g ->
+                val last = g.lastPlayedAny ?: 0
+                last > since && (listOf(g.id) + g.copyIds).none { id -> (o.continueHidden[id] ?: -1L) >= last }
+            }.sortedByDescending { it.lastPlayedAny }.take(20)
         } else emptyList()
         val head = if (cont.isEmpty()) emptyList() else listOf(ShelfGroup(L10n.s(R.string.shelf_continue), L10n.s(R.string.shelf_continue_sub), cont, "continue"))
 
@@ -777,6 +831,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         status.value = L10n.s(R.string.status_syncing, source.label)
         return try {
             val known = _games.value.associateBy { it.id }
+            var complete = true
             val fresh: List<Game> = when (source) {
                 Source.STEAM -> steamSource().let { src ->
                     src.fetchGames().also {
@@ -784,9 +839,13 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 Source.EPIC -> epic.fetchGames(known)
-                Source.EMULATOR -> EmulatorSource(getApplication(), settings).fetchGames { status.value = it }
-                    .also { frontendReport.value = settings.frontendReport }
+                Source.EMULATOR -> EmulatorSource(getApplication(), settings).let { src ->
+                    src.fetchGames { status.value = it }.also { complete = src.complete }
+                }.also { frontendReport.value = settings.frontendReport }
             }
+            // Una fuente que tenía juegos y ahora no devuelve ninguno: casi seguro un fallo (sin permiso, sin conexión,
+            // tarjeta sacada), no que se hayan borrado todos. No se quita nada de la repisa.
+            if (fresh.isEmpty() && known.values.any { it.source == source }) complete = false
             mutex.withLock {
                 val current = _games.value.associateBy { it.id }
                 // Un juego que vuelve (cuenta vinculada otra vez) recupera su estado, nota, notas, colecciones...
@@ -811,7 +870,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                 val freshIds = merged.map { it.id }.toSet()
                 // Lo que la fuente ya no devuelve sale de la repisa (juego desinstalado, ROM borrada...), pero lo tuyo
                 // se guarda por si vuelve.
-                removeGamesLocked { it.source == source && it.id !in freshIds }
+                if (complete) removeGamesLocked { it.source == source && it.id !in freshIds }
                 _games.value = _games.value.filter { it.id !in freshIds } + merged
                 store.save(_games.value)
                 if (restored.isNotEmpty()) {
@@ -885,6 +944,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             // Primero los juegos sin género (lo que más se nota), luego el resto.
             val pending = _games.value.filter { metadata.needsWork(it) }.sortedBy { it.genres.isNotEmpty() }
             pending.forEachIndexed { i, g ->
+                waitWhilePlaying()
                 status.value = L10n.s(R.string.status_metadata, i + 1, pending.size)
                 val enriched = runCatching { metadata.enrich(g) }.getOrElse { g.copy(metaFetched = true) }
                 replace(enriched, save = i % 10 == 9 || i == pending.lastIndex)
@@ -936,6 +996,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         val epic = _games.value.filter { !it.userEdited && it.source == Source.EPIC && it.genres.isNotEmpty() && !it.steamChecked }
         var ok = true
         epic.forEachIndexed { i, g ->
+            waitWhilePlaying()
             status.value = L10n.s(R.string.status_genres, i + 1, epic.size)
             val r = runCatching { com.repisa.app.sources.SteamSource.searchByName(g.title) }
             if (r.isFailure) { ok = false; return@forEachIndexed }
@@ -999,6 +1060,10 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         )
         else enriched.copy(
             favorite = current.favorite,
+            // Lo que pudo cambiar mientras se buscaban los datos (copia preferente, jugar, sincronizar): se conserva.
+            preferredCopy = current.preferredCopy, noMerge = current.noMerge,
+            playtimeMinutes = current.playtimeMinutes,
+            lastPlayed = listOfNotNull(current.lastPlayed, enriched.lastPlayed).maxOrNull(),
             trackedMinutes = current.trackedMinutes,
             manualMinutes = current.manualMinutes,
             notes = current.notes,
@@ -1166,11 +1231,70 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         launching.value = LaunchRequest(game, kind, preview = true)
     }
 
+    /**
+     * Mientras hay una partida en curso, el trabajo de fondo (carátulas, géneros, logros...) espera: así no le quita
+     * procesador, batería ni temperatura al juego. Sigue solo al volver a Repisa.
+     */
+    private suspend fun waitWhilePlaying() {
+        while (settings.pendingSessionGame != null) kotlinx.coroutines.delay(3000)
+    }
+
+    /**
+     * Cierra el juego en curso: Repisa vuelve a la pantalla de arriba (con la ficha del juego) y el emulador o el juego
+     * se cierra del todo, sin quedarse en «tareas». La sesión se anota al volver, como siempre.
+     */
+    /** true desde que se pulsa la ✕ hasta un poco después (para no cerrar dos veces ni pasar a burbuja a mitad). */
+    @Volatile var closing = false
+        private set
+
+    fun closeGame(from: android.content.Context) {
+        val app = getApplication<android.app.Application>()
+        // Ya se está cerrando (dos pulsaciones seguidas de la ✕): no se empieza otra vez.
+        if (closing || com.repisa.app.launch.ForceStop.pending != null) return
+        closing = true
+        viewModelScope.launch { kotlinx.coroutines.delay(4000); closing = false }
+        val pkg = settings.pendingSessionPackage
+        selectedId.value = settings.pendingSessionGame?.let { id -> displayGames.value.firstOrNull { it.id == id || id in it.copyIds }?.id }
+        com.repisa.app.ui.CompanionBubble.stop(app)
+        val top = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(android.view.Display.DEFAULT_DISPLAY).toBundle()
+        // Con el servicio de Repisa activado: «Forzar detención» de verdad, sea el emulador que sea (o GameNative con
+        // los juegos de PC). El servicio vuelve a Repisa al terminar; si algo falla, Repisa vuelve igual a los 6 s.
+        if (pkg != null && pkg != app.packageName && com.repisa.app.launch.ForceStop.isEnabled(app)) {
+            val g = settings.pendingSessionGame?.let { id -> _games.value.firstOrNull { it.id == id } }
+            runCatching { com.repisa.app.launch.ForceStop.start(from, pkg, top, g?.title, g?.coverUrl) }.onSuccess {
+                viewModelScope.launch {
+                    kotlinx.coroutines.delay(6500)
+                    if (com.repisa.app.launch.ForceStop.pending != null) {
+                        com.repisa.app.launch.ForceStop.pending = null
+                        com.repisa.app.launch.ForceStop.hideCover()
+                        message.value = L10n.s(R.string.forcestop_failed)
+                        runCatching { app.startActivity(android.content.Intent(app, com.repisa.app.MainActivity::class.java)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT), top) }
+                    }
+                }
+                return
+            }
+        }
+        runCatching {
+            from.startActivity(
+                android.content.Intent(app, com.repisa.app.MainActivity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+                top,
+            )
+        }
+        // Sin el servicio: ya en segundo plano, Android deja cerrar el proceso si no tiene un aviso de «ejecutándose».
+        if (pkg != null && pkg != app.packageName) {
+            val am = app.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            viewModelScope.launch { repeat(3) { kotlinx.coroutines.delay(700); runCatching { am.killBackgroundProcesses(pkg) } } }
+        }
+    }
+
     /** Libera la pantalla de abajo (la pone MainActivity): los juegos de DS y 3DS la usan como segunda pantalla. */
     var releaseSecondScreen: (() -> Unit)? = null
 
     /** Abre el juego. Devuelve false si no se pudo (el motivo va en [message]). */
     private fun playNow(game: Game): Boolean {
+        closing = false
         if (game.consoleId in setOf("nds", "3ds")) releaseSecondScreen?.invoke()
         val app = getApplication<android.app.Application>()
         // Si estaba pendiente, al jugarlo pasa a «Jugando».
@@ -1206,6 +1330,9 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onResume() = viewModelScope.launch {
         playing.value = null // de vuelta en Repisa: se cierra el panel de la partida
+        // La pantalla «Cerrando…» se quita sola al terminar; esto solo la quita si se quedó puesta por error.
+        launch { kotlinx.coroutines.delay(1200); com.repisa.app.launch.ForceStop.hideCoverIfIdle() }
+        com.repisa.app.ui.CompanionBubble.stop(getApplication())
         if (launching.value?.launched == true) launching.value = null
         // Versión nueva: se busca también al volver a Repisa; y si se acaba de dar el permiso de instalar, sigue sola.
         if (installAfterPermission && update.value != null &&
@@ -1214,14 +1341,22 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         // Si Android cerró Repisa mientras jugabas, hay que esperar a cargar la biblioteca
         // antes de anotar la sesión; si no, se perdería.
         libraryLoaded.await()
-        launcher.consumeSession()?.let { s ->
+        // Leer los registros de uso de Android (miles en una partida larga) en segundo plano: en el hilo de la pantalla
+        // daba tirones justo mientras se desvanece «Cerrando…».
+        val session = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { launcher.consumeSession() }
+        session?.let { s ->
             val g = _games.value.firstOrNull { it.id == s.gameId } ?: return@let
             updateGame(g.copy(trackedMinutes = g.trackedMinutes + s.minutes, lastPlayed = System.currentTimeMillis()))
             if (s.minutes > 0) addSessions(listOf(com.repisa.app.data.PlaySession(g.id, g.title, g.consoleId,
                 System.currentTimeMillis() - s.minutes * 60_000L, s.minutes, s.measured)))
             message.value = L10n.s(R.string.msg_session_added, g.title, formatPlaytime(s.minutes)) +
                 if (s.measured) "" else L10n.s(R.string.msg_session_approx)
+            // Logros conseguidos en esta partida (con 2 min de margen por si el reloj de Steam va algo distinto).
+            val shown = displayGames.value.firstOrNull { it.id == g.id || g.id in it.copyIds } ?: g
+            checkNewAchievements(shown, System.currentTimeMillis() - s.minutes * 60_000L - 120_000L)
         }
+        // Al volver de una partida, la sincronización espera a que termine la transición de vuelta (no le quita fluidez).
+        if (session != null || com.repisa.app.launch.ForceStop.awaitingFade) kotlinx.coroutines.delay(3000)
         autoSync()
     }
 
@@ -1352,6 +1487,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             }
             var found = 0
             missing.forEachIndexed { i, g ->
+                waitWhilePlaying()
                 status.value = L10n.s(R.string.status_finding_covers, i + 1, missing.size)
                 val url = runCatching { coverSearch.auto(g) }.getOrNull()
                 if (url != null) found++

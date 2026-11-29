@@ -1,5 +1,6 @@
 package com.repisa.app.ui
 
+import kotlin.math.roundToInt
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
@@ -434,6 +435,21 @@ private fun EmulatorsPage(vm: LibraryViewModel, tick: Int, changed: () -> Unit) 
     val s = vm.settings
     @Suppress("UNUSED_VARIABLE") val t = tick
     val context = LocalContext.current
+    // Cerrar los juegos del todo («Forzar detención») con el servicio de accesibilidad de Repisa (opcional).
+    Section("✕ " + stringResource(R.string.forcestop_title)) {
+        Hint(stringResource(R.string.forcestop_hint))
+        val on = remember(t) { com.repisa.app.launch.ForceStop.isEnabled(context) }
+        Text(stringResource(if (on) R.string.forcestop_on else R.string.forcestop_off),
+            color = if (on) Color(0xFF8BE28B) else Color(0xFFFFD54F), fontSize = 14.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { runCatching { context.startActivity(com.repisa.app.launch.ForceStop.settingsIntent()) } }) {
+                Text(stringResource(if (on) R.string.forcestop_manage else R.string.forcestop_enable))
+            }
+            if (!on) OutlinedButton(onClick = { runCatching { context.startActivity(com.repisa.app.launch.ForceStop.appInfoIntent(context)) } }) {
+                Text(stringResource(R.string.forcestop_restricted), color = Color.White)
+            }
+        }
+    }
     fun persist(uri: Uri) = context.contentResolver.takePersistableUriPermission(
         uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
     )
@@ -604,13 +620,33 @@ private fun DisplayPage(vm: LibraryViewModel, tick: Int, changed: () -> Unit) {
             var c by remember { mutableStateOf(s.showStatusOnBoxes) }
             Switch(checked = c, onCheckedChange = { c = it; s.showStatusOnBoxes = it })
         }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.setting_ach_alerts), color = Color.White)
+                Hint(stringResource(R.string.setting_ach_alerts_hint))
+            }
+            var c by remember { mutableStateOf(s.achievementAlerts) }
+            Switch(checked = c, onCheckedChange = { c = it; s.achievementAlerts = it })
+        }
         HorizontalDivider(color = Color(0x33FFFFFF))
         // El valor se ve mientras se arrastra; se guarda al soltar.
         var h by remember { mutableFloatStateOf(s.shelfHeightDp.toFloat()) }
         Text(stringResource(R.string.box_size, h.toInt()), color = Color.White)
         Hint(stringResource(R.string.box_size_hint))
         Slider(value = h, onValueChange = { h = it }, onValueChangeFinished = { s.shelfHeightDp = h.toInt() },
-            valueRange = 90f..240f, modifier = Modifier.widthIn(max = 560.dp))
+            valueRange = 90f..240f, modifier = Modifier.widthIn(max = 560.dp).sliderDpad(
+                { h = (h - 5f).coerceIn(90f, 240f); s.shelfHeightDp = h.toInt() }, { h = (h + 5f).coerceIn(90f, 240f); s.shelfHeightDp = h.toInt() }))
+        // Lo que tarda el desvanecimiento de las dos pantallas al cerrar un juego con la ✕.
+        HorizontalDivider(color = Color(0x33FFFFFF))
+        // De 0,1 s en 0,1 s (cada parada de la barra es una décima): de 0,1 s a 1,5 s.
+        var fade by remember { mutableFloatStateOf(s.closeFadeMs / 1000f) }
+        Text(stringResource(R.string.close_fade, com.repisa.app.i18n.L10n.decimal(fade, 1)), color = Color.White)
+        Hint(stringResource(R.string.close_fade_hint))
+        Slider(value = fade, onValueChange = { fade = (it * 10f).roundToInt() / 10f },
+            onValueChangeFinished = { s.closeFadeMs = (fade * 1000f).roundToInt() },
+            valueRange = 0.1f..1.5f, steps = 13, modifier = Modifier.widthIn(max = 560.dp).sliderDpad(
+                { fade = ((fade * 10f).roundToInt() - 1).coerceIn(1, 15) / 10f; s.closeFadeMs = (fade * 1000f).roundToInt() },
+                { fade = ((fade * 10f).roundToInt() + 1).coerceIn(1, 15) / 10f; s.closeFadeMs = (fade * 1000f).roundToInt() }))
         // Animación al pulsar «Jugar» (con vista previa de cada tipo).
         HorizontalDivider(color = Color(0x33FFFFFF))
         Text(stringResource(R.string.launch_anim), color = Color.White)
@@ -694,7 +730,9 @@ private fun DisplayPage(vm: LibraryViewModel, tick: Int, changed: () -> Unit) {
         Text(if (minutes == 0) stringResource(R.string.screensaver_off) else stringResource(R.string.screensaver_after, minutes), color = Color.White)
         var slider by remember(minutes) { mutableFloatStateOf(minutes.toFloat()) }
         Slider(value = slider, onValueChange = { slider = it; minutes = it.toInt() }, onValueChangeFinished = { set(slider.toInt()) },
-            valueRange = 0f..60f, steps = 59, modifier = Modifier.widthIn(max = 560.dp))
+            valueRange = 0f..60f, steps = 59, modifier = Modifier.widthIn(max = 560.dp).sliderDpad(
+                { slider = (slider - 1f).coerceIn(0f, 60f); minutes = slider.toInt(); set(minutes) },
+                { slider = (slider + 1f).coerceIn(0f, 60f); minutes = slider.toInt(); set(minutes) }))
         OutlinedButton(onClick = { vm.screensaver.value = true }) { Text("▶ " + stringResource(R.string.screensaver_try), color = Color.White) }
     }
 
@@ -1095,11 +1133,13 @@ private fun ThemesPage(vm: LibraryViewModel) {
         if (c.image) {
             Text(stringResource(R.string.theme_image_dim, c.dim), color = Color(0xFFBFA98A), fontSize = 13.sp)
             androidx.compose.material3.Slider(value = c.dim.toFloat(), onValueChange = { apply(c.copy(dim = it.toInt())) },
-                valueRange = 0f..85f, modifier = Modifier.widthIn(max = 420.dp))
+                valueRange = 0f..85f, modifier = Modifier.widthIn(max = 420.dp).sliderDpad(
+                    { apply(c.copy(dim = (c.dim - 5).coerceIn(0, 85))) }, { apply(c.copy(dim = (c.dim + 5).coerceIn(0, 85))) }))
             // Filtro: el color de la luz elegido arriba, por encima de la foto.
             Text(stringResource(R.string.theme_image_tint, c.tint), color = Color(0xFFBFA98A), fontSize = 13.sp)
             androidx.compose.material3.Slider(value = c.tint.toFloat(), onValueChange = { apply(c.copy(tint = it.toInt())) },
-                valueRange = 0f..90f, modifier = Modifier.widthIn(max = 420.dp))
+                valueRange = 0f..90f, modifier = Modifier.widthIn(max = 420.dp).sliderDpad(
+                    { apply(c.copy(tint = (c.tint - 5).coerceIn(0, 90))) }, { apply(c.copy(tint = (c.tint + 5).coerceIn(0, 90))) }))
         }
     }
 }

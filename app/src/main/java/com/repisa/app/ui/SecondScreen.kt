@@ -28,6 +28,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.font.FontFamily
@@ -79,16 +80,27 @@ class SecondScreen(private val activity: ComponentActivity, private val vm: Libr
         }
         if (presentation?.display?.displayId == target.displayId) return
         presentation?.dismiss()
+        // Al volver de un juego, el panel de la partida sigue debajo: la pantalla de Repisa aparece fundiéndose encima
+        // (a la vez que arriba se desvanece «Cerrando…»), sin quedarse la pantalla vacía.
+        val fadeIn = vm.playing.value != null
         presentation = runCatching {
             Presentation(activity, target).apply {
+                if (fadeIn) window?.apply {
+                    setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+                    setFormat(android.graphics.PixelFormat.TRANSLUCENT)
+                    clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                }
                 val view = ComposeView(context).apply {
                     setViewTreeLifecycleOwner(activity)
                     setViewTreeViewModelStoreOwner(activity)
                     setViewTreeSavedStateRegistryOwner(activity)
-                    setContent { com.repisa.app.i18n.Localized { RepisaTheme { FocusPanel(vm) } } }
+                    setContent { com.repisa.app.i18n.Localized { RepisaTheme { FadeIn(fadeIn, vm.settings.closeFadeMs) { FocusPanel(vm) } } } }
                 }
                 setContentView(view)
                 show()
+                // También cuenta lo que pinta la pantalla de abajo para saber cuándo terminó de cargar.
+                if (fadeIn && com.repisa.app.launch.ForceStop.awaitingFade)
+                    (activity as? com.repisa.app.MainActivity)?.watchDraws(view)
             }
         }.getOrNull()
     }
@@ -102,7 +114,7 @@ class SecondScreen(private val activity: ComponentActivity, private val vm: Libr
 }
 
 @Composable
-private fun FocusPanel(vm: LibraryViewModel) {
+internal fun FocusPanel(vm: LibraryViewModel) {
     // Salvapantallas también abajo (sin hora: esa va arriba), encima del panel para que se oscurezca poco a poco
     // como el de arriba (antes sustituía al panel y se veía un destello blanco). Tocar aquí también lo quita.
     val saver by vm.screensaver.collectAsState()
@@ -111,6 +123,36 @@ private fun FocusPanel(vm: LibraryViewModel) {
         if (saver) Screensaver(vm, onClose = { vm.screensaver.value = false; vm.poke() }, main = false)
     }
 }
+
+/** Aparece de transparente a opaco (en [ms]) si [enabled]; si no, se ve al momento. */
+@Composable
+internal fun FadeIn(enabled: Boolean, ms: Int = 500, content: @Composable () -> Unit) {
+    val alpha = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (enabled) 0f else 1f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (enabled) {
+            // A la vez que la capa «Cerrando…» de arriba: mismo instante de inicio, misma duración y misma curva.
+            val wait = fadeWaitMs(com.repisa.app.launch.ForceStop.awaitFadeStart())
+            if (wait > 0) kotlinx.coroutines.delay(wait)
+            val late = (-wait).coerceAtLeast(0L).toInt()
+            if (late > 0) alpha.snapTo(accelerateDecelerate((late.toFloat() / ms).coerceAtMost(1f)))
+            alpha.animateTo(1f, androidx.compose.animation.core.tween((ms - late).coerceAtLeast(0),
+                easing = { x -> accelerateDecelerate(x) }))
+        }
+    }
+    Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha.value }) { content() }
+}
+
+/** Lo que espera la pantalla de abajo si no hubo capa «Cerrando…» (sin el servicio de cierre). */
+internal const val FADE_DELAY_MS = 350L
+
+/** Cuánto falta para que empiece el desvanecimiento de arriba (negativo = ya empezó hace tanto). */
+internal fun fadeWaitMs(start: Long?): Long {
+    start ?: return FADE_DELAY_MS
+    return start - android.os.SystemClock.uptimeMillis()
+}
+
+/** La misma curva que la capa de arriba (AccelerateDecelerateInterpolator de Android). */
+private fun accelerateDecelerate(x: Float) = (kotlin.math.cos((x + 1) * Math.PI) / 2 + 0.5).toFloat()
 
 @Composable
 private fun FocusPanelContent(vm: LibraryViewModel) {
@@ -124,7 +166,8 @@ private fun FocusPanelContent(vm: LibraryViewModel) {
         if (g == null) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Repisa", color = Color(0xFFFFD27A), fontSize = 40.sp, fontWeight = FontWeight.Black, fontFamily = DisplayFont)
-                Text(L10n.games(all.size) + " · " + stringResource(R.string.hours_played, all.sumOf { it.totalMinutes } / 60),
+                val hoursTotal = androidx.compose.runtime.remember(all) { all.sumOf { it.totalMinutes } / 60 }
+                Text(L10n.games(all.size) + " · " + stringResource(R.string.hours_played, hoursTotal),
                     color = Color(0xFFBFA98A))
                 // Resumen por estado: ⏳ 12 · ▶ 3 · ✓ 40 ...
                 val byStatus = androidx.compose.runtime.remember(all) { all.mapNotNull { it.playStatus }.groupingBy { it }.eachCount() }

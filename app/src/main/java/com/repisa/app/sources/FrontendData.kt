@@ -505,12 +505,13 @@ internal class FrontendReader(private val context: Context, private val tree: Sa
             val opts = setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
             val attr = Regex("""([\w:.-]+)\s*=\s*"([^"]*)""")
             val field = Regex("""<([\w:.-]+)(?:\s[^>]*)?>(.*?)</\1\s*>""", opts)
+            val cdata = Regex("""^\s*<!\[CDATA\[(.*)]]>\s*$""", opts)
             val out = mutableListOf<Map<String, String>>()
             Regex("""<game\b([^>]*?)(?:/>|>(.*?)</game\s*>)""", opts).findAll(xml).forEach { m ->
                 val f = mutableMapOf<String, String>()
                 attr.findAll(m.groupValues[1]).forEach { f[it.groupValues[1].lowercase()] = unescape(it.groupValues[2]) }
                 field.findAll(m.groupValues[2]).forEach {
-                    val v = unescape(it.groupValues[2].replace(Regex("""^\s*<!\[CDATA\[(.*)]]>\s*$""", opts), "$1")).trim()
+                    val v = unescape(it.groupValues[2].replace(cdata, "$1")).trim()
                     if (v.isNotEmpty()) f.putIfAbsent(it.groupValues[1].lowercase(), v)
                 }
                 if (f.isNotEmpty()) out += f

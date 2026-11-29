@@ -53,15 +53,18 @@ object Updater {
 
     suspend fun download(context: Context, release: Release, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "updates").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
-        val out = File(dir, release.apkName)
+        val out = File(dir, File(release.apkName).name.ifBlank { "Repisa.apk" })
+        // Se descarga aparte y solo se da por buena si llegó entera (si se corta internet, el instalador de Android
+        // daba «error al analizar el paquete» con el APK a medias).
+        val part = File(dir, out.name + ".part")
         Http.client.newCall(Request.Builder().url(release.apkUrl).build()).execute().use { r ->
             if (!r.isSuccessful) error("HTTP ${r.code}")
             val body = r.body ?: error("sin datos")
             val total = body.contentLength().takeIf { it > 0 }
+            var done = 0L
             body.byteStream().use { input ->
-                out.outputStream().use { output ->
+                part.outputStream().use { output ->
                     val buf = ByteArray(64 * 1024)
-                    var done = 0L
                     while (true) {
                         val n = input.read(buf)
                         if (n < 0) break
@@ -71,7 +74,9 @@ object Updater {
                     }
                 }
             }
+            if (total != null && done != total) { part.delete(); error("descarga incompleta") }
         }
+        if (!part.renameTo(out)) { part.copyTo(out, overwrite = true); part.delete() }
         out
     }
 

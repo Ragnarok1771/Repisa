@@ -28,6 +28,12 @@ import java.time.format.DateTimeFormatter
  *  - RetroArch: playlists (.lpl) y registros de tiempo de juego (.lrtl).
  */
 class EmulatorSource(private val context: Context, private val settings: Settings) {
+    /**
+     * false si alguna carpeta (ROMs, RetroArch, ES-DE, Cocoon) no se pudo leer entera: entonces la sincronización
+     * no quita de la repisa los juegos que no han salido (no se han borrado: simplemente no se pudieron ver).
+     */
+    var complete = true
+        private set
 
     private data class Runtime(val minutes: Int, val lastPlayed: Long?)
 
@@ -39,15 +45,19 @@ class EmulatorSource(private val context: Context, private val settings: Setting
         var scannedAll = true
         settings.romFolders.forEach { uri ->
             onProgress(L10n.s(R.string.status_scanning_roms, SafTree.displayName(context, uri)))
-            runCatching { scanRomFolder(SafTree(context, Uri.parse(uri))) }.onFailure { scannedAll = false }.getOrDefault(emptyList()).forEach(::add)
+            val tree = SafTree(context, Uri.parse(uri))
+            runCatching { scanRomFolder(tree) }.onFailure { scannedAll = false }.getOrDefault(emptyList()).forEach(::add)
+            if (tree.failed) scannedAll = false
         }
         // Juegos de Steam instalados (accesos directos de Steam Shortcut Generator): se abren con GameNative.
         if (settings.romFolders.isNotEmpty() && scannedAll) settings.steamInstalledIds = steamShortcuts.toSet()
+        if (!scannedAll) complete = false
 
         val raTree = settings.retroarchFolder?.let { SafTree(context, Uri.parse(it)) }
         if (raTree != null) {
             onProgress(L10n.s(R.string.status_ra_playlists))
-            runCatching { readPlaylists(raTree) }.getOrDefault(emptyList()).forEach(::add)
+            runCatching { readPlaylists(raTree) }.onFailure { complete = false }.getOrDefault(emptyList()).forEach(::add)
+            if (raTree.failed) complete = false
         }
 
         // ES-DE y Cocoon (o cualquier frontend): gamelist.xml y copias de seguridad.
@@ -57,8 +67,9 @@ class EmulatorSource(private val context: Context, private val settings: Setting
         listOfNotNull(settings.esdeFolder?.let { it to "ES-DE" }, settings.cocoonFolder?.let { it to "Cocoon" }).forEach { (uri, name) ->
             onProgress(L10n.s(R.string.status_reading, name))
             diag.append("\n== ").append(name).append(" ==\n")
-            val reader = FrontendReader(context, SafTree(context, Uri.parse(uri)))
-            runCatching { reader.read() }.also { r -> diag.append(reader.diag); r.exceptionOrNull()?.let { diag.append("ERROR: ").append(it).append('\n') } }
+            val frontTree = SafTree(context, Uri.parse(uri))
+            val reader = FrontendReader(context, frontTree)
+            runCatching { reader.read() }.also { r -> if (r.isFailure || frontTree.failed) complete = false }.also { r -> diag.append(reader.diag); r.exceptionOrNull()?.let { diag.append("ERROR: ").append(it).append('\n') } }
                 .getOrNull()?.let { (found, r) ->
                 entries += found
                 report = report.copy(lists = report.lists + r.lists, systems = report.systems + r.systems,
@@ -99,6 +110,7 @@ class EmulatorSource(private val context: Context, private val settings: Setting
         // Los juegos de PC nunca se añaden desde aquí: vienen de Steam y Epic.
         val frontendIsTheList = settings.romFolders.isEmpty() && settings.retroarchFolder == null
         val skipped = mutableListOf<String>()
+        val ids = result.mapTo(HashSet()) { it.id }
         index.unused().forEach { (consoleId, fileKey, m) ->
             val key = fileKey ?: romKey(m.name ?: return@forEach)
             val title = m.name ?: cleanTitle(key)
@@ -106,7 +118,7 @@ class EmulatorSource(private val context: Context, private val settings: Setting
                 skipped += "$consoleId:$title [$key]"; return@forEach
             }
             val id = "emu:$consoleId:$key"
-            if (result.none { it.id == id }) result += applyMeta(Game(id, Source.EMULATOR, title, consoleId, romName = key), m)
+            if (ids.add(id)) result += applyMeta(Game(id, Source.EMULATOR, title, consoleId, romName = key), m)
         }
         if (skipped.isNotEmpty()) diag.append("\nEn el frontend pero no en tus carpetas (no se añaden, ").append(skipped.size)
             .append("): ").append(skipped.take(40).joinToString()).append('\n')
@@ -368,24 +380,32 @@ class EmulatorSource(private val context: Context, private val settings: Setting
          *  "4262 - Kingdom Hearts 358-2 Days (Europe)"            → "Kingdom Hearts 358-2 Days"
          *  "Bravely_Default_II_[0100B6801137E000][v0].nsp"        → "Bravely Default II"
          */
+        // Expresiones creadas una sola vez (cleanTitle se llama miles de veces al sincronizar).
+        private val reMarks = Regex("[™®©℠]")
+        private val reTags = Regex("""\s*[(\[{][^)\]}]*[)\]}]""")
+        private val reBrackets = Regex("""[(\[{)\]}]""")
+        private val reListNumber = Regex("""^\s*#?\d{4}\s*[-–_.]\s+(?=\S)""")
+        private val reSpaces = Regex("""\s+""")
+        private val reArticle = Regex("""^(.*?), (The|A|An|El|La|Los|Las|Le|Les|Die|Der|Das)( - .*)?$""")
+
         fun cleanTitle(romName: String): String {
             // Sin marcas registradas («Rocket League®», «Batman™»): estorban al buscar.
-            var t = romName.replace(Regex("[™®©℠]"), "").replace(Regex("""\s*[(\[{][^)\]}]*[)\]}]"""), " ")
+            var t = romName.replace(reMarks, "").replace(reTags, " ")
             // Todo el nombre entre corchetes («[REDACTED]»): es el título, no una etiqueta de ROM.
-            if (t.isBlank()) t = romName.replace(Regex("[™®©℠]"), "").replace(Regex("""[(\[{)\]}]"""), " ")
+            if (t.isBlank()) t = romName.replace(reMarks, "").replace(reBrackets, " ")
             // Nombres con "_" o "." en lugar de espacios.
             if (!t.contains(' ') || t.count { it == '_' } >= 2) t = t.replace('_', ' ')
             if (!t.contains(' ') && t.count { it == '.' } >= 2) t = t.replace('.', ' ')
             // Número de lista de lanzamientos al principio ("4262 - ", "0123 ").
-            t = t.replace(Regex("""^\s*#?\d{4}\s*[-–_.]\s+(?=\S)"""), "")
+            t = t.replace(reListNumber, "")
             // Relleno al final: extensiones, versiones, idiomas, "eShop", "Update"...
-            val words = t.trim().split(Regex("""\s+""")).toMutableList()
+            val words = t.trim().split(reSpaces).toMutableList()
             while (words.size > 1) {
                 val w = words.last().trim('-', '–', '+', ',').lowercase()
                 if (w.isEmpty() || w in junk || junkPattern.matches(w)) words.removeAt(words.lastIndex) else break
             }
             t = words.joinToString(" ").trim().trimEnd('-', '–', ',').trim()
-            Regex("""^(.*?), (The|A|An|El|La|Los|Las|Le|Les|Die|Der|Das)( - .*)?$""").find(t)?.let { m ->
+            reArticle.find(t)?.let { m ->
                 t = "${m.groupValues[2]} ${m.groupValues[1]}${m.groupValues[3]}"
             }
             return t.ifBlank { romName }

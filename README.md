@@ -89,16 +89,20 @@ para las consolas portátiles Android con doble pantalla.
 - **Colecciones propias** (como las de Steam: «Probar», «Prioridad», «Con amigos»…): repisas tuyas arriba del todo,
   y una página en Ajustes para ver sus juegos, añadir con casillas y buscador, quitar, renombrar y borrar.
 - **Repisas plegables**: toca la placa dorada de una repisa para plegarla o desplegarla; se recuerda.
-- **Seguir jugando**: los últimos que jugaste, arriba del todo.
+- **Seguir jugando**: los últimos que jugaste, arriba del todo, en una sola balda; mantén pulsado uno para quitarlo
+  (vuelve si lo juegas otra vez).
 - **¿A qué juego? 🎲**: una ruleta de carátulas da de 2 a 4 vueltas y elige por ti (filtros: según tus gustos,
   solo pendientes, plataforma y duración), con botón para jugar directamente.
 - **Estadísticas 📊**: horas por sistema y género, juegos por década, terminados, pendientes y los más jugados.
 - **Logros 🏆**: los tuyos de Steam con su fecha, la lista de Steam para juegos de Epic (marcándolos a mano),
-  RetroAchievements para juegos emulados y 53 logros de Repisa por juego (bronce, plata y oro).
+  RetroAchievements para juegos emulados y 53 logros de Repisa por juego (bronce, plata y oro). Al volver de jugar,
+  una pastilla dorada te enseña los logros que conseguiste en esa partida.
 - **💎 Platinos**: 100 % y todos sus logros; con su fecha y tu colección de platinos.
 - **🎮 Mis consolas**: tus consolas dibujadas en baldas, con sus juegos y horas; toca una para ver solo sus juegos.
-- **Panel en la pantalla de abajo mientras juegas** (AYN Thor y similares): tiempo de la sesión, hora, nota, estado,
-  logros y notas.
+- **Panel en la pantalla de abajo mientras juegas** (AYN Thor y similares): tiempo de la sesión, hora, batería,
+  temperatura, estado, favorito y logros; un botón para hacerlo **flotante** (y usar otra app abajo sin dejar de
+  contar el tiempo) y otro para **cerrar el juego del todo** (cualquier emulador, RetroArch o GameNative), con una
+  pantalla «Cerrando…» con la carátula y las dos pantallas desvaneciéndose a la vez al volver.
 - **Carátula desde la galería**, encuadrada a la forma de la caja de cada sistema.
 
 ### Tus calificaciones
@@ -106,6 +110,9 @@ para las consolas portátiles Android con doble pantalla.
 ![Mis calificaciones](docs/capturas/calificaciones.png)
 
 - Calificas lo que tú quieras («Historia», «Música», «El cielo»…), con un **peso en %** y una **nota** cada cosa.
+- **Plantillas con nombre** («General», «RPG», «Plataformas»…), sin límite: eliges una al calificar o guardas la de un
+  juego como plantilla. En Ajustes de Mis calificaciones, el peso de cada aspecto se pone con **barritas** que nunca
+  pasan del 100 % (y «Repartir por igual»).
 - Escala de 0 a 5, de 0 a 10 o de 0 a 100, y **estrellas que se llenan en proporción** (95/100 = 4¾ estrellas).
 - *Mis calificaciones*: ordenadas de mayor a menor (o al revés) y filtrables por estrellas.
 

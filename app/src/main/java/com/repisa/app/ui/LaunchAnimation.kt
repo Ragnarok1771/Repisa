@@ -169,7 +169,8 @@ fun LaunchAnimation(game: Game, kind: LaunchKind, onFinish: () -> Unit) {
     val p = progress.value
 
     // Tocar la pantalla (o cualquier botón del mando, ver MainActivity) salta la animación y abre el juego.
-    Box(Modifier.fillMaxSize().roomBackground().background(Color(0xB3000000)).pointerInput(Unit) { detectTapGestures { finish() } }) {
+    // Tocar la pantalla no la salta (se tocaba sin querer): solo los botones A, B, X, Y, Start, Select o Enter.
+    Box(Modifier.fillMaxSize().roomBackground().background(Color(0xB3000000)).pointerInput(Unit) { detectTapGestures { } }) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val u: Dp = minOf(maxWidth / SCENE_W, maxHeight / SCENE_H)
             val unitPx = with(LocalDensity.current) { u.toPx() }

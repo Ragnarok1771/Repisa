@@ -43,10 +43,11 @@ class GameTdb(private val context: Context) {
     private val digitalTypes = setOf("CUSTOM", "eShop", "3DSWare", "DSiWare", "WiiWare", "Channel", "Homebrew")
 
     private val mutex = Mutex()
-    private val memory = mutableMapOf<String, List<Entry>>()
+    /** En memoria mientras haga falta: si Android necesita la RAM (p. ej. para el juego), la libera y se relee del disco. */
+    private val memory = mutableMapOf<String, java.lang.ref.SoftReference<List<Entry>>>()
 
     private suspend fun entries(db: String): List<Entry> = mutex.withLock {
-        memory[db]?.let { return@withLock it }
+        memory[db]?.get()?.let { return@withLock it }
         val list = withContext(Dispatchers.IO) {
             val cache = File(context.cacheDir, "gametdb/$db.v2.tsv")
             val fresh = cache.exists() && System.currentTimeMillis() - cache.lastModified() < 30L * 86_400_000
@@ -59,7 +60,7 @@ class GameTdb(private val context: Context) {
                     p.getOrNull(6)?.ifBlank { null }, p.getOrNull(7)?.ifBlank { null }) else null
             }
         }
-        if (list.isNotEmpty()) memory[db] = list
+        if (list.isNotEmpty()) memory[db] = java.lang.ref.SoftReference(list)
         list
     }
 

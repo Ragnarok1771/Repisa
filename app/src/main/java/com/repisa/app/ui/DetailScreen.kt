@@ -52,6 +52,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -75,7 +78,8 @@ import java.util.Date
 /** Ficha del juego: la caja sale de la repisa y gira un poco para enseñarse. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit) {
+fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit,
+                 focus: FocusRequester? = null, onFocusInside: (Boolean) -> Unit = {}) {
     var editing by remember { mutableStateOf(false) }
     var hiding by remember { mutableStateOf(false) }
     var editingNotes by remember { mutableStateOf(false) }
@@ -91,13 +95,21 @@ fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit) {
     val rise = remember(game.id) { Animatable(0.6f) }
     LaunchedEffect(game.id) { rise.animateTo(1f, tween(350)) }
     LaunchedEffect(game.id) { spin.animateTo(-10f, tween(700)) }
-    val firstButton = remember { FocusRequester() }
+    val firstButton = focus ?: remember { FocusRequester() }
     LaunchedEffect(game.id) { runCatching { firstButton.requestFocus() } }
-    val canPlay = vm.launcher.canLaunch(game)
+    // Al volver de un juego, el foco vuelve a la ficha (antes el mando movía las repisas de detrás).
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { runCatching { firstButton.requestFocus() } }
+    // Preguntar a Android por las apps instaladas es lento: una vez al abrir la ficha (y al volver a ella), no en cada dibujo.
+    var resumes by remember { mutableStateOf(0) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { resumes++ }
+    val canPlay = remember(game.id, game.copyIds, game.romUri, game.romPath, resumes) { vm.launcher.canLaunch(game) }
     val density = LocalDensity.current
 
     Box(
         Modifier.fillMaxSize().background(Color(0xE6100A07))
+            // Con la ficha abierta, el mando no puede salir de ella hacia las repisas de detrás.
+            .focusProperties { onExit = { cancelFocusChange() } }.focusGroup()
+            .onFocusChanged { onFocusInside(it.hasFocus) }
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose),
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(20.dp)) {
@@ -178,7 +190,8 @@ fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit) {
                     }))
                     game.description?.let {
                         Spacer(Modifier.height(10.dp))
-                        Text(it.replace(Regex("<[^>]+>"), "").take(600), color = Color(0xFFD9C8AE), fontSize = 13.sp, lineHeight = 18.sp)
+                        val clean = androidx.compose.runtime.remember(it) { it.replace(Regex("<[^>]+>"), "").take(600) }
+                        Text(clean, color = Color(0xFFD9C8AE), fontSize = 13.sp, lineHeight = 18.sp)
                     }
                     Spacer(Modifier.height(16.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -245,12 +245,15 @@ class CoverSearch(private val context: Context, private val settings: Settings) 
         private val tagRegex = Regex("""[(\[][^)\]]*[)\]]""")
         private val stop = setOf("the", "a", "an", "of", "el", "la", "los", "las", "de", "del")
 
+        private val reAccents = Regex("""\p{Mn}+""")
+        private val reNonWord = Regex("""[^\p{L}\p{N}]+""")
+
         fun norm(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
-            .replace(Regex("""\p{Mn}+"""), "") // sin acentos: Pokémon = Pokemon
+            .replace(reAccents, "") // sin acentos: Pokémon = Pokemon
             .lowercase()
             .replace(tagRegex, " ")
             .replace("&", " and ")
-            .replace(Regex("""[^\p{L}\p{N}]+"""), " ")
+            .replace(reNonWord, " ")
             .trim()
 
         /** Palabras clave del título (sin números de lista, versiones, regiones ni relleno). */

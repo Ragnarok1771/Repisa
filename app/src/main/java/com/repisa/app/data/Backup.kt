@@ -44,7 +44,9 @@ object Backup {
         val covers = Http.json.parseToJsonElement(text).jsonObject["covers"]?.jsonObject ?: return games
         coversDir.mkdirs()
         covers.forEach { (name, data) ->
-            runCatching { java.io.File(coversDir, name).writeBytes(java.util.Base64.getDecoder().decode(data.jsonPrimitive.content)) }
+            // Solo el nombre del archivo: una copia manipulada no puede escribir fuera de la carpeta de carátulas.
+            val safe = java.io.File(name).name.takeIf { it.isNotBlank() && it != "." && it != ".." } ?: return@forEach
+            runCatching { java.io.File(coversDir, safe).writeBytes(java.util.Base64.getDecoder().decode(data.jsonPrimitive.content)) }
         }
         return games.map { g ->
             val url = g.coverUrl

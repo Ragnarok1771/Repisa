@@ -1,5 +1,9 @@
 package com.repisa.app.ui
 
+import androidx.compose.ui.draw.drawWithCache
+
+import androidx.compose.ui.composed
+
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.focus.focusRequester
@@ -98,7 +102,7 @@ private sealed interface ShelfItem {
     val key: String
     data class Header(val group: ShelfGroup, override val key: String) : ShelfItem
     /** [groupKey] solo en la primera balda de cada repisa: ahí baja el foco desde su placa. */
-    data class Row(val games: List<Game>, override val key: String, val groupKey: String? = null) : ShelfItem
+    data class Row(val games: List<Game>, override val key: String, val groupKey: String? = null, val inContinue: Boolean = false) : ShelfItem
 }
 
 @Composable
@@ -107,7 +111,6 @@ fun ShelfScreen(vm: LibraryViewModel, onOpenSettings: () -> Unit, onOpenGame: (G
     val shelves by vm.shelves.collectAsState()
     val options by vm.options.collectAsState()
     val status by vm.status.collectAsState()
-    val focused by vm.focused.collectAsState()
     val all by vm.displayGames.collectAsState()
     val boxHeight = vm.settings.shelfHeightDp.dp
 
@@ -135,17 +138,19 @@ fun ShelfScreen(vm: LibraryViewModel, onOpenSettings: () -> Unit, onOpenGame: (G
                 val openStore: (Game) -> Unit = { g -> g.storeUrl?.let { vm.launcher.openSteamStore(it) } }
                 val platinums by vm.platinums.collectAsState()
                 androidx.compose.runtime.CompositionLocalProvider(LocalPriceTags provides prices, LocalPlatinums provides platinums.keys) {
-                Shelves(shelves, collapsed, { vm.toggleCollapsed(it) }, boxHeight, focused?.id, onFocus = { vm.focusGame(it) },
+                Shelves(shelves, collapsed, { vm.toggleCollapsed(it) }, boxHeight, onFocus = { vm.focusGame(it) },
                     onOpen = { if (it.isWish) openStore(it) else onOpenGame(it) },
                     onPlay = { if (it.isWish) openStore(it) else vm.play(it) },
                     onFavorite = { if (!it.isWish) vm.toggleFavorite(it) },
                     onAspect = { g, a -> if (!g.isWish) vm.setCoverAspect(g.id, a) },
-                    plaqueExtra = { gr -> if (gr.key == "wishlist") WishlistControls(vm) })
+                    plaqueExtra = { gr -> if (gr.key == "wishlist") WishlistControls(vm) },
+                    onHideContinue = { vm.hideFromContinue(it) })
                 }
                 }
             }
         }
-        FocusBar(focused)
+        // El juego enfocado se lee solo aquí: al mover el mando no se redibuja toda la pantalla, solo esta barra.
+        FocusBarFor(vm)
     }
 }
 
@@ -167,7 +172,7 @@ private fun TopBar(vm: LibraryViewModel, options: ViewOptions, all: List<Game>, 
                 Text("🏆", fontSize = 16.sp, modifier = Modifier.tourTarget("achievements").clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenAchievements)
                     .padding(horizontal = 10.dp, vertical = 6.dp))
                 Text(
-                    L10n.games(all.size) + " · " + stringResource(R.string.hours_played, all.sumOf { it.totalMinutes } / 60) + "  📊",
+                    L10n.games(all.size) + " · " + stringResource(R.string.hours_played, remember(all) { all.sumOf { it.totalMinutes } / 60 }) + "  📊",
                     color = Color(0xFFBFA98A), fontSize = 13.sp,
                     modifier = Modifier.tourTarget("stats").clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenStats).padding(horizontal = 10.dp, vertical = 6.dp),
                 )
@@ -297,13 +302,13 @@ internal fun Shelves(
     collapsed: Set<String>,
     onToggle: (String) -> Unit,
     boxHeight: Dp,
-    focusedId: String?,
     onFocus: (Game) -> Unit,
     onOpen: (Game) -> Unit,
     onPlay: (Game) -> Unit,
     onFavorite: (Game) -> Unit,
     onAspect: (Game, Float) -> Unit,
     plaqueExtra: @Composable (ShelfGroup) -> Unit = {},
+    onHideContinue: (Game) -> Unit = {},
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val sidePad = 28.dp
@@ -320,15 +325,20 @@ internal fun Shelves(
                     var row = mutableListOf<Game>()
                     var used = 0.dp
                     var firstRow = true
+                    // «Seguir jugando» ocupa una sola balda: los que no caben no se muestran.
+                    val oneRow = group.key == "continue"
+                    var full = false
                     group.games.forEach { g ->
+                        if (full) return@forEach
                         val w = boxSize(g, boxHeight * g.console.case.heightScale).first + gap
                         if (row.isNotEmpty() && used + w > usable) {
+                            if (oneRow) { full = true; return@forEach }
                             add(ShelfItem.Row(row, "r$gi:${size}", group.key.takeIf { firstRow })); row = mutableListOf(); used = 0.dp
                             firstRow = false
                         }
                         row += g; used += w
                     }
-                    if (row.isNotEmpty()) add(ShelfItem.Row(row, "r$gi:${size}", group.key.takeIf { firstRow }))
+                    if (row.isNotEmpty()) add(ShelfItem.Row(row, "r$gi:${size}", group.key.takeIf { firstRow }, inContinue = oneRow))
                 }
             }
         }
@@ -340,8 +350,9 @@ internal fun Shelves(
                 when (item) {
                     is ShelfItem.Header -> GroupPlaque(item.group, item.group.key in collapsed, { plaqueExtra(item.group) },
                         downTo = if (item.group.key in collapsed) null else firstGame.getOrPut(item.group.key) { FocusRequester() }) { onToggle(item.group.key) }
-                    is ShelfItem.Row -> ShelfRow(item.games, boxHeight, sidePad, gap, focusedId, onFocus, onOpen, onPlay, onFavorite, onAspect,
-                        firstFocus = item.groupKey?.let { firstGame.getOrPut(it) { FocusRequester() } })
+                    is ShelfItem.Row -> ShelfRow(item.games, boxHeight, sidePad, gap, onFocus, onOpen, onPlay, onFavorite, onAspect,
+                        firstFocus = item.groupKey?.let { firstGame.getOrPut(it) { FocusRequester() } },
+                        onHideContinue = if (item.inContinue) onHideContinue else null)
                 }
             }
         }
@@ -456,13 +467,14 @@ private fun ShelfRow(
     boxHeight: Dp,
     sidePad: Dp,
     gap: Dp,
-    focusedId: String?,
     onFocus: (Game) -> Unit,
     onOpen: (Game) -> Unit,
     onPlay: (Game) -> Unit,
     onFavorite: (Game) -> Unit,
     onAspect: (Game, Float) -> Unit,
     firstFocus: FocusRequester? = null,
+    /** En «Seguir jugando»: mantener pulsada una caja abre un menú para quitarla de esa repisa. */
+    onHideContinue: ((Game) -> Unit)? = null,
 ) {
     Column(
         Modifier.fillMaxWidth()
@@ -480,6 +492,7 @@ private fun ShelfRow(
             val sel = LocalSelection.current
             games.forEach { g ->
                 var isFocused by remember { mutableStateOf(false) }
+                var menu by remember { mutableStateOf(false) }
                 val selected = sel.active && g.id in sel.ids
                 // Cada caja con su altura real: Switch más baja que PS2, 3DS más pequeña, Neo Geo enorme...
                 Box {
@@ -518,9 +531,20 @@ private fun ShelfRow(
                             .combinedClickable(
                                 interactionSource = remember { MutableInteractionSource() }, indication = null,
                                 // Mantener pulsada una caja empieza la selección de varias.
-                                onLongClick = { if (g.isWish) Unit else if (!sel.active) sel.start(g) else sel.toggle(g) },
+                                onLongClick = {
+                                    when {
+                                        g.isWish -> Unit
+                                        sel.active -> sel.toggle(g)
+                                        onHideContinue != null -> menu = true
+                                        else -> sel.start(g)
+                                    }
+                                },
                             ) { onFocus(g); if (sel.active) sel.toggle(g) else onOpen(g) },
                     )
+                    if (onHideContinue != null) DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("✕ " + stringResource(R.string.continue_remove)) }, onClick = { menu = false; onHideContinue(g) })
+                        DropdownMenuItem(text = { Text("☑ " + stringResource(R.string.select_several)) }, onClick = { menu = false; sel.start(g) })
+                    }
                     if (selected) Text(
                         "✓", color = Color(0xFF2A1C14), fontSize = 16.sp, fontWeight = FontWeight.Black,
                         modifier = Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 4.dp)
@@ -581,6 +605,13 @@ fun WoodPlank(theme: ShelfTheme = ShelfTheme.current, modifier: Modifier = Modif
 }
 
 @Composable
+private fun FocusBarFor(vm: LibraryViewModel) {
+    // Función aparte: así el cambio de juego enfocado solo vuelve a dibujar esta barra (no la pantalla entera).
+    val focused by vm.focused.collectAsState()
+    FocusBar(focused)
+}
+
+@Composable
 private fun FocusBar(game: Game?) {
     Row(
         Modifier.fillMaxWidth().background(Color(0xE6120C09)).padding(horizontal = 16.dp, vertical = 6.dp),
@@ -622,9 +653,27 @@ private fun EmptyRoom(hasGames: Boolean, onOpenSettings: () -> Unit) {
  * cristal con reflejos o el panel perforado de una tienda retro; con luz desde arriba y viñeta.
  * Se usa en todas las pantallas.
  */
-fun Modifier.roomBackground(theme: ShelfTheme = ShelfTheme.current): Modifier = this
-    .background(Brush.verticalGradient(theme.wall))
-    .drawBehind { drawRoom(theme) }
+/**
+ * Pared de la vitrina. Se dibuja UNA vez (miles de líneas de veta) en una imagen guardada y luego solo se pinta esa
+ * imagen: al desplazar las repisas o cambiar cualquier cosa encima ya no se vuelve a dibujar la veta en cada fotograma.
+ * Solo se rehace si cambia el tema o el tamaño.
+ */
+fun Modifier.roomBackground(theme: ShelfTheme = ShelfTheme.current): Modifier = composed {
+    val build: androidx.compose.ui.draw.CacheDrawScope.() -> androidx.compose.ui.draw.DrawResult = remember(theme) {
+        {
+            val w = size.width.toInt().coerceAtLeast(1)
+            val h = size.height.toInt().coerceAtLeast(1)
+            val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h)
+            androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(this, layoutDirection,
+                androidx.compose.ui.graphics.Canvas(bmp), Size(w.toFloat(), h.toFloat())) {
+                drawRect(Brush.verticalGradient(theme.wall))
+                drawRoom(theme)
+            }
+            onDrawBehind { drawImage(bmp) }
+        }
+    }
+    drawWithCache(build)
+}
 
 fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRoom(theme: ShelfTheme) {
     val h = size.height

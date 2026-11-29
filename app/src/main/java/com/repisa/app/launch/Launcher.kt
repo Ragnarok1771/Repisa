@@ -50,6 +50,8 @@ class Launcher(private val context: Context, private val settings: Settings) {
     var starter: ((Intent, android.os.Bundle) -> Unit)? = null
 
     private fun start(intent: Intent, options: android.os.Bundle) {
+        // El juego no se queda en «tareas» al cerrarlo (se abre y se cierra desde Repisa).
+        intent.addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
         starter?.let { return it(intent, options) }
         context.startActivity(intent, options)
     }
@@ -224,7 +226,12 @@ class Launcher(private val context: Context, private val settings: Settings) {
         val start = settings.pendingSessionStart
         val now = System.currentTimeMillis()
         settings.pendingSessionGame = null
-        val measured = runCatching { usage.sessionMinutes(start, now, settings.pendingSessionPackage) }.getOrNull()
+        // Si el emulador no aparece con ese nombre (algunos juegan en otro proceso), la app de juego que estuvo en pantalla.
+        val measured = runCatching {
+            usage.sessionMinutes(start, now, settings.pendingSessionPackage)?.let { m ->
+                if (m == 0 && settings.pendingSessionPackage != null) usage.sessionMinutes(start, now, null) ?: m else m
+            }
+        }.getOrNull()
         val minutes = measured ?: ((now - start) / 60_000).toInt()
         return if (minutes in 1..720) Session(id, minutes, measured != null) else null
     }

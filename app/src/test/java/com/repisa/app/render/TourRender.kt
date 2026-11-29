@@ -134,4 +134,31 @@ class TourRender {
         settle(1000)
         shot("idiomas")
     }
+
+    /** El panel de la partida en la pantalla de abajo (-Drender.companion=1). */
+    @Config(qualifiers = "es-w415dp-h477dp-xhdpi")
+    @Test fun companion() {
+        val out = System.getProperty("render.out") ?: return
+        if (System.getProperty("render.companion") == null) return
+        val app = ApplicationProvider.getApplicationContext<RepisaApp>()
+        app.getSharedPreferences("repisa", 0).edit().putString("language", "es-ES").putBoolean("onboarding_done", true).commit()
+        val g = Game("steam:1113000", Source.STEAM, "Persona 4 Golden", "pc", playtimeMinutes = 2400, metaFetched = true, factsFetched = true,
+            coverUrl = "https://cdn.cloudflare.steamstatic.com/steam/apps/1113000/library_600x900.jpg", status = "PLAYING",
+            notes = "Voy por el capítulo de julio: subir el vínculo con Chie antes del examen.", achTotal = 51, achUnlocked = 23)
+        File(app.filesDir, "library.json").writeText(Http.json.encodeToString(ListSerializer(Game.serializer()), listOf(g)))
+        com.repisa.app.i18n.L10n.init(app)
+        val vm = app.library()
+        settle(1500)
+        vm.settings.pendingSessionStart = System.currentTimeMillis() - (83 * 60 + 17) * 1000L
+        vm.playing.value = g.id
+        val scenario = ActivityScenario.launch(com.repisa.app.CompanionActivity::class.java)
+        settle(5000)
+        File(out).mkdirs()
+        scenario.onActivity { a ->
+            val v = a.window.decorView
+            val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+            v.draw(Canvas(bmp))
+            File(out, "panel_partida.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
 }

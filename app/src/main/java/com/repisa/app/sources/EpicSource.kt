@@ -187,6 +187,7 @@ class EpicSource(private val settings: Settings) {
         data class Item(val namespace: String, val catalogItemId: String, val appName: String)
         val items = mutableListOf<Item>()
         var cursor: String? = null
+        val seenCursors = mutableSetOf<String>()
         do {
             val url = "$LIBRARY/items".toHttpUrl().newBuilder()
                 .addQueryParameter("includeMetadata", "true")
@@ -199,22 +200,24 @@ class EpicSource(private val settings: Settings) {
                 val app = r["appName"].str ?: return@forEach
                 if (ns != "ue" && r["sandboxType"].str != "PRIVATE") items += Item(ns, cat, app)
             }
-            cursor = page["responseMetadata"]["nextCursor"].str
+            // Si Epic repitiese una página, se para (nunca da vueltas sin fin).
+            cursor = page["responseMetadata"]["nextCursor"].str?.takeIf { seenCursors.add(it) && seenCursors.size < 200 }
         } while (cursor != null)
 
-        // 2) Tiempo de juego (segundos por appName).
-        val playtime: Map<String, Long> = runCatching {
+        // 2) Tiempo de juego (segundos por appName). Si esta consulta falla (null), se conserva el tiempo que ya había:
+        // antes se tomaba como 0 minutos y el tiempo de Epic se perdía hasta la siguiente sincronización.
+        val playtime: Map<String, Long>? = runCatching {
             authGet("$LIBRARY/playtime/account/${settings.epicAccountId}/all").arr
                 .associate { (it["artifactId"].str ?: "") to (it["totalTime"].long ?: 0L) }
-        }.getOrDefault(emptyMap())
+        }.getOrNull()
 
         // 3) Ficha del catálogo (título, portada vertical, estudio). Solo para los que no conocemos.
         val limiter = Semaphore(6)
         val jobs = items.distinctBy { it.appName }.map { item ->
             async {
                 val id = "epic:${item.appName}"
-                val minutes = ((playtime[item.appName] ?: 0L) / 60).toInt()
                 val old = known[id]
+                val minutes = if (playtime == null) old?.playtimeMinutes ?: 0 else ((playtime[item.appName] ?: 0L) / 60).toInt()
                 if (old != null && old.coverUrl != null) {
                     if (com.repisa.app.model.Tools.looksLikeTool(old.title)) return@async null
                     return@async old.copy(playtimeMinutes = minutes)

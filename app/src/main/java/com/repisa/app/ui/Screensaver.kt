@@ -91,6 +91,8 @@ fun Screensaver(vm: LibraryViewModel, onClose: () -> Unit, main: Boolean = true)
                 }
                 frame = now
             }
+            // 30 fotogramas por segundo bastan para carátulas que flotan despacio (la mitad de trabajo que a 60).
+            delay(28)
         }
     }
     var clock by remember { mutableStateOf(Calendar.getInstance()) }

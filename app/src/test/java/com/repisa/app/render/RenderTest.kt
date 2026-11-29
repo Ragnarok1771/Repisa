@@ -135,7 +135,7 @@ class RenderTest {
             com.repisa.app.ui.ShelfGroup(com.repisa.app.i18n.L10n.genre(n), "", (1..14).map { i -> Game("x:$n$i", Source.STEAM, "$n $i", "pc") })
         }
         compose.setContent {
-            com.repisa.app.ui.Shelves(shelves, emptySet(), {}, 150.dp, null, {}, {}, {}, {}, { _, _ -> })
+            com.repisa.app.ui.Shelves(shelves, emptySet(), {}, 150.dp, {}, {}, {}, {}, { _, _ -> })
         }
         save("barra_reposo")
         // Arrastrar el tirador hasta la mitad.
@@ -159,7 +159,7 @@ class RenderTest {
         var inputMode: androidx.compose.ui.input.InputModeManager? = null
         compose.setContent {
             inputMode = androidx.compose.ui.platform.LocalInputModeManager.current
-            com.repisa.app.ui.Shelves(shelves, emptySet(), {}, 150.dp, null, { focused = it.id }, {}, {}, {}, { _, _ -> })
+            com.repisa.app.ui.Shelves(shelves, emptySet(), {}, 150.dp, { focused = it.id }, {}, {}, {}, { _, _ -> })
         }
         // Como en la consola con el mando: modo teclado (en modo táctil la placa no recibe el foco).
         compose.runOnUiThread { inputMode?.requestInputMode(androidx.compose.ui.input.InputMode.Keyboard) }

@@ -31,6 +31,13 @@ data class Rating(
     val stars: Float get() = overall * 5f
 }
 
+/**
+ * Plantilla de calificación: un nombre («Acción», «Gacha», «Rol»...) y sus criterios con sus pesos. Se pueden tener
+ * todas las que se quiera; al calificar un juego se elige la que toque (o se guarda una nueva desde ahí).
+ */
+@Serializable
+data class RatingTemplate(val name: String, val criteria: List<Criterion>)
+
 /** Escala con la que el usuario pone y ve las notas. */
 enum class RatingScale(val max: Int, private val labelRes: Int) {
     FIVE(5, R.string.scale_5), TEN(10, R.string.scale_10), HUNDRED(100, R.string.scale_100);
@@ -45,8 +52,24 @@ enum class RatingScale(val max: Int, private val labelRes: Int) {
     }
 }
 
-/** Plantilla inicial de criterios (en el idioma elegido); el usuario la cambia en Mis calificaciones y en cada juego. */
+/**
+ * Plantilla General de serie: los 8 aspectos, repartidos casi por igual (13 + 13 + 13 + 13 + 12 + 12 + 12 + 12 = 100).
+ * El usuario la cambia en Mis calificaciones y en cada juego.
+ */
 val DefaultCriteria: List<Criterion>
+    get() = listOf(
+        Criterion(L10n.s(R.string.crit_gameplay), 13f, 0f),
+        Criterion(L10n.s(R.string.crit_story_narr), 13f, 0f),
+        Criterion(L10n.s(R.string.crit_design), 13f, 0f),
+        Criterion(L10n.s(R.string.crit_content), 13f, 0f),
+        Criterion(L10n.s(R.string.crit_art), 12f, 0f),
+        Criterion(L10n.s(R.string.crit_music), 12f, 0f),
+        Criterion(L10n.s(R.string.crit_tech), 12f, 0f),
+        Criterion(L10n.s(R.string.crit_personal), 12f, 0f),
+    )
+
+/** La plantilla de serie de antes (5 aspectos): si la General sigue igual que esta, se cambia por la nueva. */
+val LegacyDefaultCriteria: List<Criterion>
     get() = listOf(
         Criterion(L10n.s(R.string.crit_gameplay), 30f, 0f),
         Criterion(L10n.s(R.string.crit_story), 25f, 0f),

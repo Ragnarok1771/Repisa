@@ -226,7 +226,9 @@ fun RandomPicker(vm: LibraryViewModel, onClose: () -> Unit, onOpen: (Game) -> Un
                             formatPlaytime(w.totalMinutes)).joinToString(" · "), color = Color(0xFFBFA98A), fontSize = 13.sp)
                     }
                 }
-                if (w != null && vm.launcher.canLaunch(w)) Button(onClick = { vm.play(w) }) { Text("▶ " + stringResource(R.string.play)) }
+                // Una vez por juego elegido (no en cada fotograma de la tirada).
+                val playable = androidx.compose.runtime.remember(w?.id) { w != null && vm.launcher.canLaunch(w) }
+                if (w != null && playable) Button(onClick = { vm.play(w) }) { Text("▶ " + stringResource(R.string.play)) }
                 if (w != null) OutlinedButton(onClick = { onOpen(w) }) { Text(stringResource(R.string.random_open), color = Color.White) }
                 Button(onClick = { roll() }, enabled = !rolling && candidates.isNotEmpty()) {
                     Text("🎲 " + stringResource(if (strip.isEmpty()) R.string.random_roll else R.string.random_again))

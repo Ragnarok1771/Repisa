@@ -210,6 +210,21 @@ s("scale_hint", "Scale used to enter and show scores. You can change it anytime:
   "Skala zum Eingeben und Anzeigen. Jederzeit änderbar: vorhandene Wertungen werden umgerechnet.",
   "Scala per inserire e mostrare i voti. Puoi cambiarla quando vuoi: i voti esistenti si convertono da soli.",
   "Escala para dar e ver as notas. Pode mudar quando quiser: as notas já dadas são convertidas.")
+s("template_general", "General", "General", "Général", "Allgemein", "Generale", "Geral")
+s("templates_title", "Templates", "Plantillas", "Modèles", "Vorlagen", "Modelli", "Modelos")
+s("templates_hint", "Make as many as you like (Action, Gacha, RPG...), each with its own criteria and weights. When you rate a game, pick the one you want (you can also save a new one from there).",
+  "Crea todas las que quieras (Acción, Gacha, Rol...), cada una con sus criterios y porcentajes. Al calificar un juego eliges la que quieras (y también puedes guardar una nueva desde ahí).",
+  "Créez-en autant que vous voulez (Action, Gacha, RPG...), chacun avec ses critères et ses poids. En notant un jeu, choisissez celui que vous voulez (ou enregistrez-en un nouveau depuis là).",
+  "Erstelle so viele du willst (Action, Gacha, Rollenspiel …), jede mit eigenen Kriterien und Gewichtungen. Beim Bewerten wählst du die passende (oder speicherst dort eine neue).",
+  "Creane quanti vuoi (Azione, Gacha, GDR...), ognuno con i suoi criteri e pesi. Quando voti un gioco scegli quello che vuoi (o ne salvi uno nuovo da lì).",
+  "Crie quantos quiser (Ação, Gacha, RPG...), cada um com seus critérios e porcentagens. Ao avaliar um jogo, escolha o que quiser (ou salve um novo dali).",
+  ptPT="Crie quantos quiser (Ação, Gacha, RPG...), cada um com os seus critérios e percentagens. Ao avaliar um jogo, escolha o que quiser (ou guarde um novo a partir daí).")
+s("template_new", "New template", "Nueva plantilla", "Nouveau modèle", "Neue Vorlage", "Nuovo modello", "Novo modelo")
+s("template_name", "Template name", "Nombre de la plantilla", "Nom du modèle", "Name der Vorlage", "Nome del modello", "Nome do modelo")
+s("template_save_as", "Save as template", "Guardar como plantilla", "Enregistrer comme modèle", "Als Vorlage speichern",
+  "Salva come modello", "Salvar como modelo", ptPT="Guardar como modelo")
+s("template_delete", "Delete template", "Borrar plantilla", "Supprimer le modèle", "Vorlage löschen", "Elimina modello", "Apagar modelo")
+s("template_pick", "Template:", "Plantilla:", "Modèle :", "Vorlage:", "Modello:", "Modelo:")
 s("template_title", "Template", "Plantilla", "Modèle", "Vorlage", "Modello", "Modelo")
 s("template_hint",
   "What gets rated by default in each new game and how much each part weighs. In each game you can add, remove or rename anything.",
@@ -624,13 +639,14 @@ s("companion_setting", "Game panel on the bottom screen while playing", "Panel d
   "Pannello del gioco sullo schermo inferiore mentre giochi", "Painel do jogo na tela de baixo ao jogar",
   ptPT="Painel do jogo no ecrã de baixo ao jogar")
 s("companion_setting_hint",
-  "When you press Play, the game opens on the top screen and the bottom one keeps Repisa with a live timer, the clock, rating, favourite and notes. Not for DS and 3DS (they use both screens).",
-  "Al pulsar Jugar, el juego se abre arriba y abajo se queda Repisa con el tiempo de la sesión en vivo, la hora, calificar, favorito y notas. No en DS ni 3DS (usan las dos pantallas).",
-  "Avec Jouer, le jeu s’ouvre en haut et l’écran du bas garde Repisa avec le chrono, l’heure, la note, favori et notes. Pas pour DS et 3DS (deux écrans).",
-  "Bei Spielen öffnet sich das Spiel oben, unten bleibt Repisa mit Live-Timer, Uhr, Bewertung, Favorit und Notizen. Nicht bei DS und 3DS (beide Bildschirme).",
-  "Con Gioca il gioco si apre sopra e sotto resta Repisa con cronometro, ora, valutazione, preferito e note. Non per DS e 3DS (usano entrambi gli schermi).",
-  "Ao tocar em Jogar, o jogo abre em cima e embaixo fica o Repisa com o tempo da sessão, a hora, avaliar, favorito e notas. Não no DS nem no 3DS (usam as duas telas).",
-  ptPT="Ao tocar em Jogar, o jogo abre em cima e em baixo fica o Repisa com o tempo da sessão, a hora, avaliar, favorito e notas. Não no DS nem no 3DS (usam os dois ecrãs).")
+  "When you press Play, the game opens on the top screen and the bottom one keeps Repisa with the session timer, clock, battery, temperature, status, favourite and achievements, plus buttons to float the panel and to close the game. Not for DS and 3DS (they use both screens).",
+  "Al pulsar Jugar, el juego se abre arriba y abajo se queda Repisa con el tiempo de la sesión, la hora, la batería, la temperatura, el estado, favorito y logros, y botones para hacerlo flotante y para cerrar el juego. No en DS ni 3DS (usan las dos pantallas).",
+  "Avec Jouer, le jeu s’ouvre en haut et l’écran du bas garde Repisa avec le chrono, l’heure, la batterie, la température, le statut, favori et succès, et des boutons pour le rendre flottant et fermer le jeu. Pas pour DS et 3DS (deux écrans).",
+  "Bei Spielen öffnet sich das Spiel oben, unten bleibt Repisa mit Sitzungszeit, Uhr, Akku, Temperatur, Status, Favorit und Erfolgen sowie Tasten zum Schweben und zum Beenden des Spiels. Nicht bei DS und 3DS (beide Bildschirme).",
+  "Con Gioca il gioco si apre sopra e sotto resta Repisa con tempo della sessione, ora, batteria, temperatura, stato, preferito e obiettivi, e pulsanti per renderlo fluttuante e chiudere il gioco. Non per DS e 3DS (usano entrambi gli schermi).",
+  "Ao tocar em Jogar, o jogo abre em cima e embaixo fica o Repisa com o tempo da sessão, a hora, a bateria, a temperatura, o estado, favorito e conquistas, e botões para deixá-lo flutuante e fechar o jogo. Não no DS nem no 3DS (usam as duas telas).",
+  ptPT="Ao tocar em Jogar, o jogo abre em cima e em baixo fica o Repisa com o tempo da sessão, a hora, a bateria, a temperatura, o estado, favorito e conquistas, e botões para o pôr a flutuar e fechar o jogo. Não no DS nem no 3DS (usam os dois ecrãs).",
+  enGB="When you press Play, the game opens on the top screen and the bottom one keeps Repisa with the session timer, clock, battery, temperature, status, favourite and achievements, plus buttons to float the panel and to close the game. Not for DS and 3DS (they use both screens).")
 s("status_backlog", "Backlog", "Pendiente", "À faire", "Ausstehend", "Da giocare", "Pendente")
 s("status_playing", "Playing", "Jugando", "En cours", "Spiele gerade", "In corso", "Jogando", ptPT="A jogar")
 s("status_finished", "Finished", "Terminado", "Terminé", "Beendet", "Finito", "Zerado", ptPT="Terminado")
@@ -1894,6 +1910,115 @@ s("color_brightness", "Brightness", "Brillo", "Luminosité", "Helligkeit", "Lumi
 s("theme_image_failed", "Couldn't read that image.", "No se pudo leer esa imagen.", "Impossible de lire cette image.", "Das Bild konnte nicht gelesen werden.",
   "Impossibile leggere l'immagine.", "Não foi possível ler essa imagem.")
 
+s("forcestop_title", "Close games completely", "Cerrar los juegos del todo", "Fermer complètement les jeux", "Spiele vollständig beenden",
+  "Chiudere del tutto i giochi", "Fechar os jogos por completo")
+s("forcestop_hint", "Android doesn't let an app close another one that keeps a “running” notification (like Eden). Turn on Repisa's accessibility service and the ✕ in the game panel will press “Force stop” for you, with any emulator or PC game (it opens the app info for a moment). It only acts when you close a game from Repisa. If Android says it's a restricted setting, first allow it in Repisa's app info (⋮ menu → Allow restricted settings).",
+  "Android no deja a una app cerrar otra que mantiene un aviso de «se está ejecutando» (como Eden). Activa el servicio de accesibilidad de Repisa y la ✕ del panel de la partida pulsará «Forzar detención» por ti, con cualquier emulador o juego de PC (abre un instante la información de la app). Solo actúa cuando cierras un juego desde Repisa. Si Android dice que es un ajuste restringido, primero permítelo en la información de la app de Repisa (menú ⋮ → Permitir ajustes restringidos).",
+  "Android ne laisse pas une app fermer une autre qui garde une notification « en cours » (comme Eden). Activez le service d'accessibilité de Repisa et le ✕ du panneau de partie appuiera sur « Forcer l'arrêt » pour vous, avec n'importe quel émulateur ou jeu PC (il ouvre un instant les infos de l'app). Il n'agit que lorsque vous fermez un jeu depuis Repisa. Si Android parle de paramètre restreint, autorisez-le d'abord dans les infos de l'app Repisa (menu ⋮ → Autoriser les paramètres restreints).",
+  "Android lässt eine App keine andere beenden, die eine „läuft“-Benachrichtigung hat (wie Eden). Aktiviere den Bedienungshilfen-Dienst von Repisa, dann drückt das ✕ im Spielfeld für dich auf „Stopp erzwingen“ – bei jedem Emulator oder PC-Spiel (die App-Info öffnet sich kurz). Er handelt nur, wenn du ein Spiel aus Repisa schließt. Meldet Android eine eingeschränkte Einstellung, erlaube sie zuerst in der App-Info von Repisa (Menü ⋮ → Eingeschränkte Einstellungen zulassen).",
+  "Android non permette a un'app di chiudere un'altra che mantiene una notifica «in esecuzione» (come Eden). Attiva il servizio di accessibilità di Repisa e la ✕ del pannello di gioco premerà «Termina» per te, con qualsiasi emulatore o gioco PC (apre un attimo le info dell'app). Agisce solo quando chiudi un gioco da Repisa. Se Android dice che è un'impostazione limitata, consentila prima nelle info dell'app di Repisa (menu ⋮ → Consenti impostazioni limitate).",
+  "O Android não deixa um app fechar outro que mantém um aviso de “em execução” (como o Eden). Ative o serviço de acessibilidade do Repisa e o ✕ do painel da partida vai tocar em “Forçar parada” por você, com qualquer emulador ou jogo de PC (abre por um instante as informações do app). Só age quando você fecha um jogo pelo Repisa. Se o Android disser que é uma configuração restrita, primeiro permita nas informações do app Repisa (menu ⋮ → Permitir configurações restritas).",
+  ptPT="O Android não deixa uma app fechar outra que mantém um aviso de “em execução” (como o Eden). Ative o serviço de acessibilidade do Repisa e o ✕ do painel da partida vai tocar em “Forçar paragem” por si, com qualquer emulador ou jogo de PC (abre por um instante as informações da app). Só atua quando fecha um jogo pelo Repisa. Se o Android disser que é uma definição restrita, permita-a primeiro nas informações da app Repisa (menu ⋮ → Permitir definições restritas).")
+s("forcestop_on", "✓ On: games are force-stopped when you close them.", "✓ Activado: los juegos se fuerzan a detenerse al cerrarlos.",
+  "✓ Activé : les jeux sont arrêtés de force à la fermeture.", "✓ Aktiv: Spiele werden beim Schließen zwangsweise beendet.",
+  "✓ Attivo: i giochi vengono terminati alla chiusura.", "✓ Ativado: os jogos são forçados a parar ao fechar.")
+s("forcestop_off", "Off: some emulators (like Eden) may keep running in the background.", "Desactivado: algunos emuladores (como Eden) pueden seguir en segundo plano.",
+  "Désactivé : certains émulateurs (comme Eden) peuvent rester en arrière-plan.", "Aus: manche Emulatoren (wie Eden) laufen evtl. im Hintergrund weiter.",
+  "Disattivato: alcuni emulatori (come Eden) possono restare in background.", "Desativado: alguns emuladores (como o Eden) podem continuar em segundo plano.")
+s("forcestop_enable", "Turn on in Accessibility", "Activar en Accesibilidad", "Activer dans Accessibilité", "In Bedienungshilfen aktivieren",
+  "Attiva in Accessibilità", "Ativar em Acessibilidade")
+s("forcestop_manage", "Accessibility settings", "Ajustes de accesibilidad", "Réglages d'accessibilité", "Bedienungshilfen",
+  "Impostazioni di accessibilità", "Configurações de acessibilidade", ptPT="Definições de acessibilidade")
+s("forcestop_restricted", "Allow restricted settings", "Permitir ajustes restringidos", "Autoriser les paramètres restreints",
+  "Eingeschränkte Einstellungen zulassen", "Consenti impostazioni limitate", "Permitir configurações restritas", ptPT="Permitir definições restritas")
+s("continue_remove", "Remove from “Continue playing”", "Quitar de «Seguir jugando»", "Retirer de « Continuer »", "Aus „Weiterspielen“ entfernen",
+  "Togli da «Continua a giocare»", "Tirar de “Continuar jogando”", ptPT="Tirar de “Continuar a jogar”")
+s("select_several", "Select several", "Seleccionar varios", "Sélectionner plusieurs", "Mehrere auswählen", "Seleziona più giochi", "Selecionar vários")
+s("forcestop_failed", "Couldn't press “Force stop” this time: the game may still be running in the background.",
+  "Esta vez no se pudo pulsar «Forzar detención»: el juego puede seguir en segundo plano.",
+  "Impossible d'appuyer sur « Forcer l'arrêt » cette fois : le jeu tourne peut-être encore en arrière-plan.",
+  "„Stopp erzwingen“ konnte diesmal nicht gedrückt werden: Das Spiel läuft evtl. noch im Hintergrund.",
+  "Questa volta non è stato possibile premere «Termina»: il gioco potrebbe essere ancora in background.",
+  "Desta vez não foi possível tocar em “Forçar parada”: o jogo pode continuar em segundo plano.",
+  ptPT="Desta vez não foi possível tocar em “Forçar paragem”: o jogo pode continuar em segundo plano.")
+s("forcestop_service_label", "Repisa – close games", "Repisa – cerrar juegos", "Repisa – fermer les jeux", "Repisa – Spiele beenden",
+  "Repisa – chiudi giochi", "Repisa – fechar jogos")
+s("forcestop_service_description", "Only when you close a game from Repisa: opens its app info for a moment and presses “Force stop” so it closes completely. It doesn't read or do anything else.",
+  "Solo cuando cierras un juego desde Repisa: abre un instante la información de su app y pulsa «Forzar detención» para cerrarlo del todo. No lee ni hace nada más.",
+  "Seulement quand vous fermez un jeu depuis Repisa : ouvre un instant les infos de son app et appuie sur « Forcer l'arrêt » pour le fermer complètement. Il ne lit ni ne fait rien d'autre.",
+  "Nur wenn du ein Spiel aus Repisa schließt: öffnet kurz seine App-Info und drückt „Stopp erzwingen“, damit es ganz beendet wird. Es liest und tut sonst nichts.",
+  "Solo quando chiudi un gioco da Repisa: apre un attimo le info della sua app e preme «Termina» per chiuderlo del tutto. Non legge né fa altro.",
+  "Só quando você fecha um jogo pelo Repisa: abre por um instante as informações do app e toca em “Forçar parada” para fechá-lo por completo. Não lê nem faz mais nada.",
+  ptPT="Só quando fecha um jogo pelo Repisa: abre por um instante as informações da app e toca em “Forçar paragem” para a fechar por completo. Não lê nem faz mais nada.")
+s("companion_float", "Floating", "Flotante", "Flottant", "Schwebend", "Fluttuante", "Flutuante")
+s("companion_close_game", "Close game", "Cerrar juego", "Fermer le jeu", "Spiel beenden", "Chiudi gioco", "Fechar jogo")
+s("companion_float_permission",
+  "To turn this panel into a small floating bubble (so you can use another app on this screen, like a translator, while the session keeps counting), allow Repisa to “Display over other apps”.",
+  "Para convertir este panel en una burbuja flotante pequeña (y usar otra app en esta pantalla, como un traductor, mientras la sesión sigue contando), permite a Repisa «Mostrar sobre otras apps».",
+  "Pour transformer ce panneau en petite bulle flottante (et utiliser une autre app sur cet écran, comme un traducteur, pendant que la session continue), autorisez Repisa à « Afficher par-dessus d'autres apps ».",
+  "Um dieses Feld in eine kleine schwebende Blase zu verwandeln (und auf diesem Bildschirm eine andere App wie einen Übersetzer zu nutzen, während die Sitzung weiterläuft), erlaube Repisa „Über anderen Apps einblenden“.",
+  "Per trasformare questo pannello in una piccola bolla fluttuante (e usare un'altra app su questo schermo, come un traduttore, mentre la sessione continua), consenti a Repisa «Mostra sopra altre app».",
+  "Para transformar este painel numa bolha flutuante pequena (e usar outro app nesta tela, como um tradutor, enquanto a sessão continua contando), permita ao Repisa “Sobrepor a outros apps”.",
+  ptPT="Para transformar este painel numa bolha flutuante pequena (e usar outra app neste ecrã, como um tradutor, enquanto a sessão continua a contar), permita ao Repisa “Sobrepor a outras apps”.")
+
+s("closing_label", "Closing", "Cerrando", "Fermeture", "Wird beendet", "Chiusura", "Fechando", ptPT="A fechar")
+s("closing_back", "Returning to your shelf…", "Volviendo a tu repisa…", "Retour à ton étagère…", "Zurück zu deinem Regal…",
+  "Ritorno al tuo scaffale…", "Voltando para a sua prateleira…", ptPT="A voltar à tua prateleira…")
+
+s("close_fade", "Fade when closing a game: %1$s s", "Desvanecimiento al cerrar un juego: %1$s s",
+  "Fondu à la fermeture d’un jeu : %1$s s", "Ausblenden beim Beenden eines Spiels: %1$s s",
+  "Dissolvenza alla chiusura di un gioco: %1$s s", "Esmaecimento ao fechar um jogo: %1$s s",
+  ptPT="Desvanecimento ao fechar um jogo: %1$s s")
+s("close_fade_hint", "How long both screens take to go from “Closing…” back to Repisa. Left is faster, right is slower (default 0.5 s).",
+  "Lo que tardan las dos pantallas en pasar de «Cerrando…» a Repisa. A la izquierda, más rápido; a la derecha, más lento (normal: 0,5 s).",
+  "Le temps que mettent les deux écrans pour passer de « Fermeture… » à Repisa. À gauche plus rapide, à droite plus lent (par défaut : 0,5 s).",
+  "Wie lange beide Bildschirme von „Wird beendet…“ zu Repisa brauchen. Links schneller, rechts langsamer (Standard: 0,5 s).",
+  "Quanto impiegano i due schermi a passare da «Chiusura…» a Repisa. A sinistra più veloce, a destra più lento (predefinito: 0,5 s).",
+  "Quanto as duas telas demoram para passar de “Fechando…” para o Repisa. À esquerda mais rápido, à direita mais lento (padrão: 0,5 s).",
+  ptPT="Quanto os dois ecrãs demoram a passar de “A fechar…” para o Repisa. À esquerda mais rápido, à direita mais lento (predefinido: 0,5 s).",
+  es419="Lo que tardan las dos pantallas en pasar de «Cerrando…» a Repisa. A la izquierda, más rápido; a la derecha, más lento (normal: 0.5 s).",
+  enGB="How long both screens take to go from “Closing…” back to Repisa. Left is faster, right is slower (default 0.5 s).")
+
+s("crit_story_narr", "Story & narrative", "Historia y narrativa", "Histoire et narration", "Story & Erzählung",
+  "Trama e narrazione", "História e narrativa")
+s("crit_design", "Game design", "Diseño del juego", "Game design", "Spieldesign", "Game design", "Design do jogo")
+s("crit_content", "Content & progression", "Contenido y progresión", "Contenu et progression", "Umfang & Fortschritt",
+  "Contenuti e progressione", "Conteúdo e progressão")
+s("crit_art", "Art direction", "Dirección artística", "Direction artistique", "Art Direction", "Direzione artistica",
+  "Direção de arte", ptPT="Direção artística")
+s("crit_tech", "Technical side", "Apartado técnico", "Aspect technique", "Technik", "Comparto tecnico", "Parte técnica",
+  ptPT="Vertente técnica")
+s("crit_personal", "Personal experience", "Experiencia personal", "Expérience personnelle", "Persönliches Erlebnis",
+  "Esperienza personale", "Experiência pessoal")
+s("weights_title", "Weight split", "Reparto del peso", "Répartition du poids", "Gewichtung", "Ripartizione del peso",
+  "Divisão do peso")
+s("weights_done", "✓ 100% split", "✓ 100 % repartido", "✓ 100 % réparti", "✓ 100 % verteilt", "✓ 100% ripartito",
+  "✓ 100% dividido")
+s("weights_left", "%1$d%% left to split", "Quedan %1$d %% por repartir", "Reste %1$d %% à répartir", "Noch %1$d %% zu verteilen",
+  "Restano %1$d%% da ripartire", "Faltam %1$d%% para dividir", ptPT="Faltam %1$d%% por dividir")
+s("weights_over", "%1$d%% too much: lower a bar", "Sobra %1$d %%: baja alguna barrita", "%1$d %% de trop : baisse une barre",
+  "%1$d %% zu viel: senke einen Regler", "%1$d%% in più: abbassa una barra", "Sobram %1$d%%: baixe alguma barra")
+s("weights_equal", "⚖ Split equally", "⚖ Repartir por igual", "⚖ Répartir également", "⚖ Gleich verteilen",
+  "⚖ Ripartisci in parti uguali", "⚖ Dividir igualmente")
+s("weights_hint", "Move each bar to give it more or less weight. The total can't go over 100%: if it's all split, lower another one before raising this one.",
+  "Mueve cada barrita para darle más o menos peso. La suma nunca pasa del 100 %: si ya está todo repartido, baja otra antes de subir esta.",
+  "Déplace chaque barre pour lui donner plus ou moins de poids. Le total ne dépasse jamais 100 % : si tout est réparti, baisse-en une autre d’abord.",
+  "Verschiebe jeden Regler für mehr oder weniger Gewicht. Die Summe geht nie über 100 %: Ist alles verteilt, senke zuerst einen anderen.",
+  "Sposta ogni barra per darle più o meno peso. Il totale non supera mai il 100%: se è tutto ripartito, abbassane prima un’altra.",
+  "Mova cada barra para dar mais ou menos peso. A soma nunca passa de 100%: se já estiver tudo dividido, baixe outra antes de subir esta.")
+
+s("ach_unlocked_toast", "Achievement unlocked!", "¡Logro conseguido!", "Succès débloqué !", "Erfolg freigeschaltet!",
+  "Obiettivo sbloccato!", "Conquista desbloqueada!")
+s("setting_ach_alerts", "Show new achievements after playing", "Avisar de los logros nuevos al volver de jugar",
+  "Afficher les nouveaux succès après avoir joué", "Neue Erfolge nach dem Spielen anzeigen",
+  "Mostra i nuovi obiettivi dopo aver giocato", "Avisar das conquistas novas ao voltar de jogar")
+s("setting_ach_alerts_hint", "When you close a game, Repisa checks its achievements (Steam and RetroAchievements) and shows the ones you got in that session. Nothing runs while you play.",
+  "Al cerrar un juego, Repisa mira sus logros (Steam y RetroAchievements) y te enseña los que conseguiste en esa partida. Mientras juegas no hace nada.",
+  "Quand tu fermes un jeu, Repisa vérifie ses succès (Steam et RetroAchievements) et t’affiche ceux obtenus pendant la session. Rien ne tourne pendant que tu joues.",
+  "Wenn du ein Spiel beendest, prüft Repisa seine Erfolge (Steam und RetroAchievements) und zeigt die in dieser Sitzung erhaltenen. Während du spielst, läuft nichts.",
+  "Quando chiudi un gioco, Repisa controlla i suoi obiettivi (Steam e RetroAchievements) e ti mostra quelli ottenuti nella sessione. Mentre giochi non fa nulla.",
+  "Ao fechar um jogo, o Repisa verifica as conquistas (Steam e RetroAchievements) e mostra as que você ganhou na sessão. Enquanto você joga, nada é feito.",
+  ptPT="Ao fechar um jogo, o Repisa verifica as conquistas (Steam e RetroAchievements) e mostra as que obtiveste na sessão. Enquanto jogas, nada é feito.")
 # ------------------------------------------------------------------ Géneros (clave interna en español → texto)
 GENRES = [
     ("Acción", "Action", "Acción", "Action", "Action", "Azione", "Ação"),

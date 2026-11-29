@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -106,7 +107,8 @@ fun GameBox(
                 rotationY = -6f * lift
                 cameraDistance = 12f * density.density
             }
-            .drawBehind {
+            // Tapa y lomo: se calculan una vez por tamaño (no en cada pintado).
+            .drawWithCache {
                 val d = depth.toPx()
                 val r = rise.toPx()
                 val fw = frontW.toPx()
@@ -115,18 +117,22 @@ fun GameBox(
                 val top = Path().apply {
                     moveTo(0f, r); lineTo(d, 0f); lineTo(fw + d, 0f); lineTo(fw, r); close()
                 }
-                drawPath(top, lerp(caseColor, Color.White, 0.18f))
+                val topColor = lerp(caseColor, Color.White, 0.18f)
                 // Lomo (lateral derecho)
                 val side = Path().apply {
                     moveTo(fw, r); lineTo(fw + d, 0f); lineTo(fw + d, h - r); lineTo(fw, h); close()
                 }
-                drawPath(side, Brush.verticalGradient(listOf(lerp(caseColor, Color.Black, 0.25f), lerp(caseColor, Color.Black, 0.55f))))
-                case.bandColor?.let { band ->
+                val sideBrush = Brush.verticalGradient(listOf(lerp(caseColor, Color.Black, 0.25f), lerp(caseColor, Color.Black, 0.55f)))
+                val band = case.bandColor?.let { band ->
                     val bh = h * 0.075f
-                    val sideBand = Path().apply {
+                    Path().apply {
                         moveTo(fw, r); lineTo(fw + d, 0f); lineTo(fw + d, bh); lineTo(fw, r + bh); close()
-                    }
-                    drawPath(sideBand, lerp(Color(band), Color.Black, 0.3f))
+                    } to lerp(Color(band), Color.Black, 0.3f)
+                }
+                onDrawBehind {
+                    drawPath(top, topColor)
+                    drawPath(side, sideBrush)
+                    band?.let { (p, c) -> drawPath(p, c) }
                 }
             },
     ) {

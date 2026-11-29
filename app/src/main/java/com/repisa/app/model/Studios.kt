@@ -22,8 +22,11 @@ object Studios {
     }
 
     /** Clave para comparar: «ATLUS», «Atlus» y «atlus» dan lo mismo. */
+    private val reAccents = Regex("""\p{Mn}+""")
+    private val reNonAlnum = Regex("""[^a-z0-9]""")
+
     fun key(name: String): String = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD)
-        .replace(Regex("""\p{Mn}+"""), "").lowercase().replace(Regex("""[^a-z0-9]"""), "")
+        .replace(reAccents, "").lowercase().replace(reNonAlnum, "")
 
     /**
      * De las formas en que aparece un mismo estudio, la que se muestra: la más usada; a igualdad, la que no está toda

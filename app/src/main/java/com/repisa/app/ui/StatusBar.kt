@@ -121,8 +121,11 @@ fun BatteryIndicator(modifier: Modifier = Modifier) {
         else -> Color(0xFF4CD964)
     }
     // Al cargar, el relleno sube en bucle desde el nivel actual hasta lleno, como en los teléfonos.
-    val anim = rememberInfiniteTransition(label = "carga")
-    val sweep by anim.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart), label = "relleno")
+    // Solo si está cargando: si no, la animación (que no para nunca) redibujaría la pantalla de abajo sin descanso.
+    val sweep = if (b.charging) {
+        val anim = rememberInfiniteTransition(label = "carga")
+        anim.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart), label = "relleno").value
+    } else 0f
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text("${b.percent} %", color = if (b.percent <= 20 && !b.charging) color else StatusText,
             fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -193,7 +196,8 @@ private fun rememberNetworkBars(): Int {
                     else -> 3 // cable u otra conexión sin medida de señal
                 }
             }.getOrDefault(0)
-            delay(3000)
+            delay(15_000) // la señal cambia poco: no hace falta mirarla más a menudo
+
         }
     }
     return bars

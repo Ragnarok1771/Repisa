@@ -36,15 +36,10 @@ class SessionLog(context: Context) {
     private val file = File(context.filesDir, "sessions.json")
     private val serializer = ListSerializer(PlaySession.serializer())
 
-    suspend fun load(): List<PlaySession> = withContext(Dispatchers.IO) {
-        if (!file.exists()) return@withContext emptyList()
-        runCatching { Http.json.decodeFromString(serializer, file.readText()) }.getOrDefault(emptyList())
-    }
+    suspend fun load(): List<PlaySession> = SafeFile.read(file) { Http.json.decodeFromString(serializer, it) } ?: emptyList()
 
-    suspend fun save(sessions: List<PlaySession>) = withContext(Dispatchers.IO) {
-        val tmp = File(file.parentFile, "sessions.json.tmp")
-        tmp.writeText(Http.json.encodeToString(serializer, sessions))
-        tmp.renameTo(file)
+    suspend fun save(sessions: List<PlaySession>) = withContext(Dispatchers.Default) {
+        SafeFile.write(file, Http.json.encodeToString(serializer, sessions))
     }
 }
 

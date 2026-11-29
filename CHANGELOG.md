@@ -2,6 +2,48 @@
 
 Cada versión se publica en la pestaña **Releases** con su APK listo para instalar.
 
+## [0.15.4]
+
+**🎮 Panel de la partida (pantalla de abajo), renovado**
+- Más compacto para la pantalla casi cuadrada de la AYN Thor: hora grande, **batería y temperatura**, carátula, tiempo
+  de la sesión, estados en dos filas, favorito y logros.
+- **⧉ Flotante**: el panel se convierte en una burbuja con la carátula y el tiempo (se arrastra y no se sale de la
+  pantalla), para usar otra app abajo (como un traductor) sin dejar de contar la sesión.
+- **✕ Cerrar el juego del todo**: cualquier emulador, RetroArch o los juegos de PC con GameNative se cierran de verdad
+  (sin quedarse en «tareas»), solo con Repisa: un servicio de accesibilidad propio pulsa «Forzar detención» por ti.
+  Se activa una vez en Ajustes → Emuladores.
+- **Pantalla «Cerrando…»**: la carátula del juego de fondo, la caja nítida, el nombre y una barra dorada; al terminar,
+  **las dos pantallas se desvanecen a la vez** cuando Repisa ya está cargada. La velocidad se ajusta en Ajustes →
+  Pantalla (de 0,1 a 1,5 s).
+
+**🏆 Logros conseguidos al volver de jugar** — al cerrar un juego, Repisa mira sus logros (Steam y RetroAchievements)
+y te enseña los nuevos en una pastilla dorada, de uno en uno. Se puede apagar en Ajustes → Pantalla.
+
+**⭐ Plantillas de calificación** — todas las que quieras, con nombre («RPG», «Plataformas»…): se eligen al calificar y
+se guardan desde un juego. En Ajustes de Mis calificaciones, el peso se pone con **barritas** (la suma nunca pasa del
+100 %, con «Repartir por igual»). La plantilla General trae 8 aspectos: Jugabilidad, Historia y narrativa, Diseño del
+juego, Contenido y progresión, Dirección artística, Música y sonido, Apartado técnico y Experiencia personal.
+
+**📌 Seguir jugando** — una sola balda; mantén pulsado un juego para quitarlo (vuelve si lo juegas otra vez).
+
+**📅 Calendario** — cada día que juegas queda anotado.
+
+**▶ Animación al jugar** — solo se salta con A, B, X, Y, Start, Select o Enter (no con el volumen, al tocar ni con L/R).
+
+**🛠 Arreglos**
+- Con la ficha abierta, el mando ya no mueve las repisas de detrás ni Start/Select abren Ajustes.
+- La biblioteca, las partidas y la lista de deseos guardan una copia anterior: si la consola se apaga justo al guardar,
+  no se pierde nada.
+- Si una carpeta de ROMs no se puede leer (tarjeta SD sacada, permiso perdido), sus juegos ya no desaparecen.
+- Las horas de Epic y del grupo familiar de Steam ya no se quedan a 0 si falla una consulta.
+- Lo que cambias mientras Repisa busca carátulas (copia preferente, separar copias…) ya no se pisa.
+- Las barritas de Ajustes ya no atrapan el mando (arriba/abajo pasa al siguiente ajuste).
+- Una actualización descargada a medias ya no se intenta instalar.
+
+**⚡ Rendimiento** — menos procesador, batería y temperatura mientras juegas: el trabajo de fondo espera a que vuelvas,
+Repisa suelta su caché de carátulas para dejarle la RAM al juego, la pantalla de abajo no se redibuja cada segundo y
+moverse con el mando ya no vuelve a dibujar todas las baldas. Sincronizar, ordenar y buscar gastan bastante menos.
+
 ## [0.15.3]
 
 **🧭 Tutorial dentro de la app** — señala cada botón con una explicación corta (la pantalla se oscurece salvo lo

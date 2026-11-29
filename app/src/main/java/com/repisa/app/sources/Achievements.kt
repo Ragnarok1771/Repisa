@@ -53,6 +53,8 @@ data class AchievementSet(
 }
 
 object Achievements {
+    private val notGame = Regex("(?i)\\b(soundtrack|dlc|season pass|pack|bundle|demo)\\b")
+
     const val STEAM = "STEAM"
     const val STEAM_LIST = "STEAM_LIST"
     const val RETRO = "RETRO"
@@ -106,7 +108,7 @@ object Achievements {
             if (code == 429 || code >= 500) error("Steam $code")
             if (code != 200) continue
             val id = Http.json.parseToJsonElement(body)["items"].arr
-                .filter { !Regex("(?i)\\b(soundtrack|dlc|season pass|pack|bundle|demo)\\b").containsMatchIn(it["name"].str.orEmpty()) }
+                .filter { !notGame.containsMatchIn(it["name"].str.orEmpty()) }
                 .map { item ->
                     val got = core(item["name"].str.orEmpty())
                     // Mismo nombre con o sin espacios («G-MODEArchives+ Persona3» = «G-MODE Archives+ Persona 3»);

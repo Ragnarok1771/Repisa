@@ -38,6 +38,7 @@ import com.repisa.app.ui.DetailScreen
 import com.repisa.app.ui.GroupMode
 import com.repisa.app.ui.LibraryViewModel
 import com.repisa.app.ui.RatedScreen
+import com.repisa.app.ui.AchievementToastHost
 import com.repisa.app.ui.RepisaTheme
 import com.repisa.app.ui.SecondScreen
 import com.repisa.app.ui.SettingsScreen
@@ -104,8 +105,35 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStart() { super.onStart(); secondScreen.start() }
-    override fun onStop() { secondScreen.stop(); super.onStop() }
-    override fun onResume() { super.onResume(); vm.poke(); vm.screensaver.value = false; vm.onResume() }
+    override fun onStop() {
+        secondScreen.stop()
+        // Jugando: se suelta casi toda la caché de carátulas en memoria (hasta ~150 MB) para dejársela al juego. Se
+        // quedan las más recientes (las que estaban a la vista), así que al volver aparecen igual de rápido.
+        if (vm.settings.pendingSessionGame != null) runCatching {
+            coil3.SingletonImageLoader.get(this).memoryCache?.let { it.trimToSize(it.maxSize / 4) }
+        }
+        super.onStop()
+    }
+    override fun onResume() {
+        super.onResume(); vm.poke(); vm.screensaver.value = false; vm.onResume()
+        // Si se está cerrando un juego: avisa de cada imagen que pinta Repisa, para quitar «Cerrando…» cuando ya terminó de cargar.
+        if (com.repisa.app.launch.ForceStop.awaitingFade) watchDraws(window.decorView)
+    }
+
+    /** Mientras sale «Cerrando…», cuenta las imágenes que pinta [v] (se quita solo al terminar). */
+    internal fun watchDraws(v: android.view.View) {
+        val vto = v.viewTreeObserver
+        val l = object : android.view.ViewTreeObserver.OnDrawListener {
+            override fun onDraw() {
+                com.repisa.app.launch.ForceStop.noteDraw()
+                if (!com.repisa.app.launch.ForceStop.awaitingFade) v.post { runCatching { v.viewTreeObserver.removeOnDrawListener(this) } }
+            }
+        }
+        runCatching { vto.addOnDrawListener(l) }
+        // Por si no vuelve a pintar nada: se quita igual a los 4 s.
+        v.postDelayed({ runCatching { v.viewTreeObserver.removeOnDrawListener(l) } }, 4000)
+        v.invalidate()
+    }
 
     override fun onDestroy() {
         vm.launcher.starter = null
@@ -161,10 +189,22 @@ class MainActivity : ComponentActivity() {
                 return true
             }
         }
+        // Durante la animación al jugar: solo la saltan A, B, X, Y, Start, Select o Enter. El volumen sigue
+        // funcionando (sin saltarla) y lo demás (L/R, gatillos, cruceta...) no hace nada, por si se toca sin querer.
+        if (vm.launching.value != null) {
+            val skip = code in setOf(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_X,
+                KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT,
+                KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_DPAD_CENTER)
+            if (skip) { if (event.action == KeyEvent.ACTION_UP) vm.finishLaunchAnimation(); return true }
+            val volume = code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_MUTE
+            return if (volume) super.dispatchKeyEvent(event) else true
+        }
         val global = code == KeyEvent.KEYCODE_BUTTON_START || code == KeyEvent.KEYCODE_BUTTON_SELECT ||
             code == KeyEvent.KEYCODE_BUTTON_L1 || code == KeyEvent.KEYCODE_BUTTON_R1
         // Con el resumen del año o el calendario abiertos, L1/R1 y compañía son para ellos.
         if (!global || vm.wrapped.value != null || vm.calendar.value != null) return super.dispatchKeyEvent(event)
+        // Con la ficha de un juego abierta, Start, Select, L1 y R1 no hacen nada (antes abrían Ajustes por debajo).
+        if (vm.selectedId.value != null) return true
         if (event.action != KeyEvent.ACTION_UP) return true
         when (code) {
             KeyEvent.KEYCODE_BUTTON_START -> {
@@ -198,6 +238,8 @@ private fun App(vm: LibraryViewModel, onSettingsClosed: () -> Unit, onLanguageCh
     val games by vm.displayGames.collectAsState()
     val selected = games.firstOrNull { it.id == selectedId }
     val snackbar = remember { SnackbarHostState() }
+    val detailFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    var detailHasFocus by remember { mutableStateOf(false) }
     val message by vm.message.collectAsState()
 
     // Al abrir: ¿hay una versión nueva de Repisa? (como mucho cada 6 h; se puede desactivar en Ajustes)
@@ -251,9 +293,14 @@ private fun App(vm: LibraryViewModel, onSettingsClosed: () -> Unit, onLanguageCh
 
     Box(
         Modifier.fillMaxSize().background(Color(0xFF16100C)).safeDrawingPadding().onPreviewKeyEvent { e ->
-            // Durante la animación al jugar, cualquier botón la salta (y no llega a lo que hay debajo).
-            if (vm.launching.value != null) {
-                if (e.type == KeyEventType.KeyUp) vm.finishLaunchAnimation()
+            // Durante la animación al jugar no llega nada a lo de debajo (qué botones la saltan: dispatchKeyEvent).
+            if (vm.launching.value != null) return@onPreviewKeyEvent true
+            // Ficha abierta (por ejemplo, tocándola con el dedo) sin el foco dentro: el primer botón del mando lo lleva
+            // a la ficha, en vez de mover las repisas de detrás.
+            if (selected != null && !detailHasFocus && e.type == KeyEventType.KeyDown &&
+                e.key.nativeKeyCode in setOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT,
+                    KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER)) {
+                runCatching { detailFocus.requestFocus() }
                 return@onPreviewKeyEvent true
             }
             if (e.type != KeyEventType.KeyUp) return@onPreviewKeyEvent false
@@ -290,7 +337,8 @@ private fun App(vm: LibraryViewModel, onSettingsClosed: () -> Unit, onLanguageCh
                     onOpenAchievements = { inAch = true })
             }
             if (inRandom) com.repisa.app.ui.RandomPicker(vm, onClose = { inRandom = false }, onOpen = { vm.selectedId.value = it.id })
-            selected?.let { DetailScreen(it, vm, onClose = { vm.selectedId.value = null }) }
+            selected?.let { DetailScreen(it, vm, onClose = { vm.selectedId.value = null }, focus = detailFocus,
+                onFocusInside = { detailHasFocus = it }) }
         }
         val onboarding by vm.onboarding.collectAsState()
         if (onboarding && !inSettings) com.repisa.app.ui.OnboardingScreen(vm, openSettings = { vm.inSettings.value = true },
@@ -318,6 +366,8 @@ private fun App(vm: LibraryViewModel, onSettingsClosed: () -> Unit, onLanguageCh
         wrapped?.let { sample -> com.repisa.app.ui.WrappedScreen(vm, sample, onClose = { vm.wrapped.value = null }) }
         if (screensaver) com.repisa.app.ui.Screensaver(vm, onClose = { vm.screensaver.value = false; vm.poke() })
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp))
+        // «¡Logro conseguido!» al volver de jugar (abajo en el centro, de uno en uno).
+        AchievementToastHost(vm)
         update?.let { r -> com.repisa.app.ui.UpdateDialog(r, updateProgress, onUpdate = { vm.installUpdate() }) }
     }
 }

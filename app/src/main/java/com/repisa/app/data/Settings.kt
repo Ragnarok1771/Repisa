@@ -132,6 +132,14 @@ class Settings(context: Context) {
     var showStatusOnBoxes: Boolean
         get() = prefs.getBoolean("status_on_boxes", true)
         set(v) = prefs.edit { putBoolean("status_on_boxes", v) }
+    /** Lo que tardan las dos pantallas en desvanecerse al cerrar un juego (de «Cerrando…» a Repisa), en ms. */
+    var closeFadeMs: Int
+        get() = (prefs.getInt("close_fade_ms", 500) / 100 * 100).coerceIn(100, 1500)
+        set(v) = prefs.edit { putInt("close_fade_ms", v.coerceIn(100, 1500)) }
+    /** Al volver de jugar, avisar de los logros conseguidos en esa partida (Steam y RetroAchievements). */
+    var achievementAlerts: Boolean
+        get() = prefs.getBoolean("achievement_alerts", true)
+        set(v) = prefs.edit { putBoolean("achievement_alerts", v) }
     /** Al jugar, panel del juego en la pantalla de abajo (salvo DS/3DS). */
     var companionPanel: Boolean
         get() = prefs.getBoolean("companion_panel", true)
@@ -156,6 +164,11 @@ class Settings(context: Context) {
     var achPass: Int
         get() = prefs.getInt("ach_pass", 0)
         set(v) = prefs.edit { putInt("ach_pass", v) }
+    /** Juegos quitados de «Seguir jugando» y cuándo («id=hora;id=hora»). */
+    var continueHidden: Map<String, Long>
+        get() = str("continue_hidden")?.split(';')?.mapNotNull { e -> e.substringBeforeLast('=').takeIf { it.isNotBlank() }
+            ?.let { it to (e.substringAfterLast('=').toLongOrNull() ?: 0L) } }?.toMap() ?: emptyMap()
+        set(v) = put("continue_hidden", v.entries.joinToString(";") { "${it.key}=${it.value}" })
     var genrePass: Int
         get() = prefs.getInt("genre_pass", 0)
         set(v) = prefs.edit { putInt("genre_pass", v) }
@@ -186,6 +199,12 @@ class Settings(context: Context) {
     var ratingScale: String get() = str("rating_scale") ?: "TEN"; set(v) = put("rating_scale", v)
     /** Plantilla de criterios (JSON) con la que empieza cada calificación nueva. */
     var ratingTemplate: String? get() = str("rating_template"); set(v) = put("rating_template", v)
+    /** Plantillas de calificación (lista; la primera es la general). */
+    var ratingTemplates: String? get() = str("rating_templates"); set(v) = put("rating_templates", v)
+    /** Ya se pasó la plantilla General de serie a los 8 aspectos nuevos (solo se hace una vez). */
+    var criteriaV2: Boolean
+        get() = prefs.getBoolean("criteria_v2", false)
+        set(v) = prefs.edit { putBoolean("criteria_v2", v) }
 
     // --- Vista ---
     var sortMode: String get() = str("sort") ?: "ALPHA"; set(v) = put("sort", v)

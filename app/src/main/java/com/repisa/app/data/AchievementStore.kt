@@ -27,7 +27,8 @@ class AchievementStore(context: Context, private val settings: Settings) {
         runCatching { f.nameWithoutExtension to Http.json.decodeFromString(AchievementSet.serializer(), f.readText()) }.getOrNull()
     }.toMap()
 
-    fun fileKey(gameId: String) = gameId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+    fun fileKey(gameId: String) = gameId.replace(reUnsafe, "_")
+    private val reUnsafe = Regex("[^A-Za-z0-9_-]")
 
     fun clearAll() { dir.listFiles()?.forEach { it.delete() } }
 

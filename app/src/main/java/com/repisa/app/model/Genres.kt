@@ -101,12 +101,14 @@ object Genres {
     private fun byKeyword(g: String): List<String>? = keywords.firstOrNull { it.first.containsMatchIn(g) }?.second
 
     /** Un nombre de género suelto → géneros de Repisa (vacío si no se reconoce). */
+    private val reGameSuffix = Regex("""\s*(video\s*)?games?$""", RegexOption.IGNORE_CASE)
+
     private fun recognize(g: String): List<String> {
         val low = g.lowercase().trim()
         knownLower[low]?.let { return listOf(it) }
         map[low]?.let { return listOf(it) }
         // «Fantasy video game», «Action game» → sin la coletilla.
-        val core = low.replace(Regex("""\s*(video\s*)?games?$"""), "").trim()
+        val core = low.replace(reGameSuffix, "").trim()
         map[core]?.let { return listOf(it) }
         return byKeyword(g).orEmpty()
     }
@@ -124,7 +126,7 @@ object Genres {
         parts.forEach { p ->
             val r = recognize(p)
             if (r.isNotEmpty()) known += r
-            else unknown += p.replace(Regex("""\s*(video\s*)?games?$""", RegexOption.IGNORE_CASE), "").trim()
+            else unknown += p.replace(reGameSuffix, "").trim()
                 .replaceFirstChar { it.uppercase() }.ifEmpty { return@forEach }
         }
         val out = tidy(known)

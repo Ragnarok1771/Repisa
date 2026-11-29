@@ -4,6 +4,7 @@ import android.content.Context
 import com.repisa.app.model.Game
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
 
@@ -13,16 +14,25 @@ class LibraryStore(context: Context) {
     private val serializer = ListSerializer(Game.serializer())
 
     suspend fun load(): List<Game> = withContext(Dispatchers.IO) {
-        if (!file.exists()) return@withContext emptyList()
-        runCatching { Http.json.decodeFromString(serializer, file.readText()) }.getOrDefault(emptyList())
+        (SafeFile.read(file) { Http.json.decodeFromString(serializer, it) } ?: emptyList())
             // Años imposibles guardados por versiones anteriores (la «fecha cero» de Cocoon: 1969/1970) → desconocido.
             .map { g -> if (g.releaseYear != null && com.repisa.app.sources.Years.valid(g.releaseYear) == null) g.copy(releaseYear = null, factsFetched = false) else g }
     }
 
-    suspend fun save(games: List<Game>) = withContext(Dispatchers.IO) {
-        val tmp = File(file.parentFile, "library.json.tmp")
-        tmp.writeText(Http.json.encodeToString(serializer, games))
-        tmp.renameTo(file)
+    private val saveLock = kotlinx.coroutines.sync.Mutex()
+    @Volatile private var latest: List<Game>? = null
+
+    /**
+     * Guarda la biblioteca. Si llegan varios cambios seguidos mientras se está guardando (logros de muchos juegos,
+     * estados...), se juntan: se escribe solo la versión más nueva, una vez, en lugar de la biblioteca entera cada vez.
+     */
+    suspend fun save(games: List<Game>) {
+        latest = games
+        saveLock.withLock {
+            val g = latest ?: return
+            latest = null
+            withContext(Dispatchers.Default) { SafeFile.write(file, Http.json.encodeToString(serializer, g)) }
+        }
     }
 
     /**
@@ -32,15 +42,11 @@ class LibraryStore(context: Context) {
      */
     private val archiveFile = File(context.filesDir, "archive.json")
 
-    suspend fun loadArchive(): Map<String, Game> = withContext(Dispatchers.IO) {
-        if (!archiveFile.exists()) return@withContext emptyMap()
-        runCatching { Http.json.decodeFromString(serializer, archiveFile.readText()) }.getOrDefault(emptyList()).associateBy { it.id }
-    }
+    suspend fun loadArchive(): Map<String, Game> =
+        (SafeFile.read(archiveFile) { Http.json.decodeFromString(serializer, it) } ?: emptyList()).associateBy { it.id }
 
-    suspend fun saveArchive(games: Map<String, Game>) = withContext(Dispatchers.IO) {
-        val tmp = File(archiveFile.parentFile, "archive.json.tmp")
-        tmp.writeText(Http.json.encodeToString(serializer, games.values.toList()))
-        tmp.renameTo(archiveFile)
+    suspend fun saveArchive(games: Map<String, Game>) = withContext(Dispatchers.Default) {
+        SafeFile.write(archiveFile, Http.json.encodeToString(serializer, games.values.toList()))
     }
 }
 
@@ -63,7 +69,10 @@ fun mergeGame(old: Game?, new: Game): Game {
         publisher = new.publisher ?: old.publisher,
         releaseYear = if (old.userEdited) old.releaseYear else com.repisa.app.sources.Years.valid(new.releaseYear) ?: com.repisa.app.sources.Years.valid(old.releaseYear),
         description = new.description ?: old.description,
-        playtimeMinutes = maxOf(new.playtimeMinutes, if (new.source == old.source) 0 else old.playtimeMinutes),
+        // Misma fuente: manda la fuente, salvo que devuelva 0 para un juego que ya tenía horas (una consulta que falló a
+        // medias: el tiempo jugado nunca vuelve a 0). Fuente distinta: el mayor.
+        playtimeMinutes = if (new.source == old.source) (if (new.playtimeMinutes == 0) old.playtimeMinutes else new.playtimeMinutes)
+            else maxOf(new.playtimeMinutes, old.playtimeMinutes),
         trackedMinutes = old.trackedMinutes,
         manualMinutes = old.manualMinutes,
         notes = old.notes,

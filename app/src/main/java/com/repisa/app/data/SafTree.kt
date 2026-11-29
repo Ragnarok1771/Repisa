@@ -19,15 +19,24 @@ class SafTree(private val context: Context, val treeUri: Uri) {
             DocumentsContract.buildDocumentUriUsingTree(treeUri, id))
     }
 
+    /**
+     * true si alguna carpeta no se pudo leer (permiso de Android perdido, tarjeta SD sacada...): lo leído está
+     * incompleto y no se debe dar por hecho que los juegos que faltan se han borrado.
+     */
+    @Volatile var failed = false
+        private set
+
     fun children(parent: Doc = root): List<Doc> {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parent.id)
         val out = mutableListOf<Doc>()
         runCatching {
-            context.contentResolver.query(
+            val cursor = context.contentResolver.query(
                 childrenUri,
                 arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE),
                 null, null, null,
-            )?.use { c ->
+            )
+            if (cursor == null) { failed = true; return out }
+            cursor.use { c ->
                 while (c.moveToNext()) {
                     val id = c.getString(0) ?: continue
                     val name = c.getString(1) ?: continue
@@ -36,7 +45,7 @@ class SafTree(private val context: Context, val treeUri: Uri) {
                         if (c.isNull(3)) -1 else c.getLong(3))
                 }
             }
-        }
+        }.onFailure { failed = true }
         return out
     }
 
@@ -63,11 +72,20 @@ class SafTree(private val context: Context, val treeUri: Uri) {
         context.contentResolver.openInputStream(doc.uri)?.bufferedReader()?.use { it.readText() }?.removePrefix("\uFEFF")
     }.getOrNull()
 
+    /** Carpetas ya buscadas con [findDir] (cada búsqueda recorre muchas carpetas: no se repite en la misma lectura). */
+    private val found = HashMap<String, Doc?>()
+
     /**
      * Busca una carpeta por nombre dentro del árbol (por niveles, la más cercana primero), para que baste con
      * elegir la carpeta principal: "RetroArch" encuentra "RetroArch/playlists" aunque esté más adentro.
      */
     fun findDir(name: String, maxDepth: Int = 5, skip: Set<String> = emptySet(), limit: Int = 3000): Doc? {
+        val k = name.lowercase() + "|" + maxDepth + "|" + skip.sorted().joinToString(",") + "|" + limit
+        if (k in found) return found[k]
+        return findDirUncached(name, maxDepth, skip, limit).also { found[k] = it }
+    }
+
+    private fun findDirUncached(name: String, maxDepth: Int, skip: Set<String>, limit: Int): Doc? {
         if (root.name.equals(name, true)) return root
         var level = listOf(root)
         var visited = 0

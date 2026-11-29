@@ -22,15 +22,10 @@ class WishlistStore(private val context: Context) {
     private val file = File(context.filesDir, "wishlist.json")
     private val serializer = ListSerializer(WishItem.serializer())
 
-    suspend fun load(): List<WishItem> = withContext(Dispatchers.IO) {
-        if (!file.exists()) return@withContext emptyList()
-        runCatching { Http.json.decodeFromString(serializer, file.readText()) }.getOrDefault(emptyList())
-    }
+    suspend fun load(): List<WishItem> = SafeFile.read(file) { Http.json.decodeFromString(serializer, it) } ?: emptyList()
 
-    suspend fun save(items: List<WishItem>) = withContext(Dispatchers.IO) {
-        val tmp = File(file.parentFile, "wishlist.json.tmp")
-        tmp.writeText(Http.json.encodeToString(serializer, items))
-        tmp.renameTo(file)
+    suspend fun save(items: List<WishItem>) = withContext(Dispatchers.Default) {
+        SafeFile.write(file, Http.json.encodeToString(serializer, items))
     }
 
     /** Juegos que ahora cuestan menos que la última vez que se miró (mismo juego, precio conocido antes y ahora). */

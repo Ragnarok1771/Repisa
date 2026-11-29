@@ -23,9 +23,9 @@ import com.repisa.app.model.playStatus
 /** Fila con los cinco estados; tocar el que ya está marcado lo quita. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StatusPicker(game: Game, small: Boolean = false, onPick: (PlayStatus?) -> Unit) {
+fun StatusPicker(game: Game, small: Boolean = false, perRow: Int = Int.MAX_VALUE, onPick: (PlayStatus?) -> Unit) {
     val current = game.playStatus
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp), maxItemsInEachRow = perRow) {
         PlayStatus.entries.forEach { st ->
             val selected = st == current
             FilterChip(
