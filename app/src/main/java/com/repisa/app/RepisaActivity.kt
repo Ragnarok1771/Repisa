@@ -44,7 +44,7 @@ import com.repisa.app.ui.SecondScreen
 import com.repisa.app.ui.SettingsScreen
 import com.repisa.app.ui.ShelfScreen
 
-class MainActivity : ComponentActivity() {
+class RepisaActivity : ComponentActivity() {
     private val vm: LibraryViewModel by lazy { (application as RepisaApp).library() }
     private lateinit var secondScreen: SecondScreen
 

@@ -7,7 +7,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import com.repisa.app.MainActivity
+import com.repisa.app.RepisaActivity
 import com.repisa.app.RepisaApp
 import com.repisa.app.data.Http
 import com.repisa.app.model.Game
@@ -66,7 +66,7 @@ class CloseVideoRender {
         if (System.getProperty("render.video") == null) return
         val app = ApplicationProvider.getApplicationContext<RepisaApp>()
         library(app)
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = ActivityScenario.launch(RepisaActivity::class.java)
         settle(6000)
         val vm = app.library()
         scenario.onActivity { vm.selectedId.value = "steam:1113000" }
@@ -132,7 +132,7 @@ class FadeSettingRender {
         app.getSharedPreferences("repisa", 0).edit().putString("language", "es-ES").putBoolean("onboarding_done", true).commit()
         File(app.filesDir, "library.json").writeText("[]")
         com.repisa.app.i18n.L10n.init(app)
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = ActivityScenario.launch(RepisaActivity::class.java)
         repeat(60) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(50) }
         val vm = app.library()
         scenario.onActivity { vm.debugPage = "DISPLAY"; vm.inSettings.value = true }

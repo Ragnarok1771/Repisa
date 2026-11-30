@@ -1268,7 +1268,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                         com.repisa.app.launch.ForceStop.pending = null
                         com.repisa.app.launch.ForceStop.hideCover()
                         message.value = L10n.s(R.string.forcestop_failed)
-                        runCatching { app.startActivity(android.content.Intent(app, com.repisa.app.MainActivity::class.java)
+                        runCatching { app.startActivity(android.content.Intent(app, com.repisa.app.RepisaActivity::class.java)
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT), top) }
                     }
                 }
@@ -1277,7 +1277,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         }
         runCatching {
             from.startActivity(
-                android.content.Intent(app, com.repisa.app.MainActivity::class.java)
+                android.content.Intent(app, com.repisa.app.RepisaActivity::class.java)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
                 top,
             )
@@ -1289,7 +1289,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Libera la pantalla de abajo (la pone MainActivity): los juegos de DS y 3DS la usan como segunda pantalla. */
+    /** Libera la pantalla de abajo (la pone RepisaActivity): los juegos de DS y 3DS la usan como segunda pantalla. */
     var releaseSecondScreen: (() -> Unit)? = null
 
     /** Abre el juego. Devuelve false si no se pudo (el motivo va en [message]). */

@@ -100,7 +100,7 @@ class SecondScreen(private val activity: ComponentActivity, private val vm: Libr
                 show()
                 // También cuenta lo que pinta la pantalla de abajo para saber cuándo terminó de cargar.
                 if (fadeIn && com.repisa.app.launch.ForceStop.awaitingFade)
-                    (activity as? com.repisa.app.MainActivity)?.watchDraws(view)
+                    (activity as? com.repisa.app.RepisaActivity)?.watchDraws(view)
             }
         }.getOrNull()
     }

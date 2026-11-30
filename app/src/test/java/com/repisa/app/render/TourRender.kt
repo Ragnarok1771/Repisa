@@ -8,7 +8,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import com.repisa.app.MainActivity
+import com.repisa.app.RepisaActivity
 import com.repisa.app.RepisaApp
 import com.repisa.app.data.Http
 import com.repisa.app.model.Game
@@ -60,7 +60,7 @@ class TourRender {
         File(app.filesDir, "library.json").writeText(Http.json.encodeToString(ListSerializer(Game.serializer()), games))
         com.repisa.app.i18n.L10n.init(app)
 
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = ActivityScenario.launch(RepisaActivity::class.java)
         settle(6000) // carátulas
         val vm = app.library()
         File(out).mkdirs()
@@ -108,7 +108,7 @@ class TourRender {
         }
         File(app.filesDir, "library.json").writeText(Http.json.encodeToString(ListSerializer(Game.serializer()), games))
         com.repisa.app.i18n.L10n.init(app)
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = ActivityScenario.launch(RepisaActivity::class.java)
         settle(6000)
         val vm = app.library()
         File(out).mkdirs()

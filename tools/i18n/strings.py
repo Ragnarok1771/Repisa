@@ -1223,6 +1223,51 @@ s("rated_filter_none", "No ratings in this range.", "No hay calificaciones en es
 s("menu_themes", "Themes", "Temas", "Thèmes", "Themen", "Temi", "Temas")
 s("menu_themes_sub", "Wood, metal, glass or retro shop", "Madera, metal, cristal o tienda retro", "Bois, métal, verre ou boutique rétro",
   "Holz, Metall, Glas oder Retro-Laden", "Legno, metallo, vetro o negozio retrò", "Madeira, metal, vidro ou loja retrô", ptPT="Madeira, metal, vidro ou loja retro")
+# Icono de la app (Ajustes → Icono de la app)
+s("menu_app_icon", "App icon", "Icono de la app", "Icône de l'app", "App-Symbol", "Icona dell'app", "Ícone do app", ptPT="Ícone da app")
+s("menu_app_icon_sub", "Choose how Repisa looks on the home screen", "Elige cómo se ve Repisa en el escritorio",
+  "Choisissez l'apparence de Repisa sur l'écran d'accueil", "Wähle, wie Repisa auf dem Startbildschirm aussieht",
+  "Scegli come appare Repisa nella schermata Home", "Escolha como o Repisa aparece na tela inicial",
+  es419="Elige cómo se ve Repisa en la pantalla de inicio", ptPT="Escolha como o Repisa aparece no ecrã inicial")
+s("app_icon_hint", "Pick an icon and it replaces the current one on the home screen and in the app list. The launcher may take a few seconds to show it.",
+  "Elige un icono y sustituye al de ahora en el escritorio y en la lista de apps. El lanzador puede tardar unos segundos en mostrarlo.",
+  "Choisissez une icône : elle remplace l'actuelle sur l'écran d'accueil et dans la liste des apps. Le lanceur peut mettre quelques secondes à l'afficher.",
+  "Wähle ein Symbol: Es ersetzt das aktuelle auf dem Startbildschirm und in der App-Liste. Der Launcher kann ein paar Sekunden brauchen, bis er es zeigt.",
+  "Scegli un'icona: sostituisce quella attuale nella schermata Home e nell'elenco delle app. Il launcher può impiegare qualche secondo a mostrarla.",
+  "Escolha um ícone: ele substitui o atual na tela inicial e na lista de apps. O launcher pode levar alguns segundos para mostrá-lo.",
+  es419="Elige un icono y sustituye al de ahora en la pantalla de inicio y en la lista de apps. El launcher puede tardar unos segundos en mostrarlo.",
+  ptPT="Escolha um ícone: substitui o atual no ecrã inicial e na lista de apps. O launcher pode demorar alguns segundos a mostrá-lo.")
+s("app_icon_changed", "Icon changed. If the home screen still shows the old one, wait a moment.",
+  "Icono cambiado. Si en el escritorio aún sale el anterior, espera un momento.",
+  "Icône changée. Si l'écran d'accueil affiche encore l'ancienne, patientez un instant.",
+  "Symbol geändert. Falls der Startbildschirm noch das alte zeigt, warte einen Moment.",
+  "Icona cambiata. Se la schermata Home mostra ancora quella vecchia, attendi un momento.",
+  "Ícone alterado. Se a tela inicial ainda mostrar o antigo, aguarde um instante.",
+  es419="Icono cambiado. Si la pantalla de inicio aún muestra el anterior, espera un momento.",
+  ptPT="Ícone alterado. Se o ecrã inicial ainda mostrar o antigo, aguarde um instante.")
+s("icon_name_00", 'Classic', 'Clásico', 'Classique', 'Klassisch', 'Classico', 'Clássico')
+s("icon_name_01", 'Glass cabinet', 'Vitrina de cristal', 'Vitrine en verre', 'Glasvitrine', 'Vetrina di vetro', 'Vitrine de vidro')
+s("icon_name_02", 'Classic bookcase', 'Estantería clásica', 'Étagère classique', 'Klassisches Regal', 'Libreria classica', 'Estante clássica')
+s("icon_name_03", 'Bookcase with glass', 'Estantería con cristal', 'Étagère vitrée', 'Regal mit Glas', 'Libreria con vetro', 'Estante com vidro')
+s("icon_name_04", 'Bookcase with plant', 'Estantería con planta', 'Étagère avec plante', 'Regal mit Pflanze', 'Libreria con pianta', 'Estante com planta')
+s("icon_name_05", 'Bookcase with lamp', 'Estantería con lámpara', 'Étagère avec lampe', 'Regal mit Lampe', 'Libreria con lampada', 'Estante com luminária', ptPT='Estante com candeeiro')
+s("icon_name_06", 'Closed cabinet', 'Vitrina cerrada', 'Vitrine fermée', 'Geschlossene Vitrine', 'Vetrina chiusa', 'Vitrine fechada')
+s("icon_name_07", 'Game planet', 'Planeta de juegos', 'Planète de jeux', 'Spieleplanet', 'Pianeta di giochi', 'Planeta de jogos')
+s("icon_name_08", 'Box city', 'Ciudad de cajas', 'Ville de boîtes', 'Schachtelstadt', 'Città di scatole', 'Cidade de caixas')
+s("icon_name_09", 'Retro sunset', 'Atardecer retro', 'Coucher de soleil rétro', 'Retro-Sonnenuntergang', 'Tramonto retrò', 'Pôr do sol retrô', ptPT='Pôr do sol retro')
+s("icon_name_10", 'Arched bookcase', 'Estantería en arco', 'Étagère en arche', 'Bogenregal', 'Libreria ad arco', 'Estante em arco')
+s("icon_name_11", 'Cozy corner', 'Rincón acogedor', 'Coin douillet', 'Gemütliche Ecke', 'Angolo accogliente', 'Cantinho aconchegante', ptPT='Recanto acolhedor', enGB='Cosy corner')
+s("icon_name_12", 'Coffee and games', 'Café y juegos', 'Café et jeux', 'Kaffee und Spiele', 'Caffè e giochi', 'Café e jogos')
+s("icon_name_13", 'Cover corkboard', 'Corcho de carátulas', 'Liège à jaquettes', 'Pinnwand mit Covern', 'Bacheca di copertine', 'Mural de capas')
+s("icon_name_14", 'Cover gallery', 'Galería de carátulas', 'Galerie de jaquettes', 'Cover-Galerie', 'Galleria di copertine', 'Galeria de capas')
+s("icon_name_15", 'Game fan', 'Abanico de juegos', 'Éventail de jeux', 'Spielefächer', 'Ventaglio di giochi', 'Leque de jogos')
+s("icon_name_16", 'Cartridge stack', 'Pila de cartuchos', 'Pile de cartouches', 'Modulstapel', 'Pila di cartucce', 'Pilha de cartuchos')
+s("icon_name_17", 'Retro shop', 'Tienda retro', 'Boutique rétro', 'Retro-Laden', 'Negozio retrò', 'Loja retrô', ptPT='Loja retro')
+s("icon_name_18", "Collector's magnifier", 'Lupa del coleccionista', 'Loupe du collectionneur', 'Sammlerlupe', 'Lente del collezionista', 'Lupa do colecionador')
+s("icon_name_19", 'Black and white', 'Blanco y negro', 'Noir et blanc', 'Schwarz-Weiß', 'Bianco e nero', 'Preto e branco')
+s("icon_name_20", "Collector's edition", 'Edición coleccionista', 'Édition collector', 'Sammleredition', 'Edizione da collezione', 'Edição de colecionador')
+s("icon_name_21", 'Honeycomb shelves', 'Panal de baldas', "Étagères en nid d'abeille", 'Wabenregal', "Mensole a nido d'ape", 'Prateleiras em favo')
+s("icon_name_22", 'Cat on the shelf', 'Gato en la repisa', "Chat sur l'étagère", 'Katze im Regal', 'Gatto sulla mensola', 'Gato na prateleira')
 s("themes_hint", "Choose how your display cabinet looks. It changes every screen, including the bottom one.",
   "Elige cómo se ve tu vitrina. Cambia todas las pantallas, también la de abajo.",
   "Choisissez l'apparence de votre vitrine. Cela change tous les écrans, y compris celui du bas.",
@@ -1857,6 +1902,15 @@ s("tour_display_b", "The play animation (always, first time each day or never), 
   "L'animazione all'avvio (sempre, la prima volta del giorno o mai), l'ordine degli scaffali per stato, il salvaschermo e i giochi nascosti, per mostrarli di nuovo.",
   "A animação ao jogar (sempre, a primeira vez do dia ou nunca), a ordem das estantes por status, o protetor de tela e os jogos ocultos, para mostrá-los de novo.",
   ptPT="A animação ao jogar (sempre, a primeira vez do dia ou nunca), a ordem das prateleiras por estado, a proteção de ecrã e os jogos ocultos, para os voltar a mostrar.")
+s("tour_appicon_t", "App icon", "Icono de la app", "Icône de l'app", "App-Symbol", "Icona dell'app", "Ícone do app", ptPT="Ícone da app")
+s("tour_appicon_b", "Pick the Repisa icon you like for the home screen: there are 23.",
+  "Elige el icono de Repisa que más te guste para el escritorio: hay 23.",
+  "Choisissez l'icône de Repisa que vous préférez pour l'écran d'accueil : il y en a 23.",
+  "Wähle das Repisa-Symbol für den Startbildschirm, das dir am besten gefällt: Es gibt 23.",
+  "Scegli l'icona di Repisa che preferisci per la schermata Home: ce ne sono 23.",
+  "Escolha o ícone do Repisa que mais gosta para a tela inicial: são 23.",
+  es419="Elige el icono de Repisa que más te guste para la pantalla de inicio: hay 23.",
+  ptPT="Escolha o ícone do Repisa de que mais gosta para o ecrã inicial: são 23.")
 s("tour_themes_t", "Themes", "Temas", "Thèmes", "Themen", "Temi", "Temas")
 s("tour_themes_b", "Change the cabinet: wood, metal, glass, retro shop… or make your own theme.",
   "Cambia la vitrina: madera, metal, cristal, tienda retro… o crea tu propio tema.", "Changez la vitrine : bois, métal, verre, boutique rétro… ou créez votre thème.",

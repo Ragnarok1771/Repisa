@@ -65,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -100,6 +101,7 @@ private enum class Page(val titleRes: Int, val subRes: Int?, val emoji: String) 
     PLAYTIME(R.string.menu_playtime, R.string.menu_playtime_sub, "⏰"),
     DISPLAY(R.string.menu_display, R.string.menu_display_sub, "📺"),
     THEMES(R.string.menu_themes, R.string.menu_themes_sub, "🎨"),
+    APP_ICON(R.string.menu_app_icon, R.string.menu_app_icon_sub, "✨"),
     COLLECTIONS(R.string.menu_collections, R.string.menu_collections_sub, "📂"),
     LANGUAGE(R.string.menu_language, null, "🌐"),
     DATA(R.string.menu_data, R.string.menu_data_sub, "💾"),
@@ -152,6 +154,7 @@ fun SettingsScreen(vm: LibraryViewModel, onBack: () -> Unit, onLanguageChanged: 
                 Page.PLAYTIME -> PlaytimePage(vm, tick)
                 Page.DISPLAY -> DisplayPage(vm, tick, changed)
                 Page.THEMES -> ThemesPage(vm)
+                Page.APP_ICON -> AppIconPage()
                 Page.DATA -> DataPage(vm)
                 Page.COLLECTIONS -> CollectionsPage(vm)
                 Page.LANGUAGE -> LanguageList(L10n.current) { lang ->
@@ -1141,6 +1144,58 @@ private fun ThemesPage(vm: LibraryViewModel) {
                 valueRange = 0f..90f, modifier = Modifier.widthIn(max = 420.dp).sliderDpad(
                     { apply(c.copy(tint = (c.tint - 5).coerceIn(0, 90))) }, { apply(c.copy(tint = (c.tint + 5).coerceIn(0, 90))) }))
         }
+    }
+}
+
+/** Los iconos de la app: se ven como en el escritorio (el recuadro visible) y el elegido lleva borde dorado y ✓. */
+@Composable
+private fun AppIconPage() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var chosen by remember { mutableIntStateOf(AppIcons.current(ctx)) }
+    var changed by remember { mutableStateOf(false) }
+    Section("✨ " + stringResource(R.string.menu_app_icon)) {
+        Hint(stringResource(R.string.app_icon_hint))
+        if (changed) Text(stringResource(R.string.app_icon_changed), color = Color(0xFFFFD27A), fontSize = 13.sp)
+        val first = remember { androidx.compose.ui.focus.FocusRequester() }
+        LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            AppIcons.all.forEachIndexed { i, c ->
+                AppIconTile(c, i == chosen, if (i == chosen) Modifier.focusRequester(first) else Modifier) {
+                    if (i != chosen && AppIcons.set(ctx, i)) { chosen = i; changed = true }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppIconTile(c: AppIcons.Choice, chosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier.width(132.dp).clip(shape)
+            .background(if (focused) Color(0x33FFFFFF) else Color(0x22000000))
+            .border(if (chosen || focused) 3.dp else 1.dp, if (focused) Color.White else if (chosen) Color(0xFFFFD27A) else Color(0x33FFFFFF), shape)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(108.dp).clip(RoundedCornerShape(26.dp))) {
+            // La imagen es la capa entera (108 dp); el lanzador enseña los 72 del centro: se amplía 1,5 veces.
+            // Con Coil: se decodifica fuera del hilo principal y al tamaño justo (no 23 imágenes grandes de golpe).
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val px = with(androidx.compose.ui.platform.LocalDensity.current) { (108.dp * 1.5f).roundToPx() }
+            val req = remember(c.image, px) { coil3.request.ImageRequest.Builder(ctx).data(c.image).size(px, px).build() }
+            coil3.compose.AsyncImage(
+                req, null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().background(Color(0x33000000)).graphicsLayer { scaleX = 1.5f; scaleY = 1.5f },
+            )
+        }
+        Text((if (chosen) "✓ " else "") + stringResource(c.name), color = if (chosen) Color(0xFFFFD27A) else Color.White, fontSize = 12.sp, lineHeight = 14.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2,
+            modifier = Modifier.padding(top = 8.dp).heightIn(min = 28.dp))
     }
 }
 

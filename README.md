@@ -127,6 +127,8 @@ para las consolas portátiles Android con doble pantalla.
 - Nogal, madera clara, madera oscura, metal cepillado, cristal, tienda retro… o **tu propio tema**: la textura o
   **una foto de tu galería** de fondo (oscurecida y teñida a tu gusto) y cualquier color, con rueda de colores, para la
   pared, las baldas, la luz y las placas (Ajustes → Temas).
+- **Icono de la app a elegir**: el de siempre o cualquiera de otros 22 (vitrinas, estanterías, tienda retro, atardecer
+  retro, panal de baldas, un gato durmiendo en la repisa…), en Ajustes → Icono de la app.
 
 ### 📅 Calendario y tu año en Repisa
 - **Calendario de partidas**: cada día, qué jugaste y cuánto (y, de antes, el último día que jugaste cada juego).

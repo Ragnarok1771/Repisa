@@ -2,6 +2,16 @@
 
 Cada versión se publica en la pestaña **Releases** con su APK listo para instalar.
 
+## [0.15.5]
+
+**✨ Icono de la app a elegir** — en Ajustes → Icono de la app hay 23 iconos: el de siempre (con la balda y las cajas
+arregladas) y 22 nuevos, como la vitrina de cristal, las estanterías con planta o lámpara, el planeta de juegos, la
+ciudad de cajas, el atardecer retro, el rincón acogedor, la tienda retro, el panal de baldas o el gato en la repisa.
+Se ven tal como quedarán en el escritorio y el elegido lleva un ✓. El lanzador puede tardar unos segundos en mostrar el
+cambio, y en algunos teléfonos Repisa se cierra al cambiarlo (se vuelve a abrir con el icono nuevo). Al cambiar de
+icono, puede que haya que volver a poner el acceso directo en el escritorio. El tutorial (el «?» de Ajustes) también
+lo explica.
+
 ## [0.15.4]
 
 **🎮 Panel de la partida (pantalla de abajo), renovado**

@@ -139,7 +139,7 @@ object ForceStop {
         pending = null
         ForceStopService.instance?.finishCover()
         runCatching {
-            service.startActivity(Intent(service, com.repisa.app.MainActivity::class.java)
+            service.startActivity(Intent(service, com.repisa.app.RepisaActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_NO_ANIMATION),
                 android.app.ActivityOptions.makeBasic().setLaunchDisplayId(android.view.Display.DEFAULT_DISPLAY).toBundle())
         }

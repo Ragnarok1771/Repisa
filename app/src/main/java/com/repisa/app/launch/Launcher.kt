@@ -44,7 +44,7 @@ class Launcher(private val context: Context, private val settings: Settings) {
      * [displayId]: pantalla en la que abrirlo (la de arriba en la AYN Thor).
      */
     /**
-     * Quién abre el juego: la pantalla de Repisa (MainActivity) si está abierta, para poder anular justo después
+     * Quién abre el juego: la pantalla de Repisa (RepisaActivity) si está abierta, para poder anular justo después
      * la transición de Android (si se abre desde la app, Android ignora la petición de no animar).
      */
     var starter: ((Intent, android.os.Bundle) -> Unit)? = null
