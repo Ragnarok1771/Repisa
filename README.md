@@ -127,6 +127,9 @@ para las consolas portátiles Android con doble pantalla.
 - Nogal, madera clara, madera oscura, metal cepillado, cristal, tienda retro… o **tu propio tema**: la textura o
   **una foto de tu galería** de fondo (oscurecida y teñida a tu gusto) y cualquier color, con rueda de colores, para la
   pared, las baldas, la luz y las placas (Ajustes → Temas).
+- **Los juegos que borras no se olvidan**: si borras una ROM para hacer sitio, el juego pasa a la repisa «📦 Ya no están»
+  (caja apagada, ficha completa) y sigue contando en calificaciones, estadísticas, logros, calendario y tu año. Si lo
+  vuelves a descargar, aunque sea con otro nombre de archivo, recupera todo.
 - **Icono de la app a elegir**: el de siempre o cualquiera de otros 22 (vitrinas, estanterías, tienda retro, atardecer
   retro, panal de baldas, un gato durmiendo en la repisa…), en Ajustes → Icono de la app.
 

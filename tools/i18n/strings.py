@@ -1223,6 +1223,30 @@ s("rated_filter_none", "No ratings in this range.", "No hay calificaciones en es
 s("menu_themes", "Themes", "Temas", "Thèmes", "Themen", "Temi", "Temas")
 s("menu_themes_sub", "Wood, metal, glass or retro shop", "Madera, metal, cristal o tienda retro", "Bois, métal, verre ou boutique rétro",
   "Holz, Metall, Glas oder Retro-Laden", "Legno, metallo, vetro o negozio retrò", "Madeira, metal, vidro ou loja retrô", ptPT="Madeira, metal, vidro ou loja retro")
+# Juegos que ya no están (borrados de la consola o de la cuenta), con tus datos
+s("shelf_gone", "No longer here", "Ya no están", "Plus là", "Nicht mehr da", "Non più qui", "Não estão mais aqui",
+  ptPT="Já não estão cá")
+s("shelf_gone_sub", "%1$s · deleted, but your data is kept", "%1$s · borrados, pero con tus datos",
+  "%1$s · supprimés, mais vos données sont gardées", "%1$s · gelöscht, aber deine Daten bleiben",
+  "%1$s · eliminati, ma i tuoi dati restano", "%1$s · apagados, mas com seus dados", ptPT="%1$s · apagados, mas com os seus dados")
+s("stats_gone", "%1$d no longer here", "%1$d ya no están", "%1$d plus là", "%1$d nicht mehr da", "%1$d non più qui",
+  "%1$d não estão mais aqui", ptPT="%1$d já não estão cá")
+s("gone_tag", "No longer on the console", "Ya no está en la consola", "Plus sur la console", "Nicht mehr auf der Konsole",
+  "Non più sulla console", "Não está mais no console", es419="Ya no está en la consola", ptPT="Já não está na consola")
+s("gone_tag_account", "No longer in your account", "Ya no está en tu cuenta", "Plus dans votre compte", "Nicht mehr in deinem Konto",
+  "Non più nel tuo account", "Não está mais na sua conta", ptPT="Já não está na sua conta")
+s("forget_game", "Delete forever", "Borrar para siempre", "Supprimer définitivement", "Für immer löschen", "Elimina per sempre",
+  "Apagar para sempre")
+s("forget_game_confirm", "%1$s and everything you saved for it (rating, notes, hours, achievements, collections) will be deleted from Repisa. This can't be undone.",
+  "Se borrarán de Repisa %1$s y todo lo tuyo (calificación, notas, horas, logros y colecciones). No se puede deshacer.",
+  "%1$s et tout ce que vous aviez enregistré (note, notes, heures, succès, collections) seront supprimés de Repisa. C'est irréversible.",
+  "%1$s und alles, was du dazu gespeichert hast (Bewertung, Notizen, Stunden, Erfolge, Sammlungen), werden aus Repisa gelöscht. Das lässt sich nicht rückgängig machen.",
+  "%1$s e tutto ciò che hai salvato (valutazione, note, ore, obiettivi, collezioni) verranno eliminati da Repisa. Non si può annullare.",
+  "%1$s e tudo o que você salvou (avaliação, notas, horas, conquistas, coleções) serão apagados do Repisa. Não dá para desfazer.",
+  ptPT="%1$s e tudo o que guardou (avaliação, notas, horas, conquistas, coleções) serão apagados do Repisa. Não é possível desfazer.")
+s("msg_forgotten", "%1$s deleted forever", "%1$s borrado para siempre", "%1$s supprimé définitivement", "%1$s für immer gelöscht",
+  "%1$s eliminato per sempre", "%1$s apagado para sempre")
+
 # Icono de la app (Ajustes → Icono de la app)
 s("menu_app_icon", "App icon", "Icono de la app", "Icône de l'app", "App-Symbol", "Icona dell'app", "Ícone do app", ptPT="Ícone da app")
 s("menu_app_icon_sub", "Choose how Repisa looks on the home screen", "Elige cómo se ve Repisa en el escritorio",

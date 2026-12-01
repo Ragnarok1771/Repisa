@@ -444,6 +444,14 @@
     <string name="rated_filter_none">Aucune note dans cette plage.</string>
     <string name="menu_themes">Thèmes</string>
     <string name="menu_themes_sub">Bois, métal, verre ou boutique rétro</string>
+    <string name="shelf_gone">Plus là</string>
+    <string name="shelf_gone_sub">%1$s · supprimés, mais vos données sont gardées</string>
+    <string name="stats_gone">%1$d plus là</string>
+    <string name="gone_tag">Plus sur la console</string>
+    <string name="gone_tag_account">Plus dans votre compte</string>
+    <string name="forget_game">Supprimer définitivement</string>
+    <string name="forget_game_confirm">%1$s et tout ce que vous aviez enregistré (note, notes, heures, succès, collections) seront supprimés de Repisa. C\'est irréversible.</string>
+    <string name="msg_forgotten">%1$s supprimé définitivement</string>
     <string name="menu_app_icon">Icône de l\'app</string>
     <string name="menu_app_icon_sub">Choisissez l\'apparence de Repisa sur l\'écran d\'accueil</string>
     <string name="app_icon_hint">Choisissez une icône : elle remplace l\'actuelle sur l\'écran d\'accueil et dans la liste des apps. Le lanceur peut mettre quelques secondes à l\'afficher.</string>

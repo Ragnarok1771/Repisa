@@ -2,6 +2,23 @@
 
 Cada versión se publica en la pestaña **Releases** con su APK listo para instalar.
 
+## [0.15.6]
+
+**📦 Los juegos que borras ya no desaparecen de tu historia** — si borras la ROM de un juego para hacer sitio (o un juego
+deja de estar en tu cuenta) y tenías algo tuyo en él (estado, nota, notas, horas, favorito, colección o logros):
+- Pasa a una repisa nueva al final, **«📦 Ya no están»**, con su caja apagada (sin brillo) pero con su carátula. Se pliega
+  como las demás y responde al buscador y a los filtros.
+- Su **ficha** se sigue abriendo con todo (nota, Metacritic, HowLongToBeat, horas, partidas, notas, logros) y una etiqueta
+  «Ya no está en la consola»; no tiene botón Jugar. «🗑 Borrar para siempre» lo olvida del todo (pide confirmación).
+- Sigue contando en **Mis calificaciones** (en su puesto), **estadísticas**, **logros**, el **calendario** (con su nombre
+  y carátula), **tu año en Repisa** (en color) y las **horas totales** de arriba y de la pantalla de abajo.
+- Si lo vuelves a descargar, vuelve a su repisa en color con todo, **también con otro nombre de archivo** (otra descarga,
+  otra región): se reconoce por el título en la misma consola. Un nombre abreviado («PKMN.gba») no se puede reconocer.
+
+**🛠 Arreglos**
+- Calendario: los días de la semana abreviados (LUN, MAR, MIÉ…) para que no se partan en la pantalla de la Thor, y la
+  línea «El más jugado» ya no queda cortada.
+
 ## [0.15.5]
 
 **✨ Icono de la app a elegir** — en Ajustes → Icono de la app hay 23 iconos: el de siempre (con la balda y las cajas

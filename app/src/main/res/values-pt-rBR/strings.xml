@@ -444,6 +444,14 @@
     <string name="rated_filter_none">Não há avaliações neste intervalo.</string>
     <string name="menu_themes">Temas</string>
     <string name="menu_themes_sub">Madeira, metal, vidro ou loja retrô</string>
+    <string name="shelf_gone">Não estão mais aqui</string>
+    <string name="shelf_gone_sub">%1$s · apagados, mas com seus dados</string>
+    <string name="stats_gone">%1$d não estão mais aqui</string>
+    <string name="gone_tag">Não está mais no console</string>
+    <string name="gone_tag_account">Não está mais na sua conta</string>
+    <string name="forget_game">Apagar para sempre</string>
+    <string name="forget_game_confirm">%1$s e tudo o que você salvou (avaliação, notas, horas, conquistas, coleções) serão apagados do Repisa. Não dá para desfazer.</string>
+    <string name="msg_forgotten">%1$s apagado para sempre</string>
     <string name="menu_app_icon">Ícone do app</string>
     <string name="menu_app_icon_sub">Escolha como o Repisa aparece na tela inicial</string>
     <string name="app_icon_hint">Escolha um ícone: ele substitui o atual na tela inicial e na lista de apps. O launcher pode levar alguns segundos para mostrá-lo.</string>

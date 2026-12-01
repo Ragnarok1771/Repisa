@@ -444,6 +444,14 @@
     <string name="rated_filter_none">Keine Bewertungen in diesem Bereich.</string>
     <string name="menu_themes">Themen</string>
     <string name="menu_themes_sub">Holz, Metall, Glas oder Retro-Laden</string>
+    <string name="shelf_gone">Nicht mehr da</string>
+    <string name="shelf_gone_sub">%1$s · gelöscht, aber deine Daten bleiben</string>
+    <string name="stats_gone">%1$d nicht mehr da</string>
+    <string name="gone_tag">Nicht mehr auf der Konsole</string>
+    <string name="gone_tag_account">Nicht mehr in deinem Konto</string>
+    <string name="forget_game">Für immer löschen</string>
+    <string name="forget_game_confirm">%1$s und alles, was du dazu gespeichert hast (Bewertung, Notizen, Stunden, Erfolge, Sammlungen), werden aus Repisa gelöscht. Das lässt sich nicht rückgängig machen.</string>
+    <string name="msg_forgotten">%1$s für immer gelöscht</string>
     <string name="menu_app_icon">App-Symbol</string>
     <string name="menu_app_icon_sub">Wähle, wie Repisa auf dem Startbildschirm aussieht</string>
     <string name="app_icon_hint">Wähle ein Symbol: Es ersetzt das aktuelle auf dem Startbildschirm und in der App-Liste. Der Launcher kann ein paar Sekunden brauchen, bis er es zeigt.</string>

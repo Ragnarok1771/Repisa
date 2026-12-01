@@ -102,7 +102,8 @@ fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit,
     // Preguntar a Android por las apps instaladas es lento: una vez al abrir la ficha (y al volver a ella), no en cada dibujo.
     var resumes by remember { mutableStateOf(0) }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { resumes++ }
-    val canPlay = remember(game.id, game.copyIds, game.romUri, game.romPath, resumes) { vm.launcher.canLaunch(game) }
+    val canPlay = remember(game.id, game.copyIds, game.romUri, game.romPath, game.gone, resumes) { !game.gone && vm.launcher.canLaunch(game) }
+    var forgetting by remember { mutableStateOf(false) }
     val density = LocalDensity.current
 
     Box(
@@ -150,6 +151,9 @@ fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit,
                             Source.STEAM -> Color(0xFF1B2838); Source.EPIC -> Color(0xFF2A2A2A); Source.EMULATOR -> Color(0xFF3D2A5C)
                         })
                         if (game.familyShared) Tag(stringResource(R.string.tag_family), Color(0xFF2B5A7A))
+                        // Ya no está: una etiqueta más, discreta, junto a las otras (no tapa nada).
+                        if (game.gone) Tag("📦 " + stringResource(if (game.source == Source.EMULATOR) R.string.gone_tag else R.string.gone_tag_account),
+                            Color(0xFF4A4440))
                         game.genres.forEach { Tag(L10n.genre(it), Color(0xFF2F4A3A)) }
                     }
                     // Jugar, bien visible arriba (es lo primero que se busca en una biblioteca).
@@ -228,7 +232,9 @@ fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit,
                         if (game.totalMinutes > 0) OutlinedButton(onClick = { resetting = true }) {
                             Text("⟲ " + stringResource(R.string.reset_time), color = Color.White)
                         }
-                        OutlinedButton(onClick = { hiding = true }) {
+                        if (game.gone) OutlinedButton(onClick = { forgetting = true }) {
+                            Text("🗑 " + stringResource(R.string.forget_game), color = Color(0xFFFFB4A8))
+                        } else OutlinedButton(onClick = { hiding = true }) {
                             Text("✕ " + stringResource(R.string.hide_game), color = Color(0xFFFFB4A8))
                         }
                     }
@@ -255,6 +261,14 @@ fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit,
             vm.updateGame(game.copy(manualMinutes = game.manualMinutes - game.totalMinutes))
         }) { Text(stringResource(R.string.reset_time)) } },
         dismissButton = { androidx.compose.material3.TextButton(onClick = { resetting = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+    if (forgetting) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { forgetting = false },
+        title = { Text(stringResource(R.string.forget_game)) },
+        text = { Text(stringResource(R.string.forget_game_confirm, game.title)) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { forgetting = false; vm.forgetGame(game) }) {
+            Text(stringResource(R.string.forget_game), color = Color(0xFFFF8A80)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { forgetting = false }) { Text(stringResource(R.string.cancel)) } },
     )
     if (hiding) androidx.compose.material3.AlertDialog(
         onDismissRequest = { hiding = false },

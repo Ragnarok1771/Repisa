@@ -52,7 +52,8 @@ private val Muted = Color(0xFFBFA98A)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatsScreen(vm: LibraryViewModel, onBack: () -> Unit) {
-    val all by vm.displayGames.collectAsState()
+    // Con los que ya no están: lo jugado sigue contando.
+    val all by vm.historyGames.collectAsState()
     val scale by vm.ratingScale.collectAsState()
     val s = remember(all) { Stats.of(all) }
 
@@ -78,7 +79,9 @@ fun StatsScreen(vm: LibraryViewModel, onBack: () -> Unit) {
             }
             // Cifras principales
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tile(L10n.games(all.size), stringResource(R.string.stats_in_library))
+                val goneCount = remember(all) { all.count { it.gone } }
+                Tile(L10n.games(all.size), stringResource(R.string.stats_in_library) +
+                    if (goneCount > 0) " · 📦 " + stringResource(R.string.stats_gone, goneCount) else "")
                 Tile(formatPlaytime(s.totalMinutes), stringResource(R.string.stats_played))
                 Tile(s.done.toString(), stringResource(R.string.stats_done))
                 Tile(s.backlog.toString(), stringResource(R.string.stats_backlog_left,

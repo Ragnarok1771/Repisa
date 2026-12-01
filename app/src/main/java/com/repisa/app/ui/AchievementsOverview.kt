@@ -59,7 +59,8 @@ private val Muted = Color(0xFFBFA98A)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AchievementsOverview(vm: LibraryViewModel, onBack: () -> Unit, onOpen: (Game) -> Unit) {
-    val games by vm.displayGames.collectAsState()
+    // Con los que ya no están: los logros conseguidos siguen siendo tuyos.
+    val games by vm.historyGames.collectAsState()
     val withAch = games.filter { (it.achTotal ?: 0) > 0 }.sortedWith(
         compareByDescending<Game> { (it.achUnlocked ?: 0).toFloat() / it.achTotal!! }.thenByDescending { it.achUnlocked ?: 0 })
     // Últimos logros conseguidos (de los que ya se han cargado), con su juego.
@@ -175,7 +176,7 @@ fun AchievementsOverview(vm: LibraryViewModel, onBack: () -> Unit, onOpen: (Game
                 val frac = (g.achUnlocked ?: 0).toFloat() / g.achTotal!!
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
                     .clickable { onOpen(g) }.padding(vertical = 4.dp, horizontal = 4.dp)) {
-                    Text(g.title, color = Ink, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp).width(320.dp))
+                    Text((if (g.gone) "📦 " else "") + g.title, color = Ink, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp).width(320.dp))
                     Box(Modifier.weight(1f).height(10.dp).background(Color(0x22FFFFFF), RoundedCornerShape(4.dp))) {
                         Box(Modifier.fillMaxWidth(frac).height(10.dp).background(Color(0xFFE0A84A), RoundedCornerShape(4.dp)))
                     }

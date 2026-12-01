@@ -79,7 +79,9 @@ fun PlayCalendar(vm: LibraryViewModel, sample: Boolean, onClose: () -> Unit) {
     val games by vm.displayGames.collectAsState()
     val rawGames by vm.games.collectAsState()
     val sessions = remember(sample, real, rawGames) { if (sample) vm.sampleSessions() else vm.withLastPlayed(real, rawGames) }
-    val byId = remember(games) { buildMap { games.forEach { g -> put(g.id, g); g.copyIds.forEach { put(it, g) } } } }
+    val gone by vm.goneGames.collectAsState()
+    // Los días jugados con un juego que ya no está siguen diciendo cuál era (con su nombre y su carátula).
+    val byId = remember(games, gone) { buildMap { (gone + games).forEach { g -> put(g.id, g); g.copyIds.forEach { put(it, g) } } } }
     val byDay = remember(sessions) { sessions.groupBy { dayKey(it.start) } }
     // Lista de deseos: solo los estrenos de hoy en adelante (con fecha exacta); los que ya salieron no se marcan.
     val wish by vm.wishlist.collectAsState()
@@ -205,10 +207,12 @@ private fun MonthGrid(month: Calendar, byDay: Map<Int, List<PlaySession>>, relea
     }?.coerceAtLeast(60) ?: 60
     val weekdays = remember {
         val c = Calendar.getInstance().apply { set(Calendar.DAY_OF_WEEK, Calendar.MONDAY) }
-        (0 until 7).map { SimpleDateFormat("EEEEE", Locale.getDefault()).format(c.time).also { c.add(Calendar.DAY_OF_YEAR, 1) }.uppercase() }
+        // Abreviados («LUN», «MAR»…): el nombre entero no cabe en la pantalla de la Thor («MIÉRCOLES» se partía).
+        (0 until 7).map { SimpleDateFormat("EEE", Locale.getDefault()).format(c.time).also { c.add(Calendar.DAY_OF_YEAR, 1) }
+            .trimEnd('.').uppercase() }
     }
     Row(Modifier.fillMaxWidth()) {
-        weekdays.forEach { Text(it, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+        weekdays.forEach { Text(it, color = Muted, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
     }
     val cells = firstCol + days
     for (week in 0 until (cells + 6) / 7) {
@@ -226,7 +230,7 @@ private fun MonthGrid(month: Calendar, byDay: Map<Int, List<PlaySession>>, relea
                 var focused by remember { mutableStateOf(false) }
                 val heat = if (mins == 0) 0f else 0.25f + 0.75f * (mins.toFloat() / maxMinutes).coerceAtMost(1f)
                 Box(
-                    Modifier.weight(1f).aspectRatio(1.5f)
+                    Modifier.weight(1f).aspectRatio(1.75f)
                         .then(if (key == selected) Modifier.focusRequester(selectedFocus) else Modifier)
                         .clip(RoundedCornerShape(6.dp))
                         .background(when {

@@ -444,6 +444,14 @@
     <string name="rated_filter_none">No hay calificaciones en este rango.</string>
     <string name="menu_themes">Temas</string>
     <string name="menu_themes_sub">Madera, metal, cristal o tienda retro</string>
+    <string name="shelf_gone">Ya no están</string>
+    <string name="shelf_gone_sub">%1$s · borrados, pero con tus datos</string>
+    <string name="stats_gone">%1$d ya no están</string>
+    <string name="gone_tag">Ya no está en la consola</string>
+    <string name="gone_tag_account">Ya no está en tu cuenta</string>
+    <string name="forget_game">Borrar para siempre</string>
+    <string name="forget_game_confirm">Se borrarán de Repisa %1$s y todo lo tuyo (calificación, notas, horas, logros y colecciones). No se puede deshacer.</string>
+    <string name="msg_forgotten">%1$s borrado para siempre</string>
     <string name="menu_app_icon">Icono de la app</string>
     <string name="menu_app_icon_sub">Elige cómo se ve Repisa en el escritorio</string>
     <string name="app_icon_hint">Elige un icono y sustituye al de ahora en el escritorio y en la lista de apps. El lanzador puede tardar unos segundos en mostrarlo.</string>

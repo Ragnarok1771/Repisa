@@ -27,6 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -107,6 +110,8 @@ fun GameBox(
                 rotationY = -6f * lift
                 cameraDistance = 12f * density.density
             }
+            // Ya no está en la consola: la misma caja, apagada (casi sin color y más oscura).
+            .then(if (game.gone) Modifier.goneFade() else Modifier)
             // Tapa y lomo: se calculan una vez por tamaño (no en cada pintado).
             .drawWithCache {
                 val d = depth.toPx()
@@ -259,5 +264,22 @@ fun GeneratedCover(game: Game) {
             fontWeight = FontWeight.Bold, letterSpacing = 1.sp, maxLines = 1,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
+    }
+}
+
+private val goneFilter by lazy {
+    android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply {
+        setSaturation(0.12f)
+        postConcat(android.graphics.ColorMatrix().apply { setScale(0.6f, 0.6f, 0.6f, 1f) })
+    })
+}
+
+/** Caja de un juego que ya no está: todo lo que dibuja pasa por un filtro sin color y más oscuro. */
+fun Modifier.goneFade(): Modifier = drawWithContent {
+    val paint = android.graphics.Paint().apply { colorFilter = goneFilter }
+    drawIntoCanvas { c ->
+        c.nativeCanvas.saveLayer(null, paint)
+        drawContent()
+        c.nativeCanvas.restore()
     }
 }

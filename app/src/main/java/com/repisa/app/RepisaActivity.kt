@@ -236,7 +236,9 @@ private fun App(vm: LibraryViewModel, onSettingsClosed: () -> Unit, onLanguageCh
     var inAch by rememberSaveable { mutableStateOf(false) }
     val selectedId by vm.selectedId.collectAsState()
     val games by vm.displayGames.collectAsState()
-    val selected = games.firstOrNull { it.id == selectedId }
+    val gone by vm.goneGames.collectAsState()
+    // También los que ya no están: su ficha se sigue pudiendo abrir (desde su repisa o desde Mis calificaciones).
+    val selected = games.firstOrNull { it.id == selectedId } ?: gone.firstOrNull { it.id == selectedId }
     val snackbar = remember { SnackbarHostState() }
     val detailFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var detailHasFocus by remember { mutableStateOf(false) }

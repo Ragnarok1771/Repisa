@@ -158,6 +158,7 @@ fun ShelfScreen(vm: LibraryViewModel, onOpenSettings: () -> Unit, onOpenGame: (G
 private fun TopBar(vm: LibraryViewModel, options: ViewOptions, all: List<Game>, onOpenSettings: () -> Unit, onOpenRated: () -> Unit,
                    onOpenRandom: () -> Unit, onOpenStats: () -> Unit, onOpenAchievements: () -> Unit) {
     var searching by remember { mutableStateOf(options.query.isNotEmpty()) }
+    val gone by vm.goneGames.collectAsState()
     Column(Modifier.fillMaxWidth().background(Color(0xCC120C09)).padding(horizontal = 12.dp, vertical = 6.dp)) {
         // Fila 1: nombre y versión a la izquierda, juegos y horas en el centro, botones a la derecha.
         Box(Modifier.fillMaxWidth()) {
@@ -172,7 +173,9 @@ private fun TopBar(vm: LibraryViewModel, options: ViewOptions, all: List<Game>, 
                 Text("🏆", fontSize = 16.sp, modifier = Modifier.tourTarget("achievements").clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenAchievements)
                     .padding(horizontal = 10.dp, vertical = 6.dp))
                 Text(
-                    L10n.games(all.size) + " · " + stringResource(R.string.hours_played, remember(all) { all.sumOf { it.totalMinutes } / 60 }) + "  📊",
+                    // Las horas cuentan también las de los juegos que ya no están (lo jugado, jugado está).
+                    L10n.games(all.size) + " · " + stringResource(R.string.hours_played,
+                        remember(all, gone) { (all.sumOf { it.totalMinutes } + gone.sumOf { it.totalMinutes }) / 60 }) + "  📊",
                     color = Color(0xFFBFA98A), fontSize = 13.sp,
                     modifier = Modifier.tourTarget("stats").clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenStats).padding(horizontal = 10.dp, vertical = 6.dp),
                 )

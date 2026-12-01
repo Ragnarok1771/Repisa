@@ -444,6 +444,14 @@
     <string name="rated_filter_none">Nessuna valutazione in questo intervallo.</string>
     <string name="menu_themes">Temi</string>
     <string name="menu_themes_sub">Legno, metallo, vetro o negozio retrò</string>
+    <string name="shelf_gone">Non più qui</string>
+    <string name="shelf_gone_sub">%1$s · eliminati, ma i tuoi dati restano</string>
+    <string name="stats_gone">%1$d non più qui</string>
+    <string name="gone_tag">Non più sulla console</string>
+    <string name="gone_tag_account">Non più nel tuo account</string>
+    <string name="forget_game">Elimina per sempre</string>
+    <string name="forget_game_confirm">%1$s e tutto ciò che hai salvato (valutazione, note, ore, obiettivi, collezioni) verranno eliminati da Repisa. Non si può annullare.</string>
+    <string name="msg_forgotten">%1$s eliminato per sempre</string>
     <string name="menu_app_icon">Icona dell\'app</string>
     <string name="menu_app_icon_sub">Scegli come appare Repisa nella schermata Home</string>
     <string name="app_icon_hint">Scegli un\'icona: sostituisce quella attuale nella schermata Home e nell\'elenco delle app. Il launcher può impiegare qualche secondo a mostrarla.</string>

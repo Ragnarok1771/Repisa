@@ -183,7 +183,9 @@ private const val SLIDE_MS = 6500L
 fun WrappedScreen(vm: LibraryViewModel, sample: Boolean, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val real by vm.sessions.collectAsState()
-    val games by vm.displayGames.collectAsState()
+    // Con los que ya no están, y en color: es el resumen de tu año (y se comparte), no la repisa.
+    val history by vm.historyGames.collectAsState()
+    val games = remember(history) { history.map { if (it.gone) it.copy(gone = false) else it } }
     // El año de Repisa que toca (o, de ejemplo, el último terminado).
     val period = remember { WrappedPeriod.current(vm.firstUse) ?: WrappedPeriod.latest() }
     val data = remember(sample, real, games) { WrappedData.of(period, if (sample) vm.sampleSessions() else real, games, sample) }

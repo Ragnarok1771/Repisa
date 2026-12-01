@@ -385,7 +385,10 @@ fun RatingDialog(game: Game, vm: LibraryViewModel, onDismiss: () -> Unit) {
 
 @Composable
 fun RatedScreen(vm: LibraryViewModel, onBack: () -> Unit, onOpen: (Game) -> Unit) {
-    val games by vm.displayGames.collectAsState()
+    val library by vm.displayGames.collectAsState()
+    val gone by vm.goneGames.collectAsState()
+    // También los que ya no están en la consola: tu nota sigue siendo tuya.
+    val games = remember(library, gone) { library + gone }
     val scale by vm.ratingScale.collectAsState()
     var lowestFirst by rememberSaveable { mutableStateOf(false) }
     var range by rememberSaveable { mutableStateOf(StarRange.ALL) }
@@ -446,7 +449,10 @@ fun RatedScreen(vm: LibraryViewModel, onBack: () -> Unit, onOpen: (Game) -> Unit
                         Column(Modifier.weight(1f)) {
                             Text(g.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(g.console.name + (g.metascore?.let { " · Metacritic $it" } ?: ""), color = Color(0xFFBFA98A), fontSize = 12.sp)
+                            Text(g.console.name + (g.metascore?.let { " · Metacritic $it" } ?: "") +
+                                (if (g.gone) " · 📦 " + stringResource(if (g.source == com.repisa.app.model.Source.EMULATOR) R.string.gone_tag
+                                    else R.string.gone_tag_account) else ""),
+                                color = Color(0xFFBFA98A), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(r.criteria.joinToString("  ·  ") { "${it.name} ${scale.format(it.score)}" },
                                 color = Color(0xFF9C8A70), fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }

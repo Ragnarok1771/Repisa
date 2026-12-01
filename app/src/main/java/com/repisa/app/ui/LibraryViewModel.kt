@@ -56,6 +56,9 @@ enum class GroupMode(private val labelRes: Int) {
 }
 
 /** Una repisa. [key] identifica la repisa para poder plegarla (y que siga plegada al volver). */
+/** Clave de la repisa «Ya no están». */
+const val GONE_SHELF = "gone"
+
 data class ShelfGroup(val title: String, val subtitle: String, val games: List<Game>, val key: String = "grp:$title",
                       /** Al agrupar por consola: cuál es (para dibujarla junto a la placa). */
                       val consoleId: String? = null)
@@ -555,6 +558,16 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         message.value = L10n.s(R.string.msg_hidden, game.title)
     }
 
+    /** Borrar para siempre un juego que ya no está: se olvida también todo lo tuyo de él. */
+    fun forgetGame(game: Game) = viewModelScope.launch {
+        mutex.withLock {
+            archive = archive - game.id - game.copyIds.toSet()
+            store.saveArchive(archive)
+        }
+        selectedId.value = null
+        message.value = L10n.s(R.string.msg_forgotten, game.title)
+    }
+
     fun unhideAll() {
         settings.hiddenGames = emptySet()
         hidden.value = emptySet()
@@ -582,6 +595,18 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     private val sessionLog = com.repisa.app.data.SessionLog(app)
     private val wishStore = com.repisa.app.data.WishlistStore(app)
 
+    private val archiveFlow = MutableStateFlow<Map<String, Game>>(emptyMap())
+
+    /**
+     * Los que ya no están (borrados de la consola o que la cuenta ya no devuelve) y tienen algo tuyo: se ven apagados en
+     * su repisa «Ya no están» y siguen contando en calificaciones, estadísticas, logros y calendario.
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val goneGames: StateFlow<List<Game>> = combine(archiveFlow, hidden) { a, h -> a to h }
+        .mapLatest { (a, h) -> a.values.filter { it.id !in h }.map { it.copy(gone = true) }.sortedBy { it.sortKey } }
+        .flowOn(kotlinx.coroutines.Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     /** Biblioteca tal como se muestra: copias del mismo juego unidas en una sola caja. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val displayGames: StateFlow<List<Game>> = combine(_games, hidden) { g, h -> g to h }
@@ -589,10 +614,17 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         .flowOn(kotlinx.coroutines.Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /**
+     * Todo tu historial: lo que hay en las repisas y lo que ya no está. Para estadísticas, logros, tu año y horas
+     * totales: borrar un juego para hacer sitio no borra lo que jugaste.
+     */
+    val historyGames: StateFlow<List<Game>> = combine(displayGames, goneGames) { a, b -> if (b.isEmpty()) a else a + b }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     // También se reconstruye al cambiar de idioma (los títulos de las repisas están traducidos).
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    private val baseShelves: StateFlow<List<ShelfGroup>> = combine(displayGames, _options, L10n.version) { g, o, _ -> g to o }
-        .mapLatest { (g, o) -> buildShelves(g, o) }
+    private val baseShelves: StateFlow<List<ShelfGroup>> = combine(displayGames, _options, L10n.version, goneGames) { g, o, _, gone -> Triple(g, o, gone) }
+        .mapLatest { (g, o, gone) -> buildShelves(g, o) + listOfNotNull(goneShelf(gone, o)) }
         .flowOn(kotlinx.coroutines.Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -612,11 +644,13 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (items.isEmpty()) return@combine base
         val onSale = items.count { it.discountPct > 0 }
-        base + ShelfGroup(
+        // «Ya no están» siempre al final, después de la lista de deseos.
+        val (gone, rest) = base.partition { it.key == GONE_SHELF }
+        rest + ShelfGroup(
             "⭐ " + L10n.s(R.string.wish_shelf),
             L10n.games(items.size) + if (onSale > 0) " · " + L10n.s(R.string.wish_on_sale, onSale) else "",
             items.map { it.toGame() }, key = "wishlist",
-        )
+        ) + gone
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private var enrichJob: Job? = null
@@ -625,7 +659,9 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     private var syncJob: Job? = null
 
     /** Juegos que salieron de la biblioteca, guardados con tus datos (ver [LibraryStore.loadArchive]). */
-    private var archive: Map<String, Game> = emptyMap()
+    private var archive: Map<String, Game>
+        get() = archiveFlow.value
+        set(v) { archiveFlow.value = v }
 
     /** Quita juegos de la biblioteca guardando antes lo tuyo de cada uno. Llamar con [mutex] tomado. */
     private suspend fun removeGamesLocked(remove: (Game) -> Boolean) {
@@ -669,15 +705,23 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     /** Quitar el filtro por consola y volver a «Mis consolas», de donde se eligió. */
     fun closeConsoleFilter() { setConsoleFilter(null); consolesRoom.value = true; reopenStats.value = true }
 
+    private fun matches(g: Game, o: ViewOptions, q: String) =
+        (o.source == null || g.source == o.source || o.source in g.groupSources) &&
+            (o.console == null || g.consoleId == o.console) &&
+            (q.isEmpty() || g.title.lowercase().contains(q) || g.developer?.lowercase()?.contains(q) == true ||
+                g.otherTitles.any { it.lowercase().contains(q) } ||
+                g.genres.any { it.lowercase().contains(q) } || g.console.name.lowercase().contains(q))
+
+    /** La repisa «Ya no están», al final (con los mismos filtros y la misma búsqueda que las demás). */
+    private fun goneShelf(gone: List<Game>, o: ViewOptions): ShelfGroup? {
+        val q = o.query.trim().lowercase()
+        val list = gone.filter { matches(it, o, q) }.takeIf { it.isNotEmpty() } ?: return null
+        return ShelfGroup("📦 " + L10n.s(R.string.shelf_gone), L10n.s(R.string.shelf_gone_sub, L10n.games(list.size)), list, GONE_SHELF)
+    }
+
     private fun buildShelves(all: List<Game>, o: ViewOptions): List<ShelfGroup> {
         val q = o.query.trim().lowercase()
-        val filtered = all.filter { g ->
-            (o.source == null || g.source == o.source || o.source in g.groupSources) &&
-                (o.console == null || g.consoleId == o.console) &&
-                (q.isEmpty() || g.title.lowercase().contains(q) || g.developer?.lowercase()?.contains(q) == true ||
-                    g.otherTitles.any { it.lowercase().contains(q) } ||
-                    g.genres.any { it.lowercase().contains(q) } || g.console.name.lowercase().contains(q))
-        }
+        val filtered = all.filter { g -> matches(g, o, q) }
         // El nombre para ordenar se calcula una vez por juego (antes, en cada comparación: miles de veces).
         class K(val g: Game) { val key = g.sortKey }
         val byKey = compareBy<K> { it.key }
@@ -843,46 +887,66 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                     src.fetchGames { status.value = it }.also { complete = src.complete }
                 }.also { frontendReport.value = settings.frontendReport }
             }
-            // Una fuente que tenía juegos y ahora no devuelve ninguno: casi seguro un fallo (sin permiso, sin conexión,
-            // tarjeta sacada), no que se hayan borrado todos. No se quita nada de la repisa.
-            if (fresh.isEmpty() && known.values.any { it.source == source }) complete = false
-            mutex.withLock {
-                val current = _games.value.associateBy { it.id }
-                // Un juego que vuelve (cuenta vinculada otra vez) recupera su estado, nota, notas, colecciones...
-                val restored = fresh.filter { current[it.id] == null && archive[it.id] != null }.map { it.id }.toSet()
-                val merged = fresh.map { mergeGame(current[it.id] ?: archive[it.id], it) }.map { g ->
-                    // Pendiente y con horas nuevas (jugado en el PC, en Steam o en Epic): pasa a «Jugando».
-                    val before = current[g.id]?.totalMinutes
-                    if (g.status == com.repisa.app.model.PlayStatus.BACKLOG.name && before != null && g.totalMinutes > before)
-                        g.copy(status = com.repisa.app.model.PlayStatus.PLAYING.name) else g
-                }
-                // Horas nuevas que trae la fuente (jugado en el PC, en Steam...): se anotan como partida para el calendario,
-                // salvo que Repisa ya midiera esa partida hace poco.
-                val now = System.currentTimeMillis()
-                val recent = sessions.value.filter { it.measured && now - it.end < 6 * 3_600_000L }.map { it.gameId }.toSet()
-                val newSessions = merged.mapNotNull { g ->
-                    val old = current[g.id] ?: return@mapNotNull null
-                    val delta = g.playtimeMinutes - old.playtimeMinutes
-                    if (delta <= 0 || g.id in recent) null
-                    else com.repisa.app.data.PlaySession(g.id, g.title, g.consoleId, now - delta * 60_000L, delta, measured = false)
-                }
-                if (newSessions.isNotEmpty()) addSessions(newSessions)
-                val freshIds = merged.map { it.id }.toSet()
-                // Lo que la fuente ya no devuelve sale de la repisa (juego desinstalado, ROM borrada...), pero lo tuyo
-                // se guarda por si vuelve.
-                if (complete) removeGamesLocked { it.source == source && it.id !in freshIds }
-                _games.value = _games.value.filter { it.id !in freshIds } + merged
-                store.save(_games.value)
-                if (restored.isNotEmpty()) {
-                    archive = archive - restored
-                    store.saveArchive(archive)
-                }
-            }
+            applySync(source, fresh, complete)
             if (!quiet) message.value = L10n.s(R.string.msg_sync_count, source.label, fresh.size) +
                 if (source == Source.EMULATOR) detectedEmulators(fresh.map { it.consoleId }.toSet())?.let { "\n$it" }.orEmpty() else ""
             null
         } catch (e: Exception) {
             "${source.label}: ${e.message ?: e.javaClass.simpleName}"
+        }
+    }
+
+    /**
+     * Junta lo que acaba de devolver una fuente con la biblioteca: actualiza, añade, recupera lo guardado de los que
+     * vuelven (también con otro nombre de archivo) y, si la lectura fue completa, pasa a «Ya no están» los que faltan.
+     */
+    internal suspend fun applySync(source: Source, fresh: List<Game>, completeIn: Boolean) {
+        // Una fuente que tenía juegos y ahora no devuelve ninguno: casi seguro un fallo (sin permiso, sin conexión,
+        // tarjeta sacada), no que se hayan borrado todos. No se quita nada de la repisa.
+        val complete = completeIn && !(fresh.isEmpty() && _games.value.any { it.source == source })
+        mutex.withLock {
+            val current = _games.value.associateBy { it.id }
+            // Un juego que vuelve (cuenta vinculada otra vez) recupera su estado, nota, notas, colecciones...
+            // Y si vuelve con otro nombre de archivo (otra descarga), se reconoce por el título en la misma consola.
+            val renamed = if (source == Source.EMULATOR) com.repisa.app.data.GoneMatch.renamed(fresh, current, archive, leaving = complete) else emptyMap()
+            val restored = fresh.filter { current[it.id] == null && (archive[it.id] != null || it.id in renamed) }.map { it.id }.toSet()
+            val merged = fresh.map { f ->
+                val m = mergeGame(current[f.id] ?: archive[f.id] ?: renamed[f.id], f)
+                // Con otro nombre de archivo: se queda el título que ya tenía (el bonito, no el del archivo nuevo).
+                renamed[f.id]?.let { old -> m.copy(title = old.title) } ?: m
+            }.map { g ->
+                // Pendiente y con horas nuevas (jugado en el PC, en Steam o en Epic): pasa a «Jugando».
+                val before = current[g.id]?.totalMinutes
+                if (g.status == com.repisa.app.model.PlayStatus.BACKLOG.name && before != null && g.totalMinutes > before)
+                    g.copy(status = com.repisa.app.model.PlayStatus.PLAYING.name) else g
+            }
+            // Horas nuevas que trae la fuente (jugado en el PC, en Steam...): se anotan como partida para el calendario,
+            // salvo que Repisa ya midiera esa partida hace poco.
+            val now = System.currentTimeMillis()
+            val recent = sessions.value.filter { it.measured && now - it.end < 6 * 3_600_000L }.map { it.gameId }.toSet()
+            val newSessions = merged.mapNotNull { g ->
+                val old = current[g.id] ?: return@mapNotNull null
+                val delta = g.playtimeMinutes - old.playtimeMinutes
+                if (delta <= 0 || g.id in recent) null
+                else com.repisa.app.data.PlaySession(g.id, g.title, g.consoleId, now - delta * 60_000L, delta, measured = false)
+            }
+            if (newSessions.isNotEmpty()) addSessions(newSessions)
+            val freshIds = merged.map { it.id }.toSet()
+            // Lo que la fuente ya no devuelve sale de la repisa (juego desinstalado, ROM borrada...), pero lo tuyo
+            // se guarda por si vuelve.
+            if (complete) removeGamesLocked { it.source == source && it.id !in freshIds }
+            _games.value = _games.value.filter { it.id !in freshIds } + merged
+            store.save(_games.value)
+            if (restored.isNotEmpty()) {
+                archive = archive - restored - renamed.values.map { it.id }.toSet()
+                store.saveArchive(archive)
+            }
+            // Las partidas del calendario del archivo de antes pasan al de ahora.
+            if (renamed.isNotEmpty()) {
+                val moved = renamed.entries.associate { (newId, old) -> old.id to newId }
+                sessions.value = sessions.value.map { se -> moved[se.gameId]?.let { se.copy(gameId = it) } ?: se }
+                sessionLog.save(sessions.value)
+            }
         }
     }
 
@@ -1084,6 +1148,12 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     fun updateGame(game: Game) = viewModelScope.launch {
         mutex.withLock {
             val clean = game.stored()
+            if (game.gone || (archive.containsKey(game.id) && _games.value.none { it.id == game.id })) {
+                archive = archive + (game.id to clean)
+                store.saveArchive(archive)
+                if (focused.value?.id == game.id) focused.value = game
+                return@withLock
+            }
             _games.update { list -> list.map { if (it.id == game.id) clean else it } }
             store.save(_games.value)
         }

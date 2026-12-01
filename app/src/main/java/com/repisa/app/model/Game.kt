@@ -75,6 +75,8 @@ data class Game(
     @kotlinx.serialization.Transient val originalTitle: String? = null,
     /** Solo en memoria: títulos de las copias unidas a esta caja (en cualquier idioma). */
     @kotlinx.serialization.Transient val copyTitles: List<String> = emptyList(),
+    /** Solo en memoria: ya no está en la consola ni en la cuenta (se borró), pero se guardan tus datos. */
+    @kotlinx.serialization.Transient val gone: Boolean = false,
     /** Calificación personal del usuario. */
     val rating: Rating? = null,
     /** Metacritic: nota de la prensa (0-100) y de los usuarios (0-10). */
@@ -114,7 +116,7 @@ data class Game(
     /** Quita lo que solo existe en memoria antes de guardar. */
     fun stored(): Game = copy(
         title = originalTitle ?: title, originalTitle = null,
-        copyIds = emptyList(), groupMinutes = null, groupLastPlayed = null, groupSources = emptyList(), copyTitles = emptyList(),
+        copyIds = emptyList(), groupMinutes = null, groupLastPlayed = null, groupSources = emptyList(), copyTitles = emptyList(), gone = false,
     )
     /** Todos los nombres conocidos del juego (el suyo, en otros idiomas y los de sus copias), sin repetir. */
     val otherTitles: List<String> get() = (altTitles + copyTitles).distinct().filter { !it.equals(title, ignoreCase = true) }

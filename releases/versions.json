@@ -41,6 +41,10 @@
   },
   {
     "version": "0.15.5",
+    "commit": "edb5c8b9094c67b4d657b678e3edb19891718995"
+  },
+  {
+    "version": "0.15.6",
     "commit": "HEAD"
   }
 ]

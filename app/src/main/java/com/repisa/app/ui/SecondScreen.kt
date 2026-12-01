@@ -166,11 +166,13 @@ private fun FocusPanelContent(vm: LibraryViewModel) {
         if (g == null) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Repisa", color = Color(0xFFFFD27A), fontSize = 40.sp, fontWeight = FontWeight.Black, fontFamily = DisplayFont)
-                val hoursTotal = androidx.compose.runtime.remember(all) { all.sumOf { it.totalMinutes } / 60 }
+                // Horas, estados y «los más jugados» cuentan también los que ya no están (lo jugado, jugado está).
+                val history by vm.historyGames.collectAsState()
+                val hoursTotal = androidx.compose.runtime.remember(history) { history.sumOf { it.totalMinutes } / 60 }
                 Text(L10n.games(all.size) + " · " + stringResource(R.string.hours_played, hoursTotal),
                     color = Color(0xFFBFA98A))
                 // Resumen por estado: ⏳ 12 · ▶ 3 · ✓ 40 ...
-                val byStatus = androidx.compose.runtime.remember(all) { all.mapNotNull { it.playStatus }.groupingBy { it }.eachCount() }
+                val byStatus = androidx.compose.runtime.remember(history) { history.mapNotNull { it.playStatus }.groupingBy { it }.eachCount() }
                 // En dos líneas de tres (la pantalla de abajo de la AYN Thor es casi cuadrada):
                 // Pendiente · Jugando · Terminado / 100 % · Abandonado · No aplica.
                 if (byStatus.isNotEmpty()) Column(Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -191,8 +193,8 @@ private fun FocusPanelContent(vm: LibraryViewModel) {
                 // «Hoy juego…»: el empezado que llevas días sin tocar, o un pendiente corto. Tocarlo abre su ficha arriba.
                 val reminder by vm.reminder.collectAsState()
                 reminder?.let { r -> ReminderCard(r) { vm.selectedId.value = r.game.id }; Spacer(Modifier.height(10.dp)) }
-                val top = androidx.compose.runtime.remember(all, reminder) {
-                    all.filter { it.playStatus != com.repisa.app.model.PlayStatus.NOT_APPLICABLE }.sortedByDescending { it.totalMinutes }
+                val top = androidx.compose.runtime.remember(history, reminder) {
+                    history.filter { it.playStatus != com.repisa.app.model.PlayStatus.NOT_APPLICABLE }.sortedByDescending { it.totalMinutes }
                         .take(if (reminder != null) 2 else 3)
                 }
                 if (top.isNotEmpty()) {

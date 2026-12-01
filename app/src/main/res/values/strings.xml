@@ -445,6 +445,14 @@
     <string name="rated_filter_none">No ratings in this range.</string>
     <string name="menu_themes">Themes</string>
     <string name="menu_themes_sub">Wood, metal, glass or retro shop</string>
+    <string name="shelf_gone">No longer here</string>
+    <string name="shelf_gone_sub">%1$s · deleted, but your data is kept</string>
+    <string name="stats_gone">%1$d no longer here</string>
+    <string name="gone_tag">No longer on the console</string>
+    <string name="gone_tag_account">No longer in your account</string>
+    <string name="forget_game">Delete forever</string>
+    <string name="forget_game_confirm">%1$s and everything you saved for it (rating, notes, hours, achievements, collections) will be deleted from Repisa. This can\'t be undone.</string>
+    <string name="msg_forgotten">%1$s deleted forever</string>
     <string name="menu_app_icon">App icon</string>
     <string name="menu_app_icon_sub">Choose how Repisa looks on the home screen</string>
     <string name="app_icon_hint">Pick an icon and it replaces the current one on the home screen and in the app list. The launcher may take a few seconds to show it.</string>
