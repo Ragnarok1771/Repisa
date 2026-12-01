@@ -2,6 +2,19 @@
 
 Cada versión se publica en la pestaña **Releases** con su APK listo para instalar.
 
+## [0.15.7]
+
+**🛠 Arreglos de «Ya no están»** (revisión completa del código de la 0.15.6)
+- Pulsar X (jugar) sobre una caja de «Ya no están» ya no intenta abrir el emulador con una ROM que no existe.
+- Cambiar el estado de varios juegos a la vez ya no le quita el estado a los que ya no están: se lo pone.
+- Añadir o quitar de una colección también se guarda en los que ya no están (y al borrar una colección, se les quita).
+- Metacritic y HowLongToBeat de un juego que ya no está se guardan (antes se volvían a pedir cada vez que se abría).
+- Al volver con otro nombre de archivo, la lista de logros guardada (con sus fechas y los marcados a mano) va con él.
+- Un mismo juego nunca cuenta dos veces (en la repisa y en «Ya no están»).
+
+**⚡ Rendimiento** — las cajas apagadas comparten un solo filtro y una capa del tamaño de la caja: la repisa va más
+ligera aunque haya muchas.
+
 ## [0.15.6]
 
 **📦 Los juegos que borras ya no desaparecen de tu historia** — si borras la ROM de un juego para hacer sitio (o un juego

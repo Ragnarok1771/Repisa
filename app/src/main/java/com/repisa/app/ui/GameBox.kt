@@ -267,18 +267,23 @@ fun GeneratedCover(game: Game) {
     }
 }
 
-private val goneFilter by lazy {
-    android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply {
-        setSaturation(0.12f)
-        postConcat(android.graphics.ColorMatrix().apply { setScale(0.6f, 0.6f, 0.6f, 1f) })
-    })
+/** Un solo pincel para todas las cajas apagadas: sin color (12 %) y más oscuro (60 %). */
+private val gonePaint by lazy {
+    android.graphics.Paint().apply {
+        colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply {
+            setSaturation(0.12f)
+            postConcat(android.graphics.ColorMatrix().apply { setScale(0.6f, 0.6f, 0.6f, 1f) })
+        })
+    }
 }
 
-/** Caja de un juego que ya no está: todo lo que dibuja pasa por un filtro sin color y más oscuro. */
+/**
+ * Caja de un juego que ya no está: lo que dibuja pasa por el filtro. La capa intermedia es del tamaño de la caja
+ * (no de toda la pantalla), así cuesta poco aunque haya muchas.
+ */
 fun Modifier.goneFade(): Modifier = drawWithContent {
-    val paint = android.graphics.Paint().apply { colorFilter = goneFilter }
     drawIntoCanvas { c ->
-        c.nativeCanvas.saveLayer(null, paint)
+        c.nativeCanvas.saveLayer(0f, 0f, size.width, size.height, gonePaint)
         drawContent()
         c.nativeCanvas.restore()
     }

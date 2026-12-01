@@ -36,6 +36,20 @@ class AchievementStore(context: Context, private val settings: Settings) {
         runCatching { file(gameId).writeText(Http.json.encodeToString(AchievementSet.serializer(), set)) }
     }
 
+    /**
+     * El juego cambió de id (vuelve con otro nombre de archivo): su lista de logros guardada, los marcados a mano y las
+     * fechas de los de Repisa pasan al id nuevo (si el nuevo aún no tiene nada).
+     */
+    fun moveTo(oldId: String, newId: String) {
+        if (oldId == newId) return
+        runCatching { val f = file(oldId); val t = file(newId); if (f.exists() && !t.exists()) f.renameTo(t) }
+        for (key in listOf("ach_manual", "ach_repisa")) {
+            val all = readMap(key)
+            val mine = all[oldId] ?: continue
+            if (newId !in all) writeMap(key, all - oldId + (newId to mine))
+        }
+    }
+
     private fun readMap(key: String): Map<String, Map<String, Long>> =
         runCatching { Http.json.decodeFromString(mapSer, settings.rawString(key) ?: "{}") }.getOrDefault(emptyMap())
 

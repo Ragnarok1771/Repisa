@@ -55,10 +55,10 @@ enum class GroupMode(private val labelRes: Int) {
     val label: String get() = L10n.s(labelRes)
 }
 
-/** Una repisa. [key] identifica la repisa para poder plegarla (y que siga plegada al volver). */
 /** Clave de la repisa «Ya no están». */
 const val GONE_SHELF = "gone"
 
+/** Una repisa. [key] identifica la repisa para poder plegarla (y que siga plegada al volver). */
 data class ShelfGroup(val title: String, val subtitle: String, val games: List<Game>, val key: String = "grp:$title",
                       /** Al agrupar por consola: cuál es (para dibujarla junto a la placa). */
                       val consoleId: String? = null)
@@ -160,13 +160,19 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         mutex.withLock {
             _games.update { list -> list.map { if (it.id in all) change(it) else it } }
             store.save(_games.value)
+            // Los que ya no están (elegidos en su repisa, o una colección borrada que los tenía) se cambian igual.
+            if (archive.keys.any { it in all }) {
+                archive = archive.mapValues { (id, g) -> if (id in all) change(g) else g }
+                store.saveArchive(archive)
+            }
         }
     }
 
     fun setStatusFor(ids: Set<String>, status: com.repisa.app.model.PlayStatus?) {
         // El estado va en la copia principal (la que se ve); a las demás copias se les quita para no contradecirla.
-        val mains = displayGames.value.filter { it.id in ids }.map { it.id }.toSet()
-        updateMany(ids) { g -> g.copy(status = if (g.id in mains) status?.name else null) }
+        // (Los que ya no están no tienen copias unidas: son su propia caja.)
+        val copies = displayGames.value.filter { it.id in ids }.flatMap { it.copyIds }.toSet()
+        updateMany(ids) { g -> g.copy(status = if (g.id in copies) null else status?.name) }
         message.value = L10n.s(R.string.msg_status_set, ids.size, status?.label ?: L10n.s(R.string.shelf_no_status))
     }
 
@@ -195,12 +201,12 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteCollection(id: String) {
         saveCollections(collections.value.filter { it.id != id })
-        updateMany(_games.value.filter { id in it.collections }.map { it.id }.toSet()) { it.copy(collections = it.collections - id) }
+        updateMany((_games.value + archive.values).filter { id in it.collections }.map { it.id }.toSet()) { it.copy(collections = it.collections - id) }
     }
 
     fun addToCollection(ids: Set<String>, collectionId: String) {
-        val mains = displayGames.value.filter { it.id in ids }.map { it.id }.toSet()
-        updateMany(mains.ifEmpty { ids }.let { m -> m }) { g -> if (collectionId in g.collections) g else g.copy(collections = g.collections + collectionId) }
+        // Las cajas elegidas (de la repisa o de «Ya no están»); updateMany ya incluye sus copias unidas.
+        updateMany(ids) { g -> if (collectionId in g.collections) g else g.copy(collections = g.collections + collectionId) }
         message.value = L10n.s(R.string.msg_added_collection, ids.size, collections.value.firstOrNull { it.id == collectionId }?.name ?: "")
     }
 
@@ -602,8 +608,13 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
      * su repisa «Ya no están» y siguen contando en calificaciones, estadísticas, logros y calendario.
      */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    val goneGames: StateFlow<List<Game>> = combine(archiveFlow, hidden) { a, h -> a to h }
-        .mapLatest { (a, h) -> a.values.filter { it.id !in h }.map { it.copy(gone = true) }.sortedBy { it.sortKey } }
+    val goneGames: StateFlow<List<Game>> = combine(archiveFlow, hidden, _games) { a, h, g -> Triple(a, h, g) }
+        .mapLatest { (a, h, g) ->
+            if (a.isEmpty()) return@mapLatest emptyList()
+            // Nunca uno que también esté en la biblioteca (no cuenta dos veces en horas ni estadísticas).
+            val present = g.mapTo(HashSet(g.size)) { it.id }
+            a.values.filter { it.id !in h && it.id !in present }.map { it.copy(gone = true) }.sortedBy { it.sortKey }
+        }
         .flowOn(kotlinx.coroutines.Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -946,6 +957,8 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                 val moved = renamed.entries.associate { (newId, old) -> old.id to newId }
                 sessions.value = sessions.value.map { se -> moved[se.gameId]?.let { se.copy(gameId = it) } ?: se }
                 sessionLog.save(sessions.value)
+                // Y la lista de logros guardada (con sus fechas), los marcados a mano y los de Repisa.
+                moved.forEach { (oldId, newId) -> achievementStore.moveTo(oldId, newId) }
             }
         }
     }
@@ -1249,6 +1262,8 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** «Jugar»: primero la animación (si el juego tiene y toca según el ajuste) y luego se abre. */
     fun play(game: Game) {
+        // Ya no está en la consola (X sobre su caja en «Ya no están»): no hay nada que abrir.
+        if (game.gone) return
         val kind = LaunchKind.of(game)
         val today = java.time.LocalDate.now().toString()
         val due = when (settings.launchAnimation) {
@@ -1507,17 +1522,22 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                     val b = async { runCatching { com.repisa.app.sources.GameInfo.hltb(game) }.getOrNull() }
                     a.await() to b.await()
                 }
+                fun Game.withExt() = copy(
+                    metascore = mc?.metascore ?: metascore, userScore = mc?.userScore ?: userScore,
+                    metacriticUrl = mc?.url ?: metacriticUrl,
+                    hltbMain = hl?.main ?: hltbMain, hltbExtra = hl?.extra ?: hltbExtra,
+                    hltbComplete = hl?.complete ?: hltbComplete, hltbUrl = hl?.url ?: hltbUrl,
+                    extFetchedAt = System.currentTimeMillis(),
+                )
                 mutex.withLock {
-                    _games.update { list -> list.map { g ->
-                        if (g.id != game.id) g else g.copy(
-                            metascore = mc?.metascore ?: g.metascore, userScore = mc?.userScore ?: g.userScore,
-                            metacriticUrl = mc?.url ?: g.metacriticUrl,
-                            hltbMain = hl?.main ?: g.hltbMain, hltbExtra = hl?.extra ?: g.hltbExtra,
-                            hltbComplete = hl?.complete ?: g.hltbComplete, hltbUrl = hl?.url ?: g.hltbUrl,
-                            extFetchedAt = System.currentTimeMillis(),
-                        )
-                    } }
-                    store.save(_games.value)
+                    if (_games.value.any { it.id == game.id }) {
+                        _games.update { list -> list.map { g -> if (g.id != game.id) g else g.withExt() } }
+                        store.save(_games.value)
+                    } else archive[game.id]?.let { g ->
+                        // Uno que ya no está: se guarda con lo suyo (si no, se volvería a pedir cada vez que se abre).
+                        archive = archive + (g.id to g.withExt())
+                        store.saveArchive(archive)
+                    }
                 }
             } finally {
                 extLoading.remove(game.id)

@@ -13,8 +13,8 @@ android {
         applicationId = "com.repisa.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 73
-        versionName = "0.15.6"
+        versionCode = 74
+        versionName = "0.15.7"
     }
 
     // Clave de firma privada de Repisa (desde la 0.13.0). No está en el repositorio: se pasa con variables de
