@@ -156,6 +156,7 @@ fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit,
                         Tag(game.console.label, Color(0xFF5B3A1E))
                         Tag(game.source.label, when (game.source) {
                             Source.STEAM -> Color(0xFF1B2838); Source.EPIC -> Color(0xFF2A2A2A); Source.EMULATOR -> Color(0xFF3D2A5C)
+                            Source.ANDROID -> Color(0xFF1F5A3A)
                         })
                         if (game.familyShared) Tag(stringResource(R.string.tag_family), Color(0xFF2B5A7A))
                         // Ya no está: una etiqueta más, discreta, junto a las otras (no tapa nada).

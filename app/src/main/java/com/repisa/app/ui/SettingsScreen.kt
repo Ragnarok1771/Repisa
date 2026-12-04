@@ -103,6 +103,7 @@ import org.json.JSONObject
 
 private enum class Page(val titleRes: Int, val subRes: Int?, val emoji: String) {
     EMULATORS(R.string.menu_emulators, R.string.menu_emulators_sub, "🎮"),
+    ANDROID(R.string.menu_android, R.string.menu_android_sub, "📱"),
     COVERS(R.string.menu_covers, R.string.menu_covers_sub, "🖼"),
     PLAYTIME(R.string.menu_playtime, R.string.menu_playtime_sub, "⏰"),
     DISPLAY(R.string.menu_display, R.string.menu_display_sub, "📺"),
@@ -173,12 +174,98 @@ fun SettingsScreen(vm: LibraryViewModel, onBack: () -> Unit, onLanguageChanged: 
                 Page.DIAGNOSTICS -> DiagnosticsPage(vm)
                 Page.COLLECTIONS -> CollectionsPage(vm)
                 Page.STORAGE -> StoragePage(vm)
+                Page.ANDROID -> AndroidGamesPage(vm)
                 Page.LANGUAGE -> LanguageList(L10n.current) { lang ->
                     L10n.setLanguage(vm.getApplication<android.app.Application>(), lang); onLanguageChanged()
                 }
             }
             Spacer(Modifier.height(40.dp))
         }
+    }
+}
+
+/**
+ * Ajustes → Juegos de Android: verlos o no, el permiso del tiempo de juego y la lista de apps instaladas para marcar
+ * cuáles son juegos (las que se declaran juego vienen marcadas; los ports, como los de Recompa, se marcan a mano).
+ */
+@Composable
+private fun AndroidGamesPage(vm: LibraryViewModel) {
+    val s = vm.settings
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Section("📱 " + stringResource(R.string.menu_android)) {
+        var on by remember { mutableStateOf(s.androidGames) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.android_switch), color = Color.White)
+                Hint(stringResource(R.string.android_hint))
+            }
+            Switch(checked = on, onCheckedChange = { on = it; vm.setAndroidGames(it) })
+        }
+        if (!on) return@Section
+        // Sin «Acceso a datos de uso» salen en la repisa, pero sin horas.
+        val tick = remember { mutableStateOf(0) }
+        val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        androidx.compose.runtime.DisposableEffect(lifecycle) {
+            val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) tick.value++ }
+            lifecycle.lifecycle.addObserver(obs)
+            onDispose { lifecycle.lifecycle.removeObserver(obs) }
+        }
+        val usage = remember(tick.value) { vm.launcher.usage.hasPermission() }
+        if (!usage) Row(verticalAlignment = Alignment.CenterVertically) {
+            Hint(stringResource(R.string.android_needs_usage), Modifier.weight(1f))
+            OutlinedButton(onClick = { runCatching { context.startActivity(vm.launcher.usage.permissionIntent()) } }) {
+                Text(stringResource(R.string.grant), color = Color.White)
+            }
+        }
+        // Las apps (en segundo plano: leer las apps instaladas tarda un poco).
+        val apps by androidx.compose.runtime.produceState<List<com.repisa.app.sources.AndroidGames.App>?>(null, tick.value) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { com.repisa.app.sources.AndroidGames.launchable(context) }.getOrDefault(emptyList())
+            }
+        }
+        var added by remember { mutableStateOf(s.androidAdded) }
+        var removed by remember { mutableStateOf(s.androidRemoved) }
+        var query by remember { mutableStateOf("") }
+        val list = apps
+        if (list == null) { Hint(stringResource(R.string.android_loading)); return@Section }
+        val games = list.count { com.repisa.app.sources.AndroidGames.isGame(it, added, removed) }
+        Text(stringResource(R.string.android_count, com.repisa.app.i18n.L10n.games(games)), color = Color(0xFFFFD27A), fontWeight = FontWeight.SemiBold)
+        PadOutlinedTextField(query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.android_search)) })
+        // Primero los que son juego; luego el resto, por nombre.
+        val shown = list.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
+            .sortedWith(compareByDescending<com.repisa.app.sources.AndroidGames.App> { com.repisa.app.sources.AndroidGames.isGame(it, added, removed) }
+                .thenBy { it.label.lowercase() })
+        shown.forEach { app ->
+            val game = com.repisa.app.sources.AndroidGames.isGame(app, added, removed)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
+                if (game) {
+                    added = added - app.pkg
+                    if (app.declaredGame) removed = removed + app.pkg
+                } else {
+                    added = added + app.pkg
+                    removed = removed - app.pkg
+                }
+                vm.setAndroidMarks(added, removed)
+            }.padding(vertical = 4.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Checkbox(checked = game, onCheckedChange = null)
+                AppIconImage(app.pkg, Modifier.padding(horizontal = 8.dp).size(36.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(app.label, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(app.pkg + if (app.declaredGame) " · " + stringResource(R.string.android_declared) else "",
+                        color = Color(0xFF9C8A70), fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+/** El icono de una app instalada (se lee en segundo plano; mientras, un hueco). */
+@Composable
+private fun AppIconImage(pkg: String, modifier: Modifier) {
+    val icon = rememberAppIcon(pkg, 96)
+    Box(modifier.clip(RoundedCornerShape(8.dp)).background(Color(0x22FFFFFF))) {
+        icon?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxSize()) }
     }
 }
 
@@ -811,6 +898,7 @@ private fun DisplayPage(vm: LibraryViewModel, tick: Int, changed: () -> Unit) {
         if (showPreviews) {
             listOf(
                 "PC" to listOf("pc" to "PC (Steam / Epic)"),
+                "Android" to listOf("android" to "Android"),
                 "Nintendo" to listOf("nes" to "NES", "snes" to "Super Nintendo", "n64" to "Nintendo 64", "gb" to "Game Boy", "gbc" to "Game Boy Color",
                     "gba" to "Game Boy Advance", "nds" to "DS", "3ds" to "3DS", "gc" to "GameCube", "wii" to "Wii", "wiiu" to "Wii U",
                     "switch" to "Switch", "switch2" to "Switch 2"),
@@ -1624,6 +1712,7 @@ private fun DiagnosticsPage(vm: LibraryViewModel) {
         Service(com.repisa.app.data.Health.STEAM_FAMILY, stringResource(R.string.diag_steam_family), R.string.diag_use_family, s.steamConfigured),
         Service(com.repisa.app.data.Health.EPIC, "Epic Games", R.string.diag_use_epic, vm.epic.isLoggedIn),
         Service(com.repisa.app.data.Health.EMULATORS, stringResource(R.string.source_emulators), R.string.diag_use_emulators, s.hasEmulatorSources),
+        Service(com.repisa.app.data.Health.ANDROID, stringResource(R.string.menu_android), R.string.diag_use_android, s.androidGames),
         Service(com.repisa.app.data.Health.RA, "RetroAchievements", R.string.diag_use_ra, s.raApiKey != null),
         Service(com.repisa.app.data.Health.SGDB, "SteamGridDB", R.string.diag_use_sgdb, s.steamGridDbKey != null),
         Service(com.repisa.app.data.Health.LIBRETRO, "libretro-thumbnails", R.string.diag_use_covers, true),

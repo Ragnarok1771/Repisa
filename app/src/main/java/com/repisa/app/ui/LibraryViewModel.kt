@@ -251,6 +251,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun fetchAchievements(game: Game): com.repisa.app.sources.AchievementSet? = when (game.source) {
         Source.STEAM, Source.EPIC -> com.repisa.app.sources.Achievements.steam(game, settings, achievementStore.manual(game.id))
         Source.EMULATOR -> com.repisa.app.sources.Achievements.retro(game, settings)
+        Source.ANDROID -> null // Android no tiene un sistema de logros común
     }
 
     private fun publishAchievements(game: Game, set: com.repisa.app.sources.AchievementSet?) {
@@ -421,7 +422,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                 g.achTotal == null && when (g.source) {
                     Source.STEAM -> g.playtimeMinutes > 0
                     Source.EMULATOR -> ra && g.consoleId in com.repisa.app.sources.Achievements.raConsoles
-                    Source.EPIC -> false
+                    Source.EPIC, Source.ANDROID -> false
                 }
             }.take(80)
             for (g in pending) {
@@ -945,7 +946,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun hasAnySource() = settings.steamConfigured || epic.isLoggedIn ||
-        settings.hasEmulatorSources
+        settings.hasEmulatorSources || (settings.androidGames && _games.value.any { it.source == Source.ANDROID })
 
     // ------------------------------------------------------------------ Vista
 
@@ -1081,6 +1082,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             if (settings.steamConfigured) syncSource(Source.STEAM, quiet)?.let(errors::add)
             if (epic.isLoggedIn) syncSource(Source.EPIC, quiet)?.let(errors::add)
             if (settings.hasEmulatorSources) syncSource(Source.EMULATOR, quiet)?.let(errors::add)
+            if (settings.androidGames) syncSource(Source.ANDROID, quiet)?.let(errors::add)
             if (settings.steamConfigured && settings.wishlistShelf) refreshWishlist(quiet = true)
             if (errors.isNotEmpty()) message.value = errors.joinToString("\n")
             else if (!hasAnySource()) message.value = L10n.s(R.string.msg_connect_sources)
@@ -1148,8 +1150,13 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                 Source.EMULATOR -> EmulatorSource(getApplication(), settings).let { src ->
                     src.fetchGames { status.value = it }.also { complete = src.complete }
                 }.also { frontendReport.value = settings.frontendReport }
+                Source.ANDROID -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.repisa.app.sources.AndroidGames.games(getApplication(), settings.androidAdded, settings.androidRemoved)
+                }
             }
             applySync(source, fresh, complete)
+            // Juegos de Android: sus partidas exactas (Android anota cuándo entra y sale cada app) para el calendario.
+            if (source == Source.ANDROID) addAndroidPlays(fresh)
             // Diagnóstico: la fuente respondió (con cuántos juegos) y, en emuladores, si se pudieron leer todas las carpetas.
             com.repisa.app.data.Health.ok(healthOf(source), L10n.games(fresh.size))
             if (source == Source.EMULATOR) {
@@ -1169,6 +1176,32 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         Source.STEAM -> com.repisa.app.data.Health.STEAM
         Source.EPIC -> com.repisa.app.data.Health.EPIC
         Source.EMULATOR -> com.repisa.app.data.Health.EMULATORS
+        Source.ANDROID -> com.repisa.app.data.Health.ANDROID
+    }
+
+    /**
+     * Partidas de los juegos de Android desde la última vez (Android guarda el detalle de unos días): cada vez que el
+     * juego estuvo en pantalla, aunque se abriera fuera de Repisa. Sin repetir las ya anotadas.
+     */
+    private suspend fun addAndroidPlays(games: List<Game>) {
+        val app = getApplication<android.app.Application>()
+        val byPkg = games.associateBy { com.repisa.app.sources.AndroidGames.pkgOf(it.id) }
+        if (byPkg.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val from = maxOf(settings.androidPlaysAt, now - 10L * 86_400_000L)
+        val plays = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.repisa.app.sources.AndroidGames.recentPlays(app, byPkg.keys, from, now)
+        }
+        // La que sigue en curso (el juego aún en pantalla) se anota la próxima vez, ya terminada.
+        val done = plays.filter { it.end < now - 60_000L }
+        val known = sessions.value.filter { it.gameId.startsWith("android:") }
+        val fresh = done.mapNotNull { p ->
+            val g = byPkg[p.pkg] ?: return@mapNotNull null
+            if (known.any { it.gameId == g.id && kotlin.math.abs(it.start - p.start) < 120_000L }) null
+            else com.repisa.app.data.PlaySession(g.id, g.title, g.consoleId, p.start, p.minutes, measured = true)
+        }
+        if (fresh.isNotEmpty()) addSessions(fresh)
+        settings.androidPlaysAt = (done.maxOfOrNull { it.end } ?: from).coerceAtLeast(settings.androidPlaysAt)
     }
 
     /**
@@ -1203,7 +1236,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             val newSessions = merged.mapNotNull { g ->
                 val old = current[g.id] ?: return@mapNotNull null
                 val delta = g.playtimeMinutes - old.playtimeMinutes
-                if (delta <= 0 || g.id in recent) null
+                if (delta <= 0 || g.id in recent || g.source == Source.ANDROID) null
                 else com.repisa.app.data.PlaySession(g.id, g.title, g.consoleId, now - delta * 60_000L, delta, measured = false)
             }
             if (newSessions.isNotEmpty()) addSessions(newSessions)
@@ -1280,6 +1313,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 settings.factsPass = FACTS_PASS
             }
+            androidCoversFromLibrary()
             // Revisión de géneros (una vez, tras actualizar a la versión que los mejora): la parte rápida, ya.
             val genreReview = settings.genrePass < GENRE_PASS
             val fastOk = !genreReview || genrePassFast()
@@ -1297,7 +1331,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             achievementsPass()
             // Tras actualizar la app con buscadores de carátulas nuevos, repasar una vez los juegos que no tienen.
             if (settings.coverPass < COVER_PASS) {
-                missingCoversPass(quiet = true)
+                missingCoversPass(quiet = true, upgradeAndroid = true)
                 settings.coverPass = COVER_PASS
             }
         }
@@ -1376,7 +1410,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         val MY_COLLECTION get() = L10n.s(R.string.shelf_my_collection)
         /** Súbelo cuando se añada una fuente de carátulas nueva para que se repasen los juegos sin carátula. */
-        const val COVER_PASS = 2
+        const val COVER_PASS = 3
         /** Súbelo cuando mejore la búsqueda de género/estudio/año para que se repasen los juegos sin esos datos. */
         const val FACTS_PASS = 2
         /** Súbelo cuando cambie cómo se leen los logros, para volver a pedirlos. */
@@ -1568,6 +1602,32 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ------------------------------------------------------------------ Juegos de Android
+
+    private var androidJob: Job? = null
+
+    /** Ver o no los juegos de Android (apagado: salen de la repisa; lo tuyo se guarda por si vuelven). */
+    fun setAndroidGames(on: Boolean) {
+        settings.androidGames = on
+        androidJob?.cancel()
+        androidJob = viewModelScope.launch {
+            if (on) { syncSource(Source.ANDROID, quiet = true); status.value = null; startEnrichment() }
+            else mutex.withLock { removeGamesLocked { it.source == Source.ANDROID } }
+        }
+    }
+
+    /** Lo que marcaste como juego (o quitaste) en la lista: se guarda y la repisa se pone al día (sin esperar a cada toque). */
+    fun setAndroidMarks(added: Set<String>, removed: Set<String>) {
+        settings.androidAdded = added
+        settings.androidRemoved = removed
+        androidJob?.cancel()
+        androidJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(700)
+            syncSource(Source.ANDROID, quiet = true); status.value = null
+            startEnrichment()
+        }
+    }
+
     /** El juego no se pudo abrir: el recuerdo que estaba empezando se quita. */
     private fun stopRecap() { com.repisa.app.ui.RecapPlayer.current?.let { com.repisa.app.ui.RecapPlayer.finish(it) } }
 
@@ -1604,7 +1664,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                     LaunchKind.PC -> "pc"; LaunchKind.SWITCH -> "switch"; LaunchKind.PS2 -> "ps2"
                     LaunchKind.HANDHELD -> "3ds"; LaunchKind.GAMECUBE -> "gc"; LaunchKind.WII -> "wii"
                     LaunchKind.PS1 -> "psx"; LaunchKind.PS3 -> "ps3"; LaunchKind.XBOX -> "xbox"; LaunchKind.CART -> "snes"
-                    LaunchKind.ARCADE -> "arcade"; LaunchKind.COMPUTER -> "dos"
+                    LaunchKind.ARCADE -> "arcade"; LaunchKind.COMPUTER -> "dos"; LaunchKind.PHONE -> "android"
                 })
         launching.value = LaunchRequest(game, kind, preview = true)
     }
@@ -1744,9 +1804,14 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         val session = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { launcher.consumeSession() }
         session?.let { s ->
             val g = _games.value.firstOrNull { it.id == s.gameId } ?: return@let
-            updateGame(g.copy(trackedMinutes = g.trackedMinutes + s.minutes, lastPlayed = System.currentTimeMillis()))
-            if (s.minutes > 0) addSessions(listOf(com.repisa.app.data.PlaySession(g.id, g.title, g.consoleId,
-                System.currentTimeMillis() - s.minutes * 60_000L, s.minutes, s.measured)))
+            if (g.source == Source.ANDROID) {
+                // Juego de Android: sus horas y su partida las da Android (no se suman dos veces); se leen ya.
+                viewModelScope.launch { kotlinx.coroutines.delay(1500); syncSource(Source.ANDROID, quiet = true); status.value = null }
+            } else {
+                updateGame(g.copy(trackedMinutes = g.trackedMinutes + s.minutes, lastPlayed = System.currentTimeMillis()))
+                if (s.minutes > 0) addSessions(listOf(com.repisa.app.data.PlaySession(g.id, g.title, g.consoleId,
+                    System.currentTimeMillis() - s.minutes * 60_000L, s.minutes, s.measured)))
+            }
             // Al terminar de jugar, copia automática (sin esperar los 10 minutos entre copias).
             if (settings.autoBackup) viewModelScope.launch {
                 kotlinx.coroutines.delay(8000)
@@ -1885,23 +1950,58 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         enrichJob = viewModelScope.launch { missingCoversPass(quiet = false) }
     }
 
-    private suspend fun missingCoversPass(quiet: Boolean) {
+    /**
+     * Juegos de Android con solo el banner o el icono de Google Play que también tienes en Epic o Steam: se quedan con la
+     * carátula de caja de esa tienda. Sin internet y rápido; se hace en cada repaso (por si acabas de vincular Epic).
+     */
+    private suspend fun androidCoversFromLibrary() {
+        val library = _games.value
+        if (library.none { it.source == Source.ANDROID && (com.repisa.app.sources.isAppIcon(it.coverUrl) || com.repisa.app.sources.isPlayBanner(it.coverUrl)) }) return
+        val better = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val covers = com.repisa.app.sources.AndroidGames.libraryCovers(library)
+            library.filter { it.source == Source.ANDROID && !it.customCover && !it.userEdited &&
+                (com.repisa.app.sources.isAppIcon(it.coverUrl) || com.repisa.app.sources.isPlayBanner(it.coverUrl)) }
+                .mapNotNull { g -> com.repisa.app.sources.AndroidGames.coverFromLibrary(g, covers)?.let { g.id to it } }.toMap()
+        }
+        if (better.isEmpty()) return
+        mutex.withLock {
+            _games.update { list -> list.map { g ->
+                val url = better[g.id]
+                if (url != null && !g.customCover && !g.userEdited) g.copy(coverUrl = url, coverAspect = null) else g
+            } }
+            store.save(_games.value)
+        }
+    }
+
+    private suspend fun missingCoversPass(quiet: Boolean, upgradeAndroid: Boolean = false) {
         run {
             status.value = L10n.s(R.string.status_checking_covers)
-            val candidates = _games.value.filter { !it.customCover && !it.userEdited }
+            val library = _games.value
+            val libCovers = if (library.none { it.source == Source.ANDROID }) null
+                else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { com.repisa.app.sources.AndroidGames.libraryCovers(library) }
+            val candidates = library.filter { !it.customCover && !it.userEdited }
             val missing = candidates.filter { g ->
                 val url = g.coverUrl
-                url == null || (url.startsWith("http") && com.repisa.app.data.Http.definitelyMissing(url))
+                url == null || (url.startsWith("http") && com.repisa.app.data.Http.definitelyMissing(url)) ||
+                    (url.startsWith("file://") && !java.io.File(url.removePrefix("file://")).exists()) ||
+                    // Juegos de Android con solo el icono o el banner de Google Play: si el mismo juego está en Epic o
+                    // Steam, su carátula de caja (sin internet); y tras actualizar Repisa, una vez, otra búsqueda.
+                    (g.source == Source.ANDROID && (com.repisa.app.sources.isAppIcon(url) || com.repisa.app.sources.isPlayBanner(url)) &&
+                        (upgradeAndroid || (libCovers != null && com.repisa.app.sources.AndroidGames.coverFromLibrary(g, libCovers) != null)))
             }
             var found = 0
             missing.forEachIndexed { i, g ->
                 waitWhilePlaying()
                 status.value = L10n.s(R.string.status_finding_covers, i + 1, missing.size)
-                val url = runCatching { coverSearch.auto(g) }.getOrNull()
+                val url = (if (g.source == Source.ANDROID && libCovers != null) com.repisa.app.sources.AndroidGames.coverFromLibrary(g, libCovers) else null)
+                    ?: runCatching { coverSearch.auto(g) }.getOrNull()
+                    // Sin nada mejor, un juego de Android se queda con lo que tenía (su icono) en vez de quedarse sin nada.
+                    ?: g.coverUrl?.takeIf { g.source == Source.ANDROID && !it.startsWith("file://") }
                 if (url != null) found++
                 mutex.withLock {
+                    // Si mientras tanto pusiste una carátula a mano, esa manda.
                     _games.update { list -> list.map {
-                        if (it.id == g.id) it.copy(coverUrl = url, coverAspect = null) else it
+                        if (it.id == g.id && !it.customCover && !it.userEdited) it.copy(coverUrl = url, coverAspect = null) else it
                     } }
                     if (i % 10 == 9 || i == missing.lastIndex) store.save(_games.value)
                 }

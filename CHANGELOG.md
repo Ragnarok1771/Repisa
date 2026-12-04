@@ -2,6 +2,28 @@
 
 Cada versión se publica en la pestaña **Releases** con su APK listo para instalar.
 
+## [0.15.9]
+
+**📱 Juegos de Android** — los juegos instalados en la consola (Genshin Impact, Honkai, Zenless Zone Zero, los ports de
+Recompa…) van a la repisa, con su propio filtro «Android» y su caja con la franja verde.
+- Los que se declaran juego entran solos; los demás (los ports no suelen declararlo) se marcan en **Ajustes → Juegos de
+  Android**, una lista con todas tus apps (también las que solo están en el cajón de aplicaciones), con buscador.
+- **Sus horas cuentan aunque los abras fuera de Repisa** (desde el escritorio, Recompa o donde sea): las da «Acceso a
+  datos de uso» de Android, el mismo permiso del tiempo de juego. Y sus partidas salen en el calendario con su hora real
+  (Android guarda el detalle de unos días hacia atrás).
+- Abiertos desde Repisa, con todo lo de siempre: panel de la partida abajo, «La última vez en…» y la ✕ para cerrarlos.
+- **Carátulas también para los que solo existen en el móvil** (Dragon Ball Z Dokkan Battle y compañía). Repisa lee la
+  ficha de Google Play del juego (por su paquete exacto, así que nunca se confunde): con su nombre oficial busca la
+  carátula de caja en SteamGridDB y Steam, y si no la hay usa el **arte oficial del juego en Google Play** (el banner
+  con su logo, recortado a la caja). Y si el mismo juego está en tu biblioteca de **Epic o Steam** (Genshin Impact, por
+  ejemplo), se queda con la carátula de caja de esa tienda. En «Buscar carátula» salen también el banner y los iconos.
+- **Animación nueva**: un teléfono apoyado en la mesa; la caja vuela hacia él, se convierte en el icono de la app, se
+  toca (con el icono de verdad de la app) y el juego se abre con su arte de Google Play en la pantalla.
+
+**Arreglos**
+- Avisos que salían pegados: «Carátulas encontradas: 2 de 3.Para el resto…» y «45 min(aprox.)», en todos los idiomas.
+- Si pones una carátula a mano mientras Repisa busca carátulas en segundo plano, ya no se la pisa.
+
 ## [0.15.8]
 
 **🔔 Aviso de versión nueva, con tres botones**

@@ -8,7 +8,9 @@ import kotlinx.serialization.Serializable
 enum class Source(val labelRes: Int) {
     STEAM(R.string.source_steam),
     EPIC(R.string.source_epic),
-    EMULATOR(R.string.source_emulators);
+    EMULATOR(R.string.source_emulators),
+    /** Juegos de Android instalados en la consola (los que se declaran juego y los que marcas tú; ports incluidos). */
+    ANDROID(R.string.source_android);
 
     val label: String get() = L10n.s(labelRes)
 }

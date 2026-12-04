@@ -26,6 +26,7 @@ class Launcher(private val context: Context, private val settings: Settings) {
 
     fun canLaunch(g: Game): Boolean = when (g.source) {
         Source.EMULATOR -> g.romUri != null || (g.romPath != null && g.corePath != null)
+        Source.ANDROID -> pm.getLaunchIntentForPackage(com.repisa.app.sources.AndroidGames.pkgOf(g.id)) != null
         else -> installedSteamId(g) != null && gameNative() != null
     }
 
@@ -77,6 +78,23 @@ class Launcher(private val context: Context, private val settings: Settings) {
     /** Lanza el juego directamente en su emulador. Devuelve un mensaje de error o null si todo fue bien. */
     fun launch(g: Game, displayId: Int? = null): String? {
         val options = noTransition(displayId)
+        // Juegos de Android: se abre su propia app (la que esté en el escritorio o en el cajón de aplicaciones).
+        if (g.source == Source.ANDROID) {
+            val pkg = com.repisa.app.sources.AndroidGames.pkgOf(g.id)
+            val intent = pm.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                ?: return L10n.s(R.string.err_android_missing, g.title)
+            return try {
+                settings.pendingSessionStart = System.currentTimeMillis()
+                start(intent, options)
+                settings.pendingSessionGame = g.id
+                settings.pendingSessionPackage = pkg
+                null
+            } catch (_: ActivityNotFoundException) {
+                L10n.s(R.string.err_android_missing, g.title)
+            } catch (e: SecurityException) {
+                L10n.s(R.string.err_launch_denied, e.message ?: "")
+            }
+        }
         // Juegos de Steam instalados: los abre GameNative con su número de Steam.
         if (g.source != Source.EMULATOR) {
             val app = gameNative() ?: return L10n.s(R.string.err_launch_noemu, "Steam")

@@ -36,7 +36,7 @@ class Settings(context: Context) {
         val SECRET_KEYS = setOf("steam_key", "steam_refresh", "epic_access", "epic_refresh", "sgdb_key", "ra_api_key")
         /** Carpetas: los permisos de Android no sobreviven a reinstalar, así que no se exportan. */
         val DEVICE_KEYS = setOf("rom_folders", "esde_folder", "ra_folder", "cocoon_folder", "session_game", "session_pkg",
-            "session_start", "last_auto_sync", "frontend_report", "cover_pass", "facts_pass", "ach_pass", "last_update_check", "onboarding_step", "steam_installed",
+            "session_start", "last_auto_sync", "android_plays_at", "frontend_report", "cover_pass", "facts_pass", "ach_pass", "last_update_check", "onboarding_step", "steam_installed",
             // Avisos de versión de este aparato (al restaurar en otra consola no tienen sentido).
             "update_skipped",
             // Copias automáticas: la carpeta (permiso de este aparato) y la lista de las que hay aquí.
@@ -179,6 +179,20 @@ class Settings(context: Context) {
     var companionPanel: Boolean
         get() = prefs.getBoolean("companion_panel", true)
         set(v) = prefs.edit { putBoolean("companion_panel", v) }
+    /** Juegos de Android: si se buscan, y los que marcaste tú como juego (o quitaste) en Ajustes → Juegos de Android. */
+    var androidGames: Boolean
+        get() = prefs.getBoolean("android_games", true)
+        set(v) = prefs.edit { putBoolean("android_games", v) }
+    var androidAdded: Set<String>
+        get() = prefs.getStringSet("android_added", emptySet()) ?: emptySet()
+        set(v) = prefs.edit { putStringSet("android_added", v) }
+    var androidRemoved: Set<String>
+        get() = prefs.getStringSet("android_removed", emptySet()) ?: emptySet()
+        set(v) = prefs.edit { putStringSet("android_removed", v) }
+    /** Hasta cuándo se leyeron las partidas de los juegos de Android (para no repetirlas). */
+    var androidPlaysAt: Long
+        get() = prefs.getLong("android_plays_at", 0L)
+        set(v) = prefs.edit { putLong("android_plays_at", v) }
     /** «La última vez…»: recuerdos de la partida anterior en la pantalla de abajo al volver a jugar (ver [Recaps]). */
     var recaps: Boolean
         get() = prefs.getBoolean("recaps", true)

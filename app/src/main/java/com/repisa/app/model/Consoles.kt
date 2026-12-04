@@ -47,6 +47,9 @@ object Consoles {
     val all: List<Console> = listOf(
         Console("pc", "PC", "PC", 1981, listOf("pc", "windows", "steam", "epic"), setOf("exe", "lnk", "desktop"),
             null, CaseStyle(0.667f, DVD_BLACK, depth = 0.08f, heightMm = 190)),
+        // Juegos de Android (apps instaladas): caja negra con la franja verde, como una «edición para móvil».
+        Console("android", "Android", "Google", 2008, listOf("android", "androidapps", "androidgames"), emptySet(),
+            null, CaseStyle(0.667f, DVD_BLACK, bandColor = 0xFF3DDC84, bandText = "ANDROID", bandTextColor = 0xFF0B2A17, depth = 0.08f, heightMm = 190)),
 
         Console("nes", "NES / Famicom", "Nintendo", 1983, listOf("nes", "famicom", "fds"),
             setOf("nes", "unf", "unif", "fds") + CART, "Nintendo - Nintendo Entertainment System",

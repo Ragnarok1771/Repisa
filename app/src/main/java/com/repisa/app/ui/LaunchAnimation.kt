@@ -102,6 +102,10 @@ enum class LaunchKind(val cues: List<Pair<Float, Int>>, val screen: SceneRect, v
     COMPUTER(listOf(0.12f to R.raw.anim_click, 0.30f to R.raw.anim_whoosh, 0.50f to R.raw.anim_click, 0.53f to R.raw.anim_tray,
         0.61f to R.raw.anim_pc), SceneRect(1004f, 238f, 216f, 164f), durationMs = 4200, zoomStart = 0.70f),
 
+    /** Juegos de Android: la caja vuela al teléfono, se convierte en el icono de la app, se toca y la app se abre. */
+    PHONE(listOf(0.14f to R.raw.anim_whoosh, 0.50f to R.raw.anim_click, 0.60f to R.raw.anim_chime),
+        SceneRect(774f, 384f, 632f, 302f), durationMs = 3800, zoomStart = 0.66f),
+
     /** Wii: el disco entra de canto por la ranura y la ranura se ilumina. */
     WII(listOf(0.12f to R.raw.anim_click, 0.29f to R.raw.anim_whoosh, 0.48f to R.raw.anim_spin, 0.62f to R.raw.anim_chime),
         SceneRect(700f, 90f, 620f, 340f), durationMs = 4400, zoomStart = 0.72f);
@@ -112,6 +116,7 @@ enum class LaunchKind(val cues: List<Pair<Float, Int>>, val screen: SceneRect, v
     companion object {
         /** Qué animación lleva un juego (null = de momento ninguna: se abre directamente). */
         fun of(game: Game): LaunchKind? = when {
+            game.consoleId == "android" -> PHONE
             game.source != Source.EMULATOR || game.consoleId == "pc" -> PC
             game.consoleId == "switch" || game.consoleId == "switch2" -> SWITCH
             game.consoleId == "ps2" -> PS2
@@ -201,6 +206,7 @@ fun LaunchAnimation(game: Game, kind: LaunchKind, onFinish: () -> Unit) {
                     LaunchKind.ARCADE -> ArcadeScene(game, p, u)
                     LaunchKind.COMPUTER -> ComputerScene(game, p, u)
                     LaunchKind.XBOX -> XboxScene(game, p, u)
+                    LaunchKind.PHONE -> PhoneScene(game, p, u)
                 }
             }
         }

@@ -50,10 +50,14 @@ import com.repisa.app.model.Game
 import com.repisa.app.model.playStatus
 import androidx.compose.ui.draw.alpha
 import kotlin.math.abs
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.blur
 
 /** Proporción (ancho/alto) del frontal: la de la carátula real si ya se conoce, si no la típica del sistema. */
 fun frontAspect(game: Game): Float {
     val case = game.console.case.aspect
+    // Icono de una app como carátula (juegos de Android solo de móvil): caja normal, con el icono dentro.
+    if (com.repisa.app.sources.isAppIcon(game.coverUrl) || com.repisa.app.sources.isPlayBanner(game.coverUrl)) return case
     val cover = game.coverAspect ?: return case
     // Consolas en las que todas las cajas tienen la misma forma (Switch, 3DS, Wii, PS2...): la caja la mantiene aunque
     // la imagen venga cuadrada o un poco más ancha (p. ej. las de Wikipedia); la imagen se recorta para llenarla.
@@ -62,7 +66,7 @@ fun frontAspect(game: Game): Float {
 }
 
 /** Sistemas con estuche de tamaño único. */
-private val FIXED_CASE = setOf("switch", "switch2", "3ds", "nds", "wii", "wiiu", "gc", "ps2", "ps3", "ps4", "ps5", "psp", "psvita", "xbox", "xbox360")
+private val FIXED_CASE = setOf("android", "switch", "switch2", "3ds", "nds", "wii", "wiiu", "gc", "ps2", "ps3", "ps4", "ps5", "psp", "psvita", "xbox", "xbox360")
 
 /** Tamaño total (frontal + lateral 3D) que ocupa una caja de altura [height]. */
 fun boxSize(game: Game, height: Dp): Pair<Dp, Dp> {
@@ -228,6 +232,8 @@ fun BoxScope.CoverArt(game: Game, onLoaded: (aspect: Float) -> Unit = {}) {
     var failed by remember(game.id, game.coverUrl) { mutableStateOf(url == null) }
     if (failed) {
         GeneratedCover(game)
+    } else if (com.repisa.app.sources.isAppIcon(url)) {
+        IconCover(game, url!!) { failed = true }
     } else {
         AsyncImage(
             model = url,
@@ -243,6 +249,39 @@ fun BoxScope.CoverArt(game: Game, onLoaded: (aspect: Float) -> Unit = {}) {
                 else failed = true
             },
         )
+    }
+}
+
+/**
+ * Carátula hecha con el icono de la app (juegos de Android que no tienen carátula de caja): el icono, borroso y oscuro,
+ * de fondo; encima el icono nítido con esquinas redondeadas y el nombre del juego. Así la caja tiene la forma de siempre.
+ */
+@Composable
+private fun IconCover(game: Game, url: String, onError: () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF14171C))) {
+        // Caja diminuta (lista compacta, miniaturas): solo el icono; el fondo borroso y el nombre no se verían.
+        if (maxWidth < 64.dp) {
+            AsyncImage(model = url, contentDescription = game.title, contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(), onError = { onError() })
+            return@BoxWithConstraints
+        }
+        AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.6f; scaleY = 1.6f; alpha = 0.55f }
+                .then(if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(22.dp) else Modifier))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x33000000), Color(0xCC000000)))))
+        val side = minOf(maxWidth * 0.66f, maxHeight * 0.48f)
+        val w = maxWidth; val h = maxHeight
+        Column(Modifier.fillMaxSize().padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center) {
+            AsyncImage(model = url, contentDescription = game.title, contentScale = ContentScale.Crop,
+                modifier = Modifier.size(side).clip(androidx.compose.foundation.shape.RoundedCornerShape(side * 0.22f)),
+                onError = { onError() })
+            val density = LocalDensity.current
+            val titleSize = with(density) { (w * 0.1f).toSp() }
+            Text(game.title, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                fontSize = titleSize, lineHeight = titleSize * 1.12f, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = h * 0.05f))
+        }
     }
 }
 

@@ -106,7 +106,7 @@ class Metadata(private val settings: Settings, private val covers: CoverSearch, 
             }
         }
         // Sin género todavía: el mismo juego en Steam, por su nombre o por su nombre en inglés («Dragon Quest Builders 2»).
-        if (out.genres.isEmpty() && g.source == Source.EMULATOR) steamByName(listOf(title) + out.altTitles)?.let { tagsOf(it) }
+        if (out.genres.isEmpty() && (g.source == Source.EMULATOR || g.source == Source.ANDROID)) steamByName(listOf(title) + out.altTitles)?.let { tagsOf(it) }
         // Último recurso: el juego original de una remasterización o edición («Tomak ... Regeneration»).
         if (out.genres.isEmpty()) {
             val r = runCatching { Wikidata.originalGenres(title) }

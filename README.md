@@ -40,6 +40,9 @@ para las consolas portátiles Android con doble pantalla.
 - **Epic Games**: juegos y horas jugadas, iniciando sesión en la web oficial de Epic.
 - **Juegos de PC instalados en la consola**: los de Steam instalados con **GameNative** (accesos `.steamappid` de
   Steam Shortcut Generator) se abren directamente desde Repisa.
+- **Juegos de Android** instalados en la consola (Genshin Impact, ports de Recompa…): los que se declaran juego solos y
+  los demás marcándolos; sus horas cuentan aunque los abras fuera de Repisa, y los que solo existen en el móvil
+  llevan como carátula el arte oficial de su ficha de Google Play.
 - **Emuladores**: carpetas de ROMs ordenadas por sistema, **ES-DE**, **RetroArch** (playlists y tiempo de juego) y
   **Cocoon** / Batocera (`gamelist.xml` exportados y copias de seguridad de Cocoon, con su tiempo de juego).
   Más de 70 sistemas: de la Atari 2600 y la NES a la **Switch 2 (Banana Native)**, PS5 y Xbox 360, pasando por

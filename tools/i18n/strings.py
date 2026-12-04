@@ -1288,6 +1288,24 @@ s('recap_needs_service', 'The screenshots are taken by Repisa’s accessibility 
   'As capturas são feitas pelo serviço de acessibilidade da Repisa (o mesmo que fecha os jogos por completo). Ativa-o para a Repisa poder guardar lembranças.',
   ptBR='As capturas são feitas pelo serviço de acessibilidade da Repisa (o mesmo que fecha os jogos por completo). Ative-o para a Repisa poder guardar lembranças.')
 s('recap_intro', 'Last time in', 'La última vez en', 'La dernière fois dans', 'Zuletzt in', 'L’ultima volta in', 'Da última vez em')
+s('source_android', 'Android', 'Android', 'Android', 'Android', 'Android', 'Android')
+s('err_android_missing', '%1$s is no longer installed.', '%1$s ya no está instalado.', '%1$s n’est plus installé.', '%1$s ist nicht mehr installiert.', '%1$s non è più installato.', '%1$s já não está instalado.', ptBR='%1$s não está mais instalado.')
+s('diag_use_android', 'Installed games and their play time', 'Juegos instalados y su tiempo de juego', 'Jeux installés et leur temps de jeu', 'Installierte Spiele und ihre Spielzeit', 'Giochi installati e il loro tempo di gioco', 'Jogos instalados e o seu tempo de jogo', ptBR='Jogos instalados e seu tempo de jogo')
+s('menu_android', 'Android games', 'Juegos de Android', 'Jeux Android', 'Android-Spiele', 'Giochi Android', 'Jogos Android')
+s('menu_android_sub', 'Installed games, ports and their play time', 'Juegos instalados, ports y su tiempo de juego', 'Jeux installés, portages et temps de jeu', 'Installierte Spiele, Ports und Spielzeit', 'Giochi installati, port e tempo di gioco', 'Jogos instalados, ports e tempo de jogo')
+s('android_switch', 'Show Android games', 'Ver los juegos de Android', 'Afficher les jeux Android', 'Android-Spiele anzeigen', 'Mostra i giochi Android', 'Mostrar os jogos Android')
+s('android_hint', 'Games installed on your console (Genshin Impact, ports from Recompa…) go on their own shelf with their hours, even when you open them from the home screen or another app. The ones that say they are games are added on their own; tick the rest below.',
+  'Los juegos instalados en tu consola (Genshin Impact, los ports de Recompa…) van a la repisa con sus horas, aunque los abras desde el escritorio u otra app. Los que se declaran juego entran solos; marca abajo los demás.',
+  'Les jeux installés sur ta console (Genshin Impact, les portages de Recompa…) vont sur l’étagère avec leurs heures, même si tu les ouvres depuis l’écran d’accueil ou une autre app. Ceux qui se déclarent jeux sont ajoutés seuls ; coche les autres ci-dessous.',
+  'Auf deiner Konsole installierte Spiele (Genshin Impact, Ports aus Recompa…) kommen mit ihren Stunden ins Regal, auch wenn du sie vom Startbildschirm oder aus einer anderen App öffnest. Die, die sich als Spiel ausweisen, kommen von selbst; die anderen hakst du unten an.',
+  'I giochi installati sulla console (Genshin Impact, i port di Recompa…) vanno sulla mensola con le loro ore, anche se li apri dalla schermata Home o da un’altra app. Quelli che si dichiarano giochi entrano da soli; spunta gli altri qui sotto.',
+  'Os jogos instalados na consola (Genshin Impact, os ports da Recompa…) vão para a prateleira com as suas horas, mesmo que os abras no ecrã inicial ou noutra app. Os que se declaram jogos entram sozinhos; marca os outros abaixo.',
+  ptBR='Os jogos instalados no console (Genshin Impact, os ports da Recompa…) vão para a prateleira com suas horas, mesmo que você os abra pela tela inicial ou outro app. Os que se declaram jogos entram sozinhos; marque os outros abaixo.')
+s('android_needs_usage', 'For their play time, Repisa needs “Usage access” (the same permission as the play time of emulators).', 'Para su tiempo de juego, Repisa necesita «Acceso a datos de uso» (el mismo permiso del tiempo de juego de los emuladores).', 'Pour leur temps de jeu, Repisa a besoin de « Accès aux données d’utilisation » (la même autorisation que pour les émulateurs).', 'Für ihre Spielzeit braucht Repisa „Zugriff auf Nutzungsdaten“ (dieselbe Berechtigung wie für die Spielzeit der Emulatoren).', 'Per il tempo di gioco, Repisa ha bisogno di «Accesso ai dati di utilizzo» (lo stesso permesso del tempo di gioco degli emulatori).', 'Para o tempo de jogo, a Repisa precisa de «Acesso aos dados de utilização» (a mesma autorização do tempo de jogo dos emuladores).', ptBR='Para o tempo de jogo, a Repisa precisa de «Acesso aos dados de uso» (a mesma permissão do tempo de jogo dos emuladores).')
+s('android_search', 'Search apps', 'Buscar apps', 'Chercher des apps', 'Apps suchen', 'Cerca app', 'Procurar apps')
+s('android_declared', 'says it is a game', 'se declara juego', 'se déclare jeu', 'gibt sich als Spiel aus', 'si dichiara gioco', 'declara-se jogo', ptBR='se declara jogo')
+s('android_count', '%1$s on the shelf', '%1$s en la repisa', '%1$s sur l’étagère', '%1$s im Regal', '%1$s sulla mensola', '%1$s na prateleira')
+s('android_loading', 'Looking at your apps…', 'Mirando tus apps…', 'Lecture de tes apps…', 'Apps werden gelesen…', 'Lettura delle app…', 'A ver as tuas apps…', ptBR='Lendo seus apps…')
 s('price_by_country', 'Price by country', 'Precio por país', 'Prix par pays', 'Preis nach Land', 'Prezzo per paese', 'Preço por país')
 s('price_sorted', 'In %1$s · cheapest first', 'En %1$s · de más barato a más caro', 'En %1$s · du moins cher au plus cher', 'In %1$s · günstigste zuerst', 'In %1$s · dal più economico', 'Em %1$s · do mais barato ao mais caro')
 s('price_loading', 'Checking prices in %1$d countries…', 'Consultando precios en %1$d países…', 'Vérification des prix dans %1$d pays…', 'Preise in %1$d Ländern werden abgefragt…', 'Controllo dei prezzi in %1$d paesi…', 'Consultando preços em %1$d países…', ptPT='A consultar preços em %1$d países…')
@@ -2692,6 +2710,11 @@ def esc(t: str) -> str:
     t = t.replace("\n", "\\n")
     if t.startswith("@") or t.startswith("?"):
         t = "\\" + t
+    # Android quita los espacios del principio y del final de los textos: se escriben como \u0020 para conservarlos
+    # (« (aprox.)» y « Para el resto…» van pegados detrás de otro texto).
+    lead = len(t) - len(t.lstrip(" ")); trail = len(t) - len(t.rstrip(" "))
+    if lead or trail:
+        t = "\\u0020" * lead + t.strip(" ") + "\\u0020" * trail
     return t
 
 

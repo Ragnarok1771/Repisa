@@ -31,6 +31,7 @@ object Health {
     const val GITHUB = "github"
     const val FOLDERS = "folders"
     const val EMULATORS = "emulators"
+    const val ANDROID = "android"
     const val WISHLIST = "wishlist"
 
     /** Último resultado: [ok], cuándo, el error concreto y cuántas consultas bien/mal desde que se abrió Repisa. */

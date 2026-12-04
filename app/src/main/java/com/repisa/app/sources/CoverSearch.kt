@@ -54,8 +54,14 @@ class CoverSearch(private val context: Context, private val settings: Settings) 
             async { safe("Wikipedia") { wikipedia(game, q, 4) } },
         )
         // libretro primero si es un juego de consola; en PC, Steam/SteamGridDB primero. Wikipedia al final.
+        // Juegos de Android: también el arte de su ficha de Google Play (el banner y el icono) y el icono de la consola.
+        val play = if (game.consoleId == "android") safe("Google Play") {
+            val pkg = AndroidGames.pkgOf(game.id)
+            val art = playArt(pkg)
+            listOfNotNull(art?.banner, art?.icon, appIconFile(pkg)).map { CoverResult(it, it, if ("/$APP_ICONS/" in it) "Android" else "Google Play", game.title) }
+        } else emptyList()
         val (lr, sg, st, wp) = jobs.awaitAll()
-        Outcome((if (game.consoleId == "pc") sg + st + lr else lr + sg + st) + wp, failed.toList())
+        Outcome((if (game.consoleId == "pc" || game.consoleId == "android") sg + st + lr else lr + sg + st) + wp + play, failed.toList())
     }
 
     val hasSteamGridDb get() = settings.steamGridDbKey != null
@@ -64,6 +70,7 @@ class CoverSearch(private val context: Context, private val settings: Settings) 
 
     /** Mejor carátula para un juego sin intervención del usuario, o null. Solo acepta coincidencias claras. */
     suspend fun auto(game: Game): String? {
+        if (game.consoleId == "android") return autoAndroid(game)
         // Nintendo (Switch, 3DS, DS, Wii, GameCube, Wii U): GameTDB, sin clave y por id exacto.
         if (gameTdb.supports(game.consoleId)) {
             for (name in listOfNotNull(game.title, game.romName).distinct()) {
@@ -82,6 +89,57 @@ class CoverSearch(private val context: Context, private val settings: Settings) 
         runCatching { wikipedia(game, title, 1, minSim = 0.85) }.getOrNull()?.firstOrNull()?.let { return it.url }
         return null
     }
+
+    // ------------------------------------------------------------------ Juegos de Android
+
+    /**
+     * Carátula de un juego de Android. Primero se lee su ficha de Google Play (por el paquete, así que es exacta): da el
+     * nombre oficial («DRAGON BALL Z DOKKAN BATTLE» aunque en la consola se llame «DB Dokkan»), su banner y su icono.
+     * Con ese nombre (y el de la consola) se busca la carátula de caja en SteamGridDB y Steam (Genshin, Zenless...);
+     * si no hay, el banner oficial de Google Play (arte del juego con su logo, centrado para poder recortarse); si
+     * tampoco, Wikipedia, el icono de Google Play y, sin internet, el icono de la app instalada.
+     */
+    private suspend fun autoAndroid(game: Game): String? {
+        val pkg = AndroidGames.pkgOf(game.id)
+        val art = runCatching { playArt(pkg) }.getOrNull()
+        val names = listOfNotNull(art?.title, game.title).map { EmulatorSource.cleanTitle(it) }
+            .filter { it.isNotBlank() }.distinctBy { norm(it) }
+        for (n in names) {
+            runCatching { steamGridDb(n, 1, minSim = 0.8) }.getOrNull()?.firstOrNull()?.let { return it.url }
+            runCatching { steamStore(n, 1, minSim = 0.85) }.getOrNull()?.firstOrNull()?.let { return it.url }
+        }
+        art?.banner?.let { return it }
+        for (n in names) runCatching { wikipedia(game, n, 1, minSim = 0.85) }.getOrNull()?.firstOrNull()?.let { return it.url }
+        art?.icon?.let { return it }
+        return appIconFile(pkg)
+    }
+
+    /** Lo que se saca de la ficha de Google Play: nombre oficial, banner (1024×500) e icono (512 px). */
+    data class PlayArt(val title: String?, val banner: String?, val icon: String?)
+
+    /** La ficha de Google Play del paquete [pkg], o null si no está en Google Play. */
+    suspend fun playArt(pkg: String): PlayArt? = withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val url = "https://play.google.com/store/apps/details".toHttpUrl().newBuilder()
+            .addQueryParameter("id", pkg).addQueryParameter("hl", "en").build()
+        val html = Http.client.newCall(okhttp3.Request.Builder().url(url).header("User-Agent", "Mozilla/5.0 (Linux; Android 13)").build())
+            .execute().use { r -> if (!r.isSuccessful) return@withContext null; r.body?.string() } ?: return@withContext null
+        playArtFrom(html).takeIf { it.icon != null || it.banner != null }
+    }
+
+    /** El icono que guarda la consola para la app (para cuando no hay internet ni ficha en Google Play). */
+    suspend fun appIconFile(pkg: String): String? = withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching {
+        val d = context.packageManager.getApplicationIcon(pkg)
+        val dir = java.io.File(context.filesDir, APP_ICONS).apply { mkdirs() }
+        val f = java.io.File(dir, pkg.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".png")
+        // Ya guardado (y la app no se ha actualizado desde entonces): no se vuelve a dibujar.
+        val updated = runCatching { context.packageManager.getPackageInfo(pkg, 0).lastUpdateTime }.getOrDefault(Long.MAX_VALUE)
+        if (f.length() > 0 && f.lastModified() >= updated) return@runCatching "file://" + f.absolutePath
+        val b = android.graphics.Bitmap.createBitmap(512, 512, android.graphics.Bitmap.Config.ARGB_8888)
+        d.setBounds(0, 0, 512, 512); d.draw(android.graphics.Canvas(b))
+        f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        b.recycle()
+        "file://" + f.absolutePath
+    }.getOrNull() }
 
     // ------------------------------------------------------------------ Wikipedia
     /**
@@ -296,4 +354,42 @@ class CoverSearch(private val context: Context, private val settings: Settings) 
 
         private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
     }
+}
+
+/** Carpeta (dentro de Repisa) con los iconos de las apps usados como carátula. */
+const val APP_ICONS = "app_icons"
+
+/** ¿La carátula es el banner de Google Play de un juego de Android (apaisado: se recorta por el centro en la caja)? */
+fun isPlayBanner(url: String?): Boolean = url != null && url.contains("play-lh.googleusercontent.com") && url.endsWith(PLAY_BANNER)
+
+/** ¿La carátula es el icono de una app (de Google Play o de la consola) y no una carátula de verdad? */
+fun isAppIcon(url: String?): Boolean = url != null &&
+    ((url.contains("play-lh.googleusercontent.com") && !url.endsWith(PLAY_BANNER)) || url.contains("/$APP_ICONS/"))
+
+private const val PLAY_BANNER = "=w1024-h500"
+private val reOgImage = Regex("""<meta property="og:image" content="https://play-lh\.googleusercontent\.com/([A-Za-z0-9_-]+)""")
+private val reOgTitle = Regex("""<meta property="og:title" content="([^"]+)"""")
+private val reBanner = Regex("""\[(?:500,1024|1024,500)\],\[null,null,"(https://play-lh\.googleusercontent\.com/[A-Za-z0-9_-]+)"""")
+
+/**
+ * Nombre, banner e icono de una ficha de Google Play. El banner va en los datos de la página justo detrás del icono del
+ * propio juego (con su tamaño, 1024×500); se busca solo ahí, sin otra imagen por medio, para no coger nunca el de un
+ * juego de «similares».
+ */
+internal fun playArtFrom(html: String): CoverSearch.PlayArt {
+    val iconId = reOgImage.find(html)?.groupValues?.get(1)
+    val title = reOgTitle.find(html)?.groupValues?.get(1)
+        ?.replace("&amp;", "&")?.replace("&#39;", "'")?.replace("&quot;", "\"")
+        ?.substringBeforeLast(" - Apps on Google Play")?.trim()?.ifBlank { null }
+    var banner: String? = null
+    if (iconId != null) {
+        var from = 0
+        while (banner == null) {
+            val i = html.indexOf("$iconId\"", from).takeIf { it >= 0 } ?: break
+            val window = html.substring(i + iconId.length, minOf(html.length, i + iconId.length + 400))
+            reBanner.find(window)?.let { m -> if ("play-lh" !in window.substring(0, m.range.first)) banner = m.groupValues[1] + PLAY_BANNER }
+            from = i + 1
+        }
+    }
+    return CoverSearch.PlayArt(title, banner, iconId?.let { "https://play-lh.googleusercontent.com/$it=s512" })
 }
