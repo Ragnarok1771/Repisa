@@ -89,6 +89,7 @@ object Tour {
         TourStep("set_THEMES", TourScreen.SETTINGS, "🎨", R.string.tour_themes_t, R.string.tour_themes_b),
         TourStep("set_APP_ICON", TourScreen.SETTINGS, "✨", R.string.tour_appicon_t, R.string.tour_appicon_b),
         TourStep("set_COLLECTIONS", TourScreen.SETTINGS, "📂", R.string.tour_colls_t, R.string.tour_colls_b),
+        TourStep("set_STORAGE", TourScreen.SETTINGS, "🗄", R.string.menu_storage, R.string.tour_storage_b),
         TourStep("set_DATA", TourScreen.SETTINGS, "💾", R.string.tour_backup_t, R.string.tour_backup_b),
         TourStep("set_updates", TourScreen.SETTINGS, "⬆", R.string.tour_updates_t, R.string.tour_updates_b),
         TourStep("set_help", TourScreen.SETTINGS, "❓", R.string.tour_help_t, R.string.tour_help_b),

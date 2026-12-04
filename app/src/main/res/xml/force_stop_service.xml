@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Solo mira la app de Ajustes de Android, y solo cuando Repisa le pide cerrar un juego. -->
+<!-- Solo mira la app de Ajustes de Android, y solo cuando Repisa le pide cerrar un juego. Con los recuerdos activados,
+     también hace capturas de la pantalla del juego mientras juegas (se quedan en la consola y se borran al verlas). -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagDefault|flagReportViewIds|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="true"
     android:notificationTimeout="0"
     android:description="@string/forcestop_service_description" />

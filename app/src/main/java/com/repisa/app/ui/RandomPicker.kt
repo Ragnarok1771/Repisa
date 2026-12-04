@@ -1,5 +1,7 @@
 package com.repisa.app.ui
 
+import com.repisa.app.model.excludedFrom
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -72,6 +74,7 @@ fun RandomPicker(vm: LibraryViewModel, onClose: () -> Unit, onOpen: (Game) -> Un
     var byTaste by remember { mutableStateOf(false) }
     var platformMenu by remember { mutableStateOf(false) }
     var durationMenu by remember { mutableStateOf(false) }
+    var timeToPlay by remember { mutableStateOf(false) }
     val noFilters = !onlyBacklog && maxHours == null && console == null && !byTaste
 
     val consoles = remember(all) { all.groupBy { it.consoleId }.entries.sortedByDescending { it.value.size }.map { it.key } }
@@ -81,7 +84,9 @@ fun RandomPicker(vm: LibraryViewModel, onClose: () -> Unit, onOpen: (Game) -> Un
             (!onlyBacklog || st == PlayStatus.BACKLOG) &&
                 (console == null || g.consoleId == console) &&
                 (maxHours == null || (g.hltbMain ?: Float.MAX_VALUE) <= maxHours!!) &&
-                st != PlayStatus.FINISHED && st != PlayStatus.COMPLETED && st != PlayStatus.ABANDONED && st != PlayStatus.NOT_APPLICABLE
+                // Sin los que están fuera del dado: de serie, los terminados, al 100 %, abandonados y «No aplica»
+                // (en su ficha, «Dejar fuera de… → El dado» se puede desmarcar para que vuelva a salir).
+                !g.excludedFrom(com.repisa.app.model.ExcludeFrom.DICE)
         }
     }
     // «Según mis gustos»: más probabilidad para los géneros a los que más horas dedicas.
@@ -144,6 +149,7 @@ fun RandomPicker(vm: LibraryViewModel, onClose: () -> Unit, onOpen: (Game) -> Un
         }
     }
 
+    if (timeToPlay) TimeToPlayDialog(vm, onDismiss = { timeToPlay = false }, onOpen = { timeToPlay = false; onOpen(it) })
     Box(Modifier.fillMaxSize().roomBackground().background(Color(0xCC120C08))) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -153,8 +159,11 @@ fun RandomPicker(vm: LibraryViewModel, onClose: () -> Unit, onOpen: (Game) -> Un
                 Spacer(Modifier.weight(1f))
                 Text(stringResource(R.string.random_count, candidates.size), color = Color(0xFFBFA98A), fontSize = 13.sp)
             }
-            // Filtros: Todo · Según mis gustos · Solo pendientes · Plataforma ▾ · Duración ▾
+            // Filtros: ⏱ Tengo tiempo · Todo · Según mis gustos · Solo pendientes · Plataforma ▾ · Duración ▾
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                item {
+                    androidx.compose.material3.AssistChip({ timeToPlay = true }, { Text("⏱ " + stringResource(R.string.ttp_title), color = Color(0xFFFFD27A)) })
+                }
                 item {
                     FilterChip(noFilters, { onlyBacklog = false; maxHours = null; console = null; byTaste = false },
                         { Text(stringResource(R.string.filter_all)) })

@@ -7,6 +7,15 @@ package com.repisa.app.model
  * tools/i18n/strings.py, que da el texto en cada idioma).
  */
 object Genres {
+    /** Géneros creados por el usuario (los pone LibraryViewModel desde los ajustes). */
+    @Volatile var custom: List<String> = emptyList()
+
+    /** [fresh] más los géneros propios que ya tenía el juego (no se pierden al sincronizar ni al buscar datos). */
+    fun keepCustom(fresh: List<String>, old: List<String>): List<String> {
+        val mine = old.filter { it in custom }
+        return if (mine.isEmpty()) fresh else (fresh + mine).distinct()
+    }
+
     private const val RPG = "Rol (RPG)"
     private const val STRATEGY = "Estrategia"
     private const val SHOOTER = "Disparos"

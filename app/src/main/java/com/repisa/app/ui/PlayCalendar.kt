@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -182,7 +184,7 @@ fun PlayCalendar(vm: LibraryViewModel, sample: Boolean, onClose: () -> Unit) {
                         if (out.isNotEmpty()) item {
                             Text("⭐ " + stringResource(R.string.cal_release_day, out.size), color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
-                        items(out, key = { "w" + it.appId }) { w -> ReleaseRow(w) { vm.launcher.openSteamStore("https://store.steampowered.com/app/${w.appId}") } }
+                        items(out, key = { "w" + it.appId }) { w -> ReleaseRow(w) { vm.openWish(w.appId) } }
                         items(list) { s -> SessionRow(s, byId[s.gameId]) }
                     }
                 }
@@ -310,20 +312,27 @@ fun GameSessionsDialog(vm: LibraryViewModel, game: Game, onDismiss: () -> Unit) 
     val rawGames by vm.games.collectAsState()
     val ids = remember(game) { (listOf(game.id) + game.copyIds).toSet() }
     val list = remember(real, rawGames, ids) { vm.withLastPlayed(real, rawGames).filter { it.gameId in ids }.sortedByDescending { it.start } }
+    // Ancha (apaisada) y no estrecha y alta: en la pantalla de la Thor cada partida cabe en una línea.
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("📅 " + stringResource(R.string.cal_game_sessions, game.title)) },
+        modifier = Modifier.fillMaxWidth(0.86f).widthIn(max = 900.dp),
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        title = { Text("📅 " + stringResource(R.string.cal_game_sessions, game.title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         text = {
             if (list.isEmpty()) Text(stringResource(R.string.cal_game_none))
             else Column {
                 Text(stringResource(R.string.cal_day_total, formatPlaytime(list.sumOf { it.minutes }), list.count { !it.lastOnly }), fontSize = 13.sp,
                     modifier = Modifier.padding(bottom = 8.dp))
-                LazyColumn(Modifier.height(320.dp)) {
+                val dateFmt = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
+                LazyColumn(Modifier.heightIn(max = 300.dp)) {
                     items(list) { s ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // Cada partida en una fila: el día a la izquierda y la hora y lo que duró a la derecha.
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).background(Color(0x14FFFFFF), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(8.dp).background(when { s.lastOnly -> Color(0xFF9C8A70); s.measured -> Color(0xFF7BD389); else -> Color(0xFFE0A84A) }, CircleShape))
-                            Text("  " + DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(s.start)), modifier = Modifier.weight(1f))
-                            Text(sessionLine(s), fontSize = 12.sp)
+                            Text(dateFmt.format(Date(s.start)), fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(start = 10.dp).width(200.dp))
+                            Text(sessionLine(s), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.End)
                         }
                     }
                 }
@@ -333,7 +342,7 @@ fun GameSessionsDialog(vm: LibraryViewModel, game: Game, onDismiss: () -> Unit) 
     )
 }
 
-/** Juego de la lista de deseos que sale ese día (tocarlo abre la tienda). */
+/** Juego de la lista de deseos que sale ese día (tocarlo abre su ficha de precios). */
 @Composable
 private fun ReleaseRow(w: com.repisa.app.sources.WishItem, onOpen: () -> Unit) {
     Row(Modifier.fillMaxWidth().background(Color(0x33FFD27A), RoundedCornerShape(8.dp)).clickable(onClick = onOpen).padding(6.dp),

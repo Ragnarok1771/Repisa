@@ -105,7 +105,7 @@ fun CoverSearchDialog(game: Game, vm: LibraryViewModel, onDismiss: () -> Unit) {
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
+                PadOutlinedTextField(
                     value = query, onValueChange = { query = it }, singleLine = true,
                     label = { Text(stringResource(R.string.game_name)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

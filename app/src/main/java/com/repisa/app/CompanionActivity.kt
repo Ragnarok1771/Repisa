@@ -115,6 +115,8 @@ class CompanionActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // El panel aparece y se va sin deslizarse.
         noTransition(open = true)
+        // Frecuencia baja desde el principio, mientras el juego aún carga: cambiarla en plena partida (al terminar el
+        // recuerdo) hacía que Android recompusiera las dos pantallas y se notaba un tirón también en el juego.
         lowRefreshRate()
         setContent {
             Localized {
@@ -137,6 +139,9 @@ class CompanionActivity : ComponentActivity() {
                     var closingPressed by remember { mutableStateOf(false) }
                     if (game != null) CompanionPanel(game, vm, running = playingId != null && !closingPressed, onFloat = { floatPanel() },
                         onCloseGame = { closingPressed = true; vm.closeGame(this) })
+                    // «La última vez en…» (empezó al pulsar Jugar): sigue aquí sin cortes, encima del panel; al terminar (o
+                    // al tocarlo) se funde dejando ver el panel.
+                    com.repisa.app.ui.RecapPlayer.current?.let { s -> com.repisa.app.ui.RecapOverlay(s) { com.repisa.app.ui.RecapPlayer.finish(s) } }
                     // Permiso «Mostrar sobre otras apps» para la burbuja: se explica y se abre la pantalla de Android.
                     if (askOverlay) androidx.compose.material3.AlertDialog(
                         onDismissRequest = { askOverlay = false },

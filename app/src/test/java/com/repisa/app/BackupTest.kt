@@ -37,6 +37,19 @@ private class FakePrefs(val map: MutableMap<String, Any?> = mutableMapOf()) : Sh
 }
 
 class BackupTest {
+    @Test fun exportNeverCarriesAnySecretOrDeviceKey() {
+        val values = mutableMapOf<String, Any?>("rating_scale" to "TEN")
+        (com.repisa.app.data.Settings.SECRET_KEYS + com.repisa.app.data.Settings.DEVICE_KEYS).forEach { values[it] = "VALOR-$it" }
+        val text = com.repisa.app.data.Backup.export(emptyList(), FakePrefs(values), "0.15.7")
+        (com.repisa.app.data.Settings.SECRET_KEYS + com.repisa.app.data.Settings.DEVICE_KEYS).forEach { k ->
+            org.junit.Assert.assertFalse("$k no debe exportarse", text.contains("VALOR-$k"))
+        }
+        org.junit.Assert.assertTrue(text.contains("rating_scale"))
+        // Las claves de sesión de verdad (Steam, Epic, RetroAchievements, SteamGridDB) están entre las secretas.
+        org.junit.Assert.assertTrue(com.repisa.app.data.Settings.SECRET_KEYS.containsAll(
+            listOf("steam_key", "steam_refresh", "epic_access", "epic_refresh", "sgdb_key", "ra_api_key")))
+    }
+
     @Test fun roundTripKeepsUserDataAndNeverSecrets() {
         val prefs = FakePrefs(mutableMapOf(
             "rating_scale" to "HUNDRED", "second_screen" to false, "shelf_height" to 150,

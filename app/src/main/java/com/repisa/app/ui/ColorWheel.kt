@@ -60,25 +60,53 @@ fun ColorWheelDialog(title: String, initial: Long, onDismiss: () -> Unit, onPick
     var sat by remember { mutableFloatStateOf(hsv[1]) }
     var value by remember { mutableFloatStateOf(hsv[2].coerceAtLeast(0.05f)) }
     val color = Color.hsv(hue, sat, value)
-    // Ventana ancha (rectangular): rueda grande, barra de brillo vertical y el color elegido.
+    fun hexOf(c: Color) = "%06X".format(c.toArgbLong() and 0xFFFFFF)
+    // Código del color: se ve siempre y se puede escribir (6 cifras); al tocar la rueda o el brillo, se actualiza.
+    var hex by remember { mutableStateOf(hexOf(color)) }
+    var hexError by remember { mutableStateOf(false) }
+    fun fromWheel(h: Float = hue, s: Float = sat, v: Float = value) {
+        hue = h; sat = s; value = v; hex = hexOf(Color.hsv(h, s, v)); hexError = false
+    }
+    // Ventana ancha (rectangular): rueda, barra de brillo vertical y el color elegido. Medida para caber entera en la
+    // pantalla de la Thor (antes la luna de abajo del brillo salía cortada).
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier.widthIn(max = 760.dp).padding(horizontal = 24.dp),
         title = { Text(title) },
         text = {
-            Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                ColorWheel(hue, sat, value) { h, s -> hue = h; sat = s }
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                ColorWheel(hue, sat, value) { h, s -> fromWheel(h = h, s = s) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("☀", fontSize = 16.sp)
-                    BrightnessBar(hue, sat, value) { value = it.coerceAtLeast(0.05f) }
-                    Text("🌑", fontSize = 14.sp)
+                    BrightnessBar(hue, sat, value) { fromWheel(v = it.coerceAtLeast(0.05f)) }
+                    Text("🌙", fontSize = 16.sp)
                 }
-                Column(Modifier.width(220.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(220.dp, 120.dp).background(color, RoundedCornerShape(12.dp))
+                Column(Modifier.width(220.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(220.dp, 90.dp).background(color, RoundedCornerShape(12.dp))
                         .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(12.dp)))
                     Text(stringResource(R.string.color_brightness) + ": ${(value * 100).toInt()} %", fontSize = 13.sp)
-                    Text("#%06X".format(color.toArgbLong() and 0xFFFFFF), fontSize = 13.sp, color = Color(0xFFBFA98A))
+                    PadOutlinedTextField(
+                        value = hex,
+                        onValueChange = { t ->
+                            val clean = t.removePrefix("#").filter { it.isLetterOrDigit() }.take(6).uppercase()
+                            hex = clean
+                            val ok = clean.length == 6 && clean.all { it in "0123456789ABCDEF" }
+                            hexError = clean.length == 6 && !ok
+                            if (ok) {
+                                val hsv2 = FloatArray(3)
+                                android.graphics.Color.colorToHSV((0xFF000000 or clean.toLong(16)).toInt(), hsv2)
+                                hue = hsv2[0]; sat = hsv2[1]; value = hsv2[2].coerceAtLeast(0.05f)
+                            }
+                        },
+                        singleLine = true, isError = hexError,
+                        prefix = { Text("#") },
+                        label = { Text(stringResource(R.string.color_hex)) },
+                        supportingText = { Text(stringResource(R.string.color_hex_hint), fontSize = 11.sp) },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters,
+                            autoCorrectEnabled = false, keyboardType = androidx.compose.ui.text.input.KeyboardType.Ascii),
+                    )
                 }
             }
         },
@@ -100,7 +128,7 @@ private fun ColorWheel(hue: Float, sat: Float, value: Float, onChange: (Float, F
         onChange(h, s)
     }
     Canvas(
-        Modifier.size(280.dp)
+        Modifier.size(240.dp)
             .border(if (focused) 3.dp else 0.dp, Color(0xFFFFD27A), CircleShape)
             .onFocusChanged { focused = it.isFocused }
             .onKeyEvent { e ->
@@ -137,7 +165,7 @@ private fun ColorWheel(hue: Float, sat: Float, value: Float, onChange: (Float, F
 private fun BrightnessBar(hue: Float, sat: Float, value: Float, onChange: (Float) -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Canvas(
-        Modifier.size(44.dp, 260.dp)
+        Modifier.size(40.dp, 186.dp)
             .border(if (focused) 3.dp else 1.dp, if (focused) Color(0xFFFFD27A) else Color(0x55FFFFFF), RoundedCornerShape(10.dp))
             .onFocusChanged { focused = it.isFocused }
             .onKeyEvent { e ->

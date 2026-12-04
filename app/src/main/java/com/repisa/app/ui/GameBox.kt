@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.repisa.app.model.Game
 import com.repisa.app.model.playStatus
+import androidx.compose.ui.draw.alpha
 import kotlin.math.abs
 
 /** Proporción (ancho/alto) del frontal: la de la carátula real si ya se conoce, si no la típica del sistema. */
@@ -212,7 +213,8 @@ fun StatusCorner(status: com.repisa.app.model.PlayStatus, size: Dp) {
     ) {
         val density = LocalDensity.current
         Text(
-            status.icon, color = if (status == com.repisa.app.model.PlayStatus.BACKLOG || status == com.repisa.app.model.PlayStatus.PLAYING) Color(0xFF1C130D) else Color.White,
+            // Icono oscuro sobre las cintas claras (amarillo, naranja o el color claro que elijas); blanco sobre las demás.
+            status.icon, color = if (status.darkIcon) Color(0xFF1C130D) else Color.White,
             fontWeight = FontWeight.Bold, fontSize = with(density) { (size * 0.34f).toSp() }, lineHeight = with(density) { (size * 0.34f).toSp() },
             modifier = Modifier.padding(start = size * 0.09f, top = size * 0.04f),
         )

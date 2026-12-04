@@ -2,6 +2,102 @@
 
 Cada versión se publica en la pestaña **Releases** con su APK listo para instalar.
 
+## [0.15.8]
+
+**🔔 Aviso de versión nueva, con tres botones**
+- **Actualizar ahora** descarga e instala la nueva versión.
+- **Más tarde** cierra el aviso y vuelve a salir la próxima vez que abras Repisa.
+- **Omitir esta versión** no vuelve a avisar de esa versión (sí de las siguientes). En Ajustes se puede deshacer con
+  «Volver a avisarme», y «Buscar ahora» la sigue ofreciendo.
+- Antes de instalar, Repisa comprueba que el APK descargado está **firmado con la misma clave** que la Repisa que tienes;
+  si no, lo borra y no lo instala.
+
+**📸 «La última vez en…»: recuerdos al volver a jugar** — como al cargar una partida de Pokémon Rojo Fuego.
+- Mientras juegas, Repisa hace en silencio algunas capturas de la pantalla del juego (la primera a los 40 s, luego cada
+  minuto y medio, y una última al cerrarlo con la ✕: «donde lo dejaste»). Necesita el servicio de accesibilidad de
+  Repisa (el mismo que cierra los juegos del todo).
+- Al cerrar el juego se queda con las mejores: 3 en partidas de menos de 20 minutos y 4 en las demás, sin pantallas
+  negras ni de carga, sin dos de la misma escena (aunque cambie la luz) y sin la que se repite en momentos distintos (la
+  misma carga entre zonas, el menú), repartidas por la partida y siempre la última.
+- La próxima vez que pulses Jugar, la pantalla de abajo te las enseña **a la par de la animación de insertar el juego**
+  y sigue sin cortes en el panel de la partida (unos 10-12 s): «La última vez en…», el nombre del juego arriba (si es
+  largo, más pequeño y en dos líneas), las fotos fundiéndose una en otra con un movimiento lento de cámara y la fecha y
+  la hora estampadas en naranja como en una cámara de carrete; la última recupera el color y se funde en el panel.
+  Tocar la pantalla lo salta.
+- Filtro a elegir (Blanco y negro, de serie; Sepia, Foto antigua o Color) en Ajustes → Pantalla, donde también se apaga.
+- Son temporales: se borran al enseñártelas, nunca salen de la consola (tampoco en las copias de Android) y como mucho se
+  guardan las de los últimos 30 juegos durante 90 días.
+
+**⏸ Estado «Pausado» y «Dejar fuera de…»**
+- Estado nuevo **Pausado** (naranja): empezado y dejado un tiempo. Al volver a jugarlo pasa solo a Jugando. Jugando
+  ahora es azul.
+- En la ficha de cualquier juego, **🚫 Dejar fuera de…** permite que no cuente en Estadísticas, Tiempo jugado, Tu año en
+  Repisa o El dado. En los Terminados, al 100 %, Abandonados y «No aplica» el dado viene marcado de serie (el dado no
+  propone lo ya terminado), y se puede desmarcar para que vuelva a salir (un Terraria que quieres rejugar).
+- **Ajustes → Temas → Colores de los estados**: cada estado con el color que quieras (rueda de color y código).
+
+**🧠 Colecciones inteligentes** — repisas que se llenan solas con reglas: género, estado, plataforma, duración
+(HowLongToBeat), Metacritic mínimo y tiempo sin jugarlo. Se ve cuántos juegos entran mientras las creas.
+
+**🏷 Géneros propios** — crea géneros a tu manera («Relajantes», «Para jugar con amigos»…) desde Ajustes → Colecciones,
+desde la ficha (Editar datos) o seleccionando varios juegos. Se conservan al sincronizar.
+
+**🗄 Almacenamiento** (Ajustes) — cuánto ocupa cada sistema, los juegos de PC (GameNative), los emuladores y lo que queda
+libre en cada memoria, y qué juegos podrías archivar (terminados, abandonados, copias repetidas, sin jugar hace mucho),
+con borrado de la ROM que **nunca** toca tus partidas guardadas ni tus datos del juego (pasa a «Ya no están»).
+Mide varios juegos a la vez y guarda lo medido: la segunda vez sale al momento y solo mide los juegos nuevos.
+
+**🎲 Tengo tiempo para jugar** (en el dado) — dices cuánto tiempo tienes y qué te apetece (relajante, desafío,
+historia, partidas rápidas o sorpresa) y Repisa te propone juegos con el porqué: cuánto suelen durar tus partidas, tus
+géneros favoritos, tus notas, si lo tienes a medias o sin estrenar. Los juegos largos con historia (Red Dead
+Redemption, Inazuma Eleven…) ya no se proponen para media hora.
+
+**🎯 Mis objetivos** (en Logros) — metas por año, mes, semana o sin límite: terminar juegos, completar al 100 %,
+platinos, empezar pendientes, probar géneros, calificar o estrenar. También objetivos propios con nombre, motivo y
+juegos elegidos («Pasarme Persona 5»). Aviso al cumplirlos.
+
+**💸 Ficha de precios de la lista de deseos** — precio en cada país convertido a tu moneda (con muchas monedas a
+elegir), el más barato, mínimo histórico, historial de rebajas y comparación con Epic y otras tiendas.
+
+**📊 Estadísticas en pestañas**
+- **Resumen**, **Hábitos** (mapa de actividad del año, tus partidas, mes a mes, tiempo hasta terminar), **Gustos**
+  (calificación por género y por estudio, tú contra la crítica, variedad), **Biblioteca** (sin estrenar, coste por hora,
+  progreso de los pendientes) y **Años** (un año contra otro).
+- El mapa de actividad y la comparación por años usan también los días del calendario de partidas (el último día que
+  jugaste cada juego según Steam, Epic y los emuladores), no solo lo medido por Repisa.
+- «Lo que pagaste» en la ficha (Editar datos) para el coste por hora.
+
+**🕹 Joystick derecho como rueda** — desplaza lo que haya en pantalla (repisas, Ajustes, Diagnóstico, Estadísticas, la
+ficha…): un poco inclinado va despacio, para leer; a tope, deprisa. Suelto, se para.
+
+**🎮 Teclado para el mando** — en cualquier campo de texto, con el mando, A abre el teclado de Repisa (Ⓐ escribir,
+Ⓑ borrar, Ⓧ espacio, Ⓨ mayúscula, L1/R1 mover, Select símbolos, Start listo). El teclado del sistema ya no se abre
+nunca con el mando (se quedaba con los botones y no dejaba salir) y las flechas siempre sacan del campo. Con la pantalla
+táctil, todo como siempre.
+
+**💾 Copias de seguridad automáticas** (Ajustes → Datos) — al terminar de jugar, después de cambios y una al día, con
+cuántas guardar y, si quieres, también en una carpeta tuya (sobreviven aunque desinstales Repisa). Se restauran con un
+toque y antes de restaurar se guarda una copia de cómo estaba.
+
+**📤 Compartir ficha** — imagen con la carátula, tu nota, los aspectos y tu reseña, para compartirla.
+
+**🩺 Diagnóstico** (Ajustes) — cada servicio (Steam, familia de Steam, Epic, RetroAchievements, SteamGridDB,
+Metacritic, HowLongToBeat, Wikidata, Wikipedia, GitHub…) con su estado y el error concreto, la última sincronización,
+el acceso a las carpetas de ROMs y los juegos sin carátula o sin datos. «Copiar diagnóstico» para enviarlo. Se recorre
+con el mando fila a fila.
+
+**📃 Lista compacta** (opcional, Ajustes → Pantalla) — la biblioteca en filas en vez de cajas. Viene apagada.
+
+**🛠 Arreglos**
+- B en un submenú de Ajustes vuelve al menú de Ajustes (antes volvía a la repisa).
+- Las ventanas de «Partidas» y «Dejar fuera de…» de la ficha son anchas: cada partida en una línea y las opciones una al
+  lado de otra.
+- Las páginas de Ajustes se pueden bajar con el mando hasta el final aunque lo último sea solo texto.
+- Los secretos (sesiones y claves) ya nunca se guardan sin cifrar, y las copias de seguridad nunca los llevan.
+- Estadísticas y la ficha se calculan sin trabar la pantalla, también con miles de juegos.
+- «Tiempo hasta terminar» ya no cuenta los juegos empezados antes de usar Repisa (Terraria «en 1 día»).
+- Quitada la opción «sin internet».
+
 ## [0.15.7]
 
 **🛠 Arreglos de «Ya no están»** (revisión completa del código de la 0.15.6)

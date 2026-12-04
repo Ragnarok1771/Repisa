@@ -110,6 +110,8 @@ fun AchievementsOverview(vm: LibraryViewModel, onBack: () -> Unit, onOpen: (Game
                     Tile("${appAch.count { it.second != null }} / ${appAch.size}", stringResource(R.string.aach_count))
                 }
             }
+            // Tus objetivos personales.
+            item { GoalsSection(vm) }
             // Colección de platinos: las cajas en su propia balda, con la fecha.
             item { Header("💎 " + stringResource(R.string.plat_collection)) }
             item {

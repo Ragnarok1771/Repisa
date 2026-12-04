@@ -87,6 +87,10 @@ object WishlistCheck {
         val old = store.load()
         if (settings.wishlistAlerts) store.drops(old, fresh).forEach { (o, n) -> store.notifyDrop(o, n) }
         store.save(fresh)
+        settings.wishCountry = country
+        Health.ok(Health.WISHLIST, java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date()))
+        // Historial propio de precios (para el «mínimo visto» y las rebajas de la ficha).
+        runCatching { PriceHistory(context).record(fresh, country) }
         return fresh to country
     }
 }

@@ -84,7 +84,6 @@ class CoverSearch(private val context: Context, private val settings: Settings) 
     }
 
     // ------------------------------------------------------------------ Wikipedia
-
     /**
      * Carátula del artículo del juego en Wikipedia (en inglés), que casi siempre es la portada de la caja.
      * Si hay varios artículos con el mismo nombre («Ocarina of Time» de 1998 y el de 2026), se prefiere el del año

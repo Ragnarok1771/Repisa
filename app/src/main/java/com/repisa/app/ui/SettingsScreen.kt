@@ -32,6 +32,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.ui.composed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.focus.onFocusChanged
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.text.KeyboardOptions
@@ -103,8 +109,10 @@ private enum class Page(val titleRes: Int, val subRes: Int?, val emoji: String) 
     THEMES(R.string.menu_themes, R.string.menu_themes_sub, "🎨"),
     APP_ICON(R.string.menu_app_icon, R.string.menu_app_icon_sub, "✨"),
     COLLECTIONS(R.string.menu_collections, R.string.menu_collections_sub, "📂"),
+    STORAGE(R.string.menu_storage, R.string.menu_storage_sub, "🗄"),
     LANGUAGE(R.string.menu_language, null, "🌐"),
     DATA(R.string.menu_data, R.string.menu_data_sub, "💾"),
+    DIAGNOSTICS(R.string.menu_diagnostics, R.string.menu_diagnostics_sub, "🩺"),
 }
 
 /**
@@ -123,6 +131,11 @@ fun SettingsScreen(vm: LibraryViewModel, onBack: () -> Unit, onLanguageChanged: 
     val changed: () -> Unit = { tick++ }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
     BackHandler(enabled = page != null) { page = null }
+    // Para el botón B del mando (lo atiende la actividad antes que esta pantalla): primero vuelve del submenú.
+    androidx.compose.runtime.DisposableEffect(page) {
+        vm.settingsBack = if (page != null) ({ page = null; true }) else null
+        onDispose { vm.settingsBack = null }
+    }
     LaunchedEffect(Unit) { vm.debugPage?.let { p -> page = Page.entries.firstOrNull { it.name == p }; vm.debugPage = null } }
 
     Column(Modifier.fillMaxSize().roomBackground()) {
@@ -143,8 +156,9 @@ fun SettingsScreen(vm: LibraryViewModel, onBack: () -> Unit, onLanguageChanged: 
                 Button(onClick = { vm.syncAll(); onBack() }) { Text(stringResource(R.string.sync_all)) }
             }
         }
+        val scroll = if (page == null) mainScroll else pageScrollState(page)
         Column(
-            Modifier.fillMaxSize().verticalScroll(if (page == null) mainScroll else pageScrollState(page)).padding(16.dp),
+            Modifier.fillMaxSize().padScrollFallback(scroll).verticalScroll(scroll).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             when (page) {
@@ -156,13 +170,92 @@ fun SettingsScreen(vm: LibraryViewModel, onBack: () -> Unit, onLanguageChanged: 
                 Page.THEMES -> ThemesPage(vm)
                 Page.APP_ICON -> AppIconPage()
                 Page.DATA -> DataPage(vm)
+                Page.DIAGNOSTICS -> DiagnosticsPage(vm)
                 Page.COLLECTIONS -> CollectionsPage(vm)
+                Page.STORAGE -> StoragePage(vm)
                 Page.LANGUAGE -> LanguageList(L10n.current) { lang ->
                     L10n.setLanguage(vm.getApplication<android.app.Application>(), lang); onLanguageChanged()
                 }
             }
             Spacer(Modifier.height(40.dp))
         }
+    }
+}
+
+/**
+ * «La última vez en…»: recuerdos de la partida anterior en la pantalla de abajo al volver a jugar. Activarlo o no, el
+ * filtro de las fotos y, si hace falta, el servicio de accesibilidad de Repisa (el que hace las capturas).
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun RecapSettings(vm: LibraryViewModel) {
+    val s = vm.settings
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var on by remember { mutableStateOf(s.recaps) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.recap_setting), color = Color.White)
+            Hint(stringResource(R.string.recap_setting_hint))
+        }
+        Switch(checked = on, onCheckedChange = {
+            on = it; s.recaps = it
+            // Apagado: fuera los recuerdos guardados (y deja de capturar).
+            if (!it) com.repisa.app.data.Recaps.clearAll(context)
+        })
+    }
+    if (!on) return
+    var filter by remember { mutableStateOf(com.repisa.app.ui.RecapFilter.of(s.recapFilter)) }
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.recap_filter), color = Color(0xFFBFA98A), fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterVertically))
+        com.repisa.app.ui.RecapFilter.entries.forEach { f ->
+            androidx.compose.material3.FilterChip(selected = filter == f, onClick = { filter = f; s.recapFilter = f.key },
+                label = { Text(stringResource(f.labelRes)) })
+        }
+    }
+    // Las capturas las hace el servicio de accesibilidad de Repisa: si está apagado, se explica y se puede activar.
+    val tick = remember { mutableStateOf(0) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) tick.value++ }
+        lifecycle.lifecycle.addObserver(obs)
+        onDispose { lifecycle.lifecycle.removeObserver(obs) }
+    }
+    val service = remember(tick.value) { com.repisa.app.launch.ForceStop.isEnabled(context) }
+    if (!service) Row(verticalAlignment = Alignment.CenterVertically) {
+        Hint(stringResource(R.string.recap_needs_service), Modifier.weight(1f))
+        OutlinedButton(onClick = { runCatching { context.startActivity(com.repisa.app.launch.ForceStop.settingsIntent()) } }) {
+            Text(stringResource(R.string.forcestop_enable), color = Color.White)
+        }
+    }
+}
+
+/**
+ * Fila que se puede recorrer con el mando aunque no tenga botones (solo texto, como las del Diagnóstico): así al bajar
+ * con la cruceta la página se desplaza fila a fila en vez de saltar de un botón al siguiente. Con el foco, un borde.
+ */
+internal fun Modifier.padFocusRow(): Modifier = composed {
+    var focused by remember { mutableStateOf(false) }
+    this.onFocusChanged { focused = it.isFocused }.focusable()
+        .border(if (focused) 2.dp else 0.dp, if (focused) Color.White else Color.Transparent, RoundedCornerShape(8.dp))
+}
+
+/**
+ * Con el mando, si abajo (o arriba) ya no queda nada que enfocar, la página se desplaza igualmente: así se puede leer
+ * hasta el final aunque lo último sea solo texto.
+ */
+internal fun Modifier.padScrollFallback(scroll: androidx.compose.foundation.ScrollState): Modifier = composed {
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val step = with(androidx.compose.ui.platform.LocalDensity.current) { 220.dp.toPx() }
+    this.onKeyEvent { e ->
+        if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onKeyEvent false
+        val dir = when (e.key) {
+            androidx.compose.ui.input.key.Key.DirectionDown -> 1
+            androidx.compose.ui.input.key.Key.DirectionUp -> -1
+            else -> return@onKeyEvent false
+        }
+        if (focusManager.moveFocus(if (dir > 0) androidx.compose.ui.focus.FocusDirection.Down else androidx.compose.ui.focus.FocusDirection.Up)) true
+        else { scope.launch { scroll.animateScrollBy(dir * step) }; true }
     }
 }
 
@@ -263,8 +356,8 @@ private fun MainPage(vm: LibraryViewModel, tick: Int, changed: () -> Unit, retur
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.ra_hint), fontSize = 13.sp)
-                        OutlinedTextField(user, { user = it }, label = { Text(stringResource(R.string.ra_user)) }, singleLine = true)
-                        OutlinedTextField(key, { key = it }, label = { Text(stringResource(R.string.ra_key)) }, singleLine = true,
+                        PadOutlinedTextField(user, { user = it }, label = { Text(stringResource(R.string.ra_user)) }, singleLine = true)
+                        PadOutlinedTextField(key, { key = it }, label = { Text(stringResource(R.string.ra_key)) }, singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                     }
@@ -351,13 +444,44 @@ private fun CollectionsPage(vm: LibraryViewModel) {
     var renaming by remember { mutableStateOf<GameCollection?>(null) }
     var deleting by remember { mutableStateOf<GameCollection?>(null) }
     var picking by remember { mutableStateOf<GameCollection?>(null) }
+    // Colección inteligente: null = cerrada; GameCollection(id = "") = una nueva.
+    var smart by remember { mutableStateOf<GameCollection?>(null) }
+    CustomGenresSection(vm)
     Section(stringResource(R.string.menu_collections)) {
         Hint(stringResource(R.string.collections_hint))
-        Button(onClick = { creating = true }) { Text("＋ " + stringResource(R.string.collection_new)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { creating = true }) { Text("＋ " + stringResource(R.string.collection_new)) }
+            Button(onClick = { smart = GameCollection("", "") }) { Text("✨ " + stringResource(R.string.smart_new)) }
+        }
+        Hint(stringResource(R.string.smart_hint))
         if (collections.isEmpty()) Hint(stringResource(R.string.collections_empty))
     }
+    val now = remember { System.currentTimeMillis() }
     collections.forEach { c ->
-        val inside = games.filter { c.id in it.collections }.sortedBy { it.sortKey }
+        val rule = c.rule
+        val inside = remember(c, games) {
+            (rule?.matcher(now)?.let { m -> games.filter(m) } ?: games.filter { c.id in it.collections }).sortedBy { it.sortKey }
+        }
+        if (rule != null) {
+            // Inteligente: sus reglas, editar y borrar; los juegos entran y salen solos (no se quitan a mano).
+            Section("✨ " + c.name + "  ·  " + L10n.games(inside.size)) {
+                Text(smartSummary(rule), color = Color(0xFFFFD27A), fontSize = 13.sp)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Button(onClick = { smart = c }) { Text("✎ " + stringResource(R.string.smart_edit_rules)) }
+                    OutlinedButton(onClick = { deleting = c }) { Text("🗑 " + stringResource(R.string.delete), color = Color(0xFFFF8A80)) }
+                }
+                if (inside.isEmpty()) Hint(stringResource(R.string.smart_no_games))
+                inside.take(30).forEach { g ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(g.title, color = Color(0xFFE8D9C0), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f))
+                        Text(g.console.label, color = Color(0xFF9C8A70), fontSize = 12.sp)
+                    }
+                }
+                if (inside.size > 30) Hint(stringResource(R.string.smart_more, inside.size - 30))
+            }
+            return@forEach
+        }
         Section("📂 " + c.name + "  ·  " + L10n.games(inside.size)) {
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button(onClick = { picking = c }) { Text("＋ " + stringResource(R.string.collection_add_games)) }
@@ -386,6 +510,11 @@ private fun CollectionsPage(vm: LibraryViewModel) {
         )
     }
     picking?.let { c -> CollectionGamesDialog(c, games, vm, onDismiss = { picking = null }) }
+    smart?.let { c ->
+        SmartCollectionDialog(c.takeIf { it.id.isNotEmpty() }, games, onDismiss = { smart = null }) { name, rule ->
+            vm.saveSmartCollection(c.id.ifEmpty { null }, name, rule); smart = null
+        }
+    }
 }
 
 /** Elegir con casillas qué juegos van en la colección (con buscador). */
@@ -404,7 +533,7 @@ private fun CollectionGamesDialog(c: GameCollection, games: List<com.repisa.app.
         title = { Text(stringResource(R.string.collection_pick_title, c.name)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                PadOutlinedTextField(query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text(stringResource(R.string.search)) })
                 androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
                     items(list.size, key = { list[it].id }) { i ->
@@ -602,6 +731,16 @@ private fun DisplayPage(vm: LibraryViewModel, tick: Int, changed: () -> Unit) {
             var comp by remember { mutableStateOf(s.companionPanel) }
             Switch(checked = comp, onCheckedChange = { comp = it; s.companionPanel = it })
         }
+        RecapSettings(vm)
+        // Diseño de la biblioteca: repisas con cajas (el de siempre) o lista compacta en filas.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.setting_compact_list), color = Color.White)
+                Hint(stringResource(R.string.setting_compact_list_hint))
+            }
+            val compact by vm.compactList.collectAsState()
+            Switch(checked = compact, onCheckedChange = { vm.setCompactList(it) })
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.setting_continue_shelf), color = Color.White)
@@ -776,6 +915,10 @@ private fun DisplayPage(vm: LibraryViewModel, tick: Int, changed: () -> Unit) {
                 background = it; s.wishlistBackground = it; com.repisa.app.data.WishlistJob.schedule(context)
             })
         }
+        // Moneda para ver los precios de las fichas (los de otros países y tiendas se pasan a ella).
+        val chosenCurrency by vm.priceCurrency.collectAsState()
+        com.repisa.app.ui.CurrencyPicker(chosenCurrency, com.repisa.app.sources.Prices.currencyOf(vm.priceCountry), light = false) { vm.setPriceCurrency(it) }
+        Hint(stringResource(R.string.price_currency_hint))
         val wish by vm.wishlist.collectAsState()
         val wishStatus by vm.wishStatus.collectAsState()
         // Lo que pasó la última vez que se consultó (cuántos juegos, cuándo, país de la tienda... o el error).
@@ -816,7 +959,7 @@ fun LanguageList(selected: AppLanguage?, onPick: (AppLanguage) -> Unit) {
 // ---------------------------------------------------------------------------- Piezas comunes
 
 @Composable
-private fun Section(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun Section(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(
         modifier.fillMaxWidth().background(Color(0xB3120C09), RoundedCornerShape(12.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -827,7 +970,7 @@ private fun Section(title: String, modifier: Modifier = Modifier, content: @Comp
 }
 
 @Composable
-private fun Hint(text: String) = Text(text, color = Color(0xFFBFA98A), fontSize = 12.sp, lineHeight = 16.sp)
+private fun Hint(text: String, modifier: Modifier = Modifier) = Text(text, color = Color(0xFFBFA98A), fontSize = 12.sp, lineHeight = 16.sp, modifier = modifier)
 
 @Composable
 private fun Field(label: String, value: String, secret: Boolean = false, onChange: (String) -> Unit) {
@@ -850,7 +993,7 @@ private fun Field(label: String, value: String, secret: Boolean = false, onChang
             onDismissRequest = { editing = false },
             title = { Text(label) },
             text = {
-                OutlinedTextField(
+                PadOutlinedTextField(
                     value = text, onValueChange = { text = it }, singleLine = true,
                     visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
                     keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else KeyboardType.Text),
@@ -1076,10 +1219,22 @@ private fun DataPage(vm: LibraryViewModel) {
             }
         }
     }
+    AutoBackupSection(vm)
     Section(stringResource(R.string.updates_title)) {
         Text("Repisa v${com.repisa.app.BuildConfig.VERSION_NAME}", color = Color.White)
         Hint(stringResource(R.string.updates_hint))
         OutlinedButton(onClick = { vm.checkForUpdate(quiet = false) }) { Text(stringResource(R.string.updates_check_now), color = Color.White) }
+        // Versión omitida: se puede volver a recibir su aviso.
+        var skipped by remember { mutableStateOf(vm.settings.skippedVersion?.takeIf {
+            com.repisa.app.data.Updater.isNewer(it, com.repisa.app.BuildConfig.VERSION_NAME) }) }
+        skipped?.let { v ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.update_skipped_setting, v), color = Color(0xFFBFA98A), fontSize = 13.sp)
+                OutlinedButton(onClick = { vm.unskipUpdate(); skipped = null }) {
+                    Text(stringResource(R.string.update_unskip), color = Color.White)
+                }
+            }
+        }
         HorizontalDivider(color = Color(0x33FFFFFF))
         OutlinedButton(onClick = { vm.restartOnboarding() }) { Text(stringResource(R.string.onb_again), color = Color.White) }
         Hint(stringResource(R.string.license_hint))
@@ -1101,6 +1256,7 @@ private fun ThemesPage(vm: LibraryViewModel) {
             }
         }
     }
+    StatusColorsSection(vm)
     // Personalizado: textura de uno de los temas y colores a elegir.
     Section("🖌 " + stringResource(R.string.theme_custom)) {
         Hint(stringResource(R.string.theme_custom_hint))
@@ -1199,6 +1355,44 @@ private fun AppIconTile(c: AppIcons.Choice, chosen: Boolean, modifier: Modifier,
     }
 }
 
+/**
+ * Colores de los estados (cinta de las cajas, selector de la ficha, estadísticas...): cada uno con la rueda de colores
+ * (y su código), y volver al de serie. Así un tema rosa puede tener estados en rosas y morados.
+ */
+@Composable
+private fun StatusColorsSection(vm: LibraryViewModel) {
+    var editing by remember { mutableStateOf<com.repisa.app.model.PlayStatus?>(null) }
+    val custom = com.repisa.app.model.StatusRules.colors
+    Section("🎨 " + stringResource(R.string.status_colors)) {
+        Hint(stringResource(R.string.status_colors_hint))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            com.repisa.app.model.PlayStatus.entries.forEach { st ->
+                var focused by remember { mutableStateOf(false) }
+                Row(
+                    Modifier.width(250.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x33000000))
+                        .border(if (focused) 3.dp else 1.dp, if (focused) Color.White else Color(0x33FFFFFF), RoundedCornerShape(10.dp))
+                        .onFocusChanged { focused = it.isFocused }.clickable { editing = st }.padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // Muestra: la cinta tal como sale en las cajas.
+                    Box(Modifier.size(46.dp).background(Color(0xFF3A2C22), RoundedCornerShape(4.dp))) { StatusCorner(st, 34.dp) }
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        Text("${st.icon} ${st.label}", color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text("#%06X".format(st.color and 0xFFFFFF) + if (st in custom) "" else "  · " + stringResource(R.string.status_color_default),
+                            color = Color(0xFFBFA98A), fontSize = 12.sp)
+                    }
+                    Box(Modifier.size(28.dp).background(Color(st.color), androidx.compose.foundation.shape.CircleShape)
+                        .border(1.dp, Color(0x88FFFFFF), androidx.compose.foundation.shape.CircleShape))
+                }
+            }
+        }
+        if (custom.isNotEmpty()) TextButton(onClick = { vm.setStatusColor(null, null) }) { Text("↺ " + stringResource(R.string.status_colors_reset)) }
+    }
+    editing?.let { st ->
+        ColorWheelDialog("${st.icon} ${st.label}", st.color, onDismiss = { editing = null }) { vm.setStatusColor(st, it); editing = null }
+    }
+}
+
 private val WALL_COLORS = listOf(0xFF2A1A0F, 0xFF5E4024, 0xFF1C1C1E, 0xFF3A3F45, 0xFF0E1720, 0xFF16324A, 0xFF2E3A2A, 0xFF1F4030,
     0xFF26103D, 0xFF4A1530, 0xFF5A1E1E, 0xFF6B5A3A, 0xFFB0A58E, 0xFF2B2B5E)
 private val SHELF_COLORS = listOf(0xFF8C5A30, 0xFFD9B07A, 0xFF3E2C22, 0xFFB9C0C7, 0xFF8EC4E0, 0xFFD8363F, 0xFF2F7D4F, 0xFF3F55E0,
@@ -1282,5 +1476,261 @@ fun LanguageFlag(lang: AppLanguage) {
     // Mismo ancho para todas: los nombres de los idiomas quedan alineados.
     Box(Modifier.width(60.dp), contentAlignment = Alignment.CenterStart) {
         Text(lang.flag, fontSize = 30.sp)
+    }
+}
+
+/** Copias automáticas: activar, cuántas guardar, carpeta extra, hacer una ya y la lista para restaurar. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun AutoBackupSection(vm: LibraryViewModel) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val on by vm.autoBackupOn.collectAsState()
+    val list by vm.autoBackups.collectAsState()
+    val folder by vm.autoBackupFolder.collectAsState()
+    var keep by remember { mutableStateOf(vm.settings.autoBackupKeep) }
+    var restoring by remember { mutableStateOf<com.repisa.app.data.AutoEntry?>(null) }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) vm.setAutoBackupFolder(uri) }
+    val fmt = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT) }
+    Section("🔁 " + stringResource(R.string.auto_backup_title)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.auto_backup_switch), color = Color.White, modifier = Modifier.weight(1f))
+            Switch(checked = on, onCheckedChange = { vm.setAutoBackup(it) })
+        }
+        Hint(stringResource(R.string.auto_backup_hint, keep))
+        if (on) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.auto_backup_keep), color = Color.White)
+                com.repisa.app.data.AutoBackup.KEEP_OPTIONS.forEach { n ->
+                    androidx.compose.material3.FilterChip(keep == n, { keep = n; vm.setAutoBackupKeep(n) }, { Text(n.toString()) })
+                }
+            }
+            Hint(stringResource(R.string.auto_backup_inside))
+            if (folder != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("📁 " + stringResource(R.string.auto_backup_folder, com.repisa.app.data.SafTree.displayName(context, folder!!)),
+                    color = Color(0xFFA4E86A), modifier = Modifier.weight(1f))
+                TextButton(onClick = { vm.setAutoBackupFolder(null) }) { Text(stringResource(R.string.auto_backup_remove_folder)) }
+            }
+            Hint(stringResource(R.string.auto_backup_folder_hint))
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (folder == null) OutlinedButton(onClick = { pickFolder.launch(null) }) {
+                    Text("📁 " + stringResource(R.string.auto_backup_pick_folder), color = Color.White)
+                }
+                Button(onClick = { vm.backupNow() }) { Text("💾 " + stringResource(R.string.auto_backup_now)) }
+            }
+            if (list.isEmpty()) Hint(stringResource(R.string.auto_backup_none))
+            list.forEach { e ->
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().background(Color(0x1FFFFFFF), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 2.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("🕒 " + fmt.format(java.util.Date(e.at)), color = Color.White, fontSize = 14.sp)
+                        val why = when (runCatching { com.repisa.app.data.AutoReason.valueOf(e.reason) }.getOrNull()) {
+                            com.repisa.app.data.AutoReason.PLAY -> stringResource(R.string.auto_reason_play, e.detail.orEmpty())
+                            com.repisa.app.data.AutoReason.DAILY -> stringResource(R.string.auto_reason_daily)
+                            com.repisa.app.data.AutoReason.MANUAL -> stringResource(R.string.auto_reason_manual)
+                            com.repisa.app.data.AutoReason.BEFORE_RESTORE -> stringResource(R.string.auto_reason_before_restore)
+                            else -> stringResource(R.string.auto_reason_edit)
+                        }
+                        Text(com.repisa.app.i18n.L10n.games(e.games) + " · " + why + " · " + com.repisa.app.data.formatBytes(e.bytes),
+                            color = Color(0xFFBFA98A), fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                    TextButton(onClick = { restoring = e }) { Text("↺ " + stringResource(R.string.auto_backup_restore)) }
+                }
+            }
+        }
+    }
+    restoring?.let { e ->
+        AlertDialog(onDismissRequest = { restoring = null },
+            title = { Text(stringResource(R.string.auto_backup_restore_q, fmt.format(java.util.Date(e.at)))) },
+            text = { Text(stringResource(R.string.auto_backup_restore_text)) },
+            confirmButton = { Button(onClick = { vm.restoreAutoBackup(e); restoring = null }) { Text(stringResource(R.string.auto_backup_restore)) } },
+            dismissButton = { TextButton(onClick = { restoring = null }) { Text(stringResource(R.string.cancel)) } })
+    }
+}
+
+/** Géneros propios: los creados por ti (para clasificar como quieras), con cuántos juegos tiene cada uno. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun CustomGenresSection(vm: LibraryViewModel) {
+    val custom by vm.customGenres.collectAsState()
+    val games by vm.displayGames.collectAsState()
+    var name by remember { mutableStateOf("") }
+    var deleting by remember { mutableStateOf<String?>(null) }
+    Section("🏷 " + stringResource(R.string.genre_custom_title)) {
+        Hint(stringResource(R.string.genre_custom_hint))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PadOutlinedTextField(name, { name = it.take(40) }, singleLine = true, modifier = Modifier.weight(1f),
+                label = { Text(stringResource(R.string.genre_new_name)) })
+            TextButton(enabled = name.isNotBlank(), onClick = { vm.createGenre(name); name = "" }) { Text("＋ " + stringResource(R.string.genre_add)) }
+        }
+        if (custom.isEmpty()) Hint(stringResource(R.string.genre_custom_none))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            custom.forEach { g ->
+                val n = games.count { g in it.genres }
+                androidx.compose.material3.InputChip(selected = false, onClick = { deleting = g },
+                    label = { Text("🏷 $g · ${com.repisa.app.i18n.L10n.games(n)}") }, trailingIcon = { Text("✕", color = Color(0xFFE57373)) })
+            }
+        }
+    }
+    deleting?.let { g ->
+        AlertDialog(onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.genre_delete_q, g)) },
+            text = { Text(stringResource(R.string.genre_delete_text)) },
+            confirmButton = { TextButton(onClick = { vm.deleteGenre(g); deleting = null }) { Text(stringResource(R.string.delete), color = Color(0xFFE57373)) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } })
+    }
+}
+
+// ---------------------------------------------------------------------------- Diagnóstico
+
+/** Un servicio del diagnóstico: su clave en [com.repisa.app.data.Health], su nombre, para qué sirve y si está configurado. */
+private class Service(val key: String, val name: String, val use: Int, val configured: Boolean)
+
+/** El error anotado, en palabras (con su código cuando lo hay). */
+@Composable
+private fun healthText(error: String?): String {
+    val e = error ?: return ""
+    return when {
+        e == "no_internet" -> stringResource(R.string.diag_no_internet)
+        e == "timeout" -> stringResource(R.string.diag_timeout)
+        e == "ssl" -> stringResource(R.string.diag_ssl)
+        e == "http401" -> stringResource(R.string.diag_401)
+        e == "http403" -> stringResource(R.string.diag_403)
+        e == "http429" -> stringResource(R.string.diag_429)
+        e.startsWith("http5xx:") -> stringResource(R.string.diag_5xx, e.substringAfter(':'))
+        e.startsWith("http:") -> stringResource(R.string.diag_http, e.substringAfter(':'))
+        e == "session_expired" -> stringResource(R.string.diag_session_expired)
+        e == "bad_key" -> stringResource(R.string.diag_bad_key)
+        e == "folders_unreadable" -> stringResource(R.string.diag_folders_unreadable)
+        e == "private_repo" -> stringResource(R.string.diag_private_repo)
+        e.startsWith("io:") || e.startsWith("other:") -> stringResource(R.string.diag_error, e.substringAfter(':'))
+        else -> e
+    }
+}
+
+/**
+ * Ajustes → Diagnóstico: cómo está cada servicio del que depende Repisa (con el error concreto y cuándo), las carpetas,
+ * la última sincronización y los juegos que no se pudieron identificar. «Comprobar ahora» los prueba todos al momento.
+ */
+@Composable
+private fun DiagnosticsPage(vm: LibraryViewModel) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val states by com.repisa.app.data.Health.states.collectAsState()
+    val busy by vm.diagnosing.collectAsState()
+    val s = vm.settings
+    val folders = remember(busy) { vm.folderChecks() }
+    val unidentified = remember(busy) { vm.unidentified() }
+    val services = listOf(
+        Service(com.repisa.app.data.Health.STEAM, "Steam", R.string.diag_use_steam, s.steamConfigured),
+        Service(com.repisa.app.data.Health.STEAM_FAMILY, stringResource(R.string.diag_steam_family), R.string.diag_use_family, s.steamConfigured),
+        Service(com.repisa.app.data.Health.EPIC, "Epic Games", R.string.diag_use_epic, vm.epic.isLoggedIn),
+        Service(com.repisa.app.data.Health.EMULATORS, stringResource(R.string.source_emulators), R.string.diag_use_emulators, s.hasEmulatorSources),
+        Service(com.repisa.app.data.Health.RA, "RetroAchievements", R.string.diag_use_ra, s.raApiKey != null),
+        Service(com.repisa.app.data.Health.SGDB, "SteamGridDB", R.string.diag_use_sgdb, s.steamGridDbKey != null),
+        Service(com.repisa.app.data.Health.LIBRETRO, "libretro-thumbnails", R.string.diag_use_covers, true),
+        Service(com.repisa.app.data.Health.GAMETDB, "GameTDB", R.string.diag_use_covers, true),
+        Service(com.repisa.app.data.Health.METACRITIC, "Metacritic", R.string.diag_use_metacritic, true),
+        Service(com.repisa.app.data.Health.HLTB, "HowLongToBeat", R.string.diag_use_hltb, true),
+        Service(com.repisa.app.data.Health.WIKIDATA, "Wikidata", R.string.diag_use_wikidata, true),
+        Service(com.repisa.app.data.Health.WIKIPEDIA, "Wikipedia", R.string.diag_use_wikipedia, true),
+        Service(com.repisa.app.data.Health.WISHLIST, stringResource(R.string.wish_shelf), R.string.diag_use_wishlist, s.steamConfigured && s.wishlistShelf),
+        Service(com.repisa.app.data.Health.CHEAPSHARK, "CheapShark", R.string.diag_use_cheapshark, true),
+        Service(com.repisa.app.data.Health.RATES, "open.er-api.com", R.string.diag_use_rates, true),
+        Service(com.repisa.app.data.Health.GITHUB, "GitHub", R.string.diag_use_github, true),
+    )
+    // La primera vez que se abre, se comprueba todo solo.
+    LaunchedEffect(Unit) { if (states.isEmpty()) vm.runDiagnostics() }
+    val fmt = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT) }
+    val justNow = stringResource(R.string.diag_just_now)
+    // Menos de un minuto: «ahora mismo» (no «hace 0 minutos»).
+    fun ago(t: Long) = if (kotlin.math.abs(System.currentTimeMillis() - t) < 60_000) justNow
+        else android.text.format.DateUtils.getRelativeTimeSpanString(t, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString()
+    val okLabel = stringResource(R.string.diag_ok); val offLabel = stringResource(R.string.diag_not_configured)
+    val neverLabel = stringResource(R.string.diag_never)
+    val texts = services.associate { sv -> sv.key to healthText(states[sv.key]?.error) }
+    val upToDate = stringResource(R.string.diag_up_to_date)
+    val newVersion = states[com.repisa.app.data.Health.GITHUB]?.detail?.takeIf { it.startsWith("v") }?.let { stringResource(R.string.diag_new_version, it) }
+
+    Section("🩺 " + stringResource(R.string.menu_diagnostics)) {
+        Hint(stringResource(R.string.diag_hint))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Button(onClick = { vm.runDiagnostics() }, enabled = !busy) {
+                Text(if (busy) "⏳ " + stringResource(R.string.diag_checking) else "🔄 " + stringResource(R.string.diag_check_now))
+            }
+            OutlinedButton(onClick = {
+                // Informe para copiar y pegar (por ejemplo, para mandármelo si algo falla).
+                val report = buildString {
+                    appendLine("Repisa ${com.repisa.app.BuildConfig.VERSION_NAME} · Android ${android.os.Build.VERSION.RELEASE} · ${android.os.Build.MODEL}")
+                    services.forEach { sv ->
+                        val st = states[sv.key]
+                        appendLine("${sv.name}: " + when {
+                            !sv.configured -> offLabel
+                            st == null -> neverLabel
+                            st.ok -> okLabel + (st.detail?.let { " ($it)" } ?: "")
+                            else -> "✗ " + texts[sv.key]
+                        } + (st?.let { " · " + fmt.format(java.util.Date(it.at)) } ?: ""))
+                    }
+                    folders.forEach { appendLine("${it.label}: ${if (it.readable) "OK" else "✗"} ${it.uri}") }
+                    appendLine("Sin carátula: ${unidentified.first.size} · Sin datos: ${unidentified.second.size}")
+                }
+                (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                    .setPrimaryClip(android.content.ClipData.newPlainText("Repisa", report))
+                vm.message.value = context.getString(R.string.diag_copied)
+            }) { Text("📋 " + stringResource(R.string.diag_copy), color = Color.White) }
+        }
+        Text(stringResource(R.string.diag_last_sync, if (s.lastAutoSync > 0) fmt.format(java.util.Date(s.lastAutoSync)) + " (" + ago(s.lastAutoSync) + ")" else "—"),
+            color = Color.White, fontSize = 14.sp)
+        services.forEach { sv ->
+            val st = states[sv.key]
+            val (icon, line, color) = when {
+                !sv.configured -> Triple("⚪", offLabel, Color(0xFF9C8A70))
+                st == null -> Triple("⚪", neverLabel, Color(0xFF9C8A70))
+                st.ok -> Triple("✅", okLabel + when {
+                    sv.key == com.repisa.app.data.Health.GITHUB -> " · " + (newVersion ?: upToDate)
+                    st.detail != null -> " · " + st.detail
+                    else -> ""
+                }, Color(0xFFA4E86A))
+                else -> Triple("❌", texts[sv.key].orEmpty(), Color(0xFFFFB4A8))
+            }
+            Row(Modifier.fillMaxWidth().padFocusRow().background(Color(0x14FFFFFF), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(icon, fontSize = 18.sp, modifier = Modifier.width(30.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(sv.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(stringResource(sv.use), color = Color(0xFF9C8A70), fontSize = 11.sp)
+                }
+                Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 460.dp)) {
+                    Text(line, color = color, fontSize = 13.sp, maxLines = 2)
+                    if (sv.configured && st != null) Text(
+                        (if (!st.ok && st.lastOkAt != null) stringResource(R.string.diag_last_ok, ago(st.lastOkAt)) + " · " else "") + ago(st.at) +
+                            if (st.okCount + st.failCount > 0) " · " + stringResource(R.string.diag_counts,
+                                androidx.compose.ui.res.pluralStringResource(R.plurals.diag_req, st.okCount + st.failCount, st.okCount + st.failCount),
+                                androidx.compose.ui.res.pluralStringResource(R.plurals.diag_fail, st.failCount, st.failCount)) else "",
+                        color = Color(0xFF9C8A70), fontSize = 11.sp)
+                }
+            }
+        }
+        Hint(stringResource(R.string.diag_wishlist_note))
+    }
+    Section("📁 " + stringResource(R.string.diag_folders)) {
+        if (folders.isEmpty()) Hint(stringResource(R.string.diag_no_folders))
+        folders.forEach { f ->
+            Row(Modifier.fillMaxWidth().padFocusRow().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (f.readable) "✅" else "❌", modifier = Modifier.width(30.dp))
+                Text(f.label + " · " + com.repisa.app.data.SafTree.displayName(context, f.uri), color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(stringResource(if (f.readable) R.string.diag_folder_ok else R.string.diag_folder_lost), color = if (f.readable) Color(0xFFA4E86A) else Color(0xFFFFB4A8), fontSize = 12.sp)
+            }
+        }
+    }
+    Section("❓ " + stringResource(R.string.diag_unidentified)) {
+        val (noCover, noData) = unidentified
+        Hint(stringResource(R.string.diag_unidentified_hint))
+        Column(Modifier.fillMaxWidth().padFocusRow().padding(4.dp)) {
+            Text(stringResource(R.string.diag_no_cover, noCover.size), color = Color.White, fontWeight = FontWeight.SemiBold)
+            if (noCover.isNotEmpty()) Hint(noCover.take(25).joinToString(" · ") { "${it.title} (${it.console.label})" } + if (noCover.size > 25) " …" else "")
+        }
+        Column(Modifier.fillMaxWidth().padFocusRow().padding(4.dp)) {
+            Text(stringResource(R.string.diag_no_data, noData.size), color = Color.White, fontWeight = FontWeight.SemiBold)
+            if (noData.isNotEmpty()) Hint(noData.take(25).joinToString(" · ") { "${it.title} (${it.console.label})" } + if (noData.size > 25) " …" else "")
+        }
     }
 }

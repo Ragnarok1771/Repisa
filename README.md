@@ -80,20 +80,30 @@ para las consolas portátiles Android con doble pantalla.
 | ![Copias](docs/capturas/copias.png) | ![Pantalla inferior](docs/capturas/pantalla-inferior.png) |
 
 ### Tu colección, al día
-- **Estado de cada juego**: ⏳ Pendiente, ▶ Jugando, ✓ Terminado, ★ 100 %, ✕ Abandonado y ∅ No aplica (para juegos
-  sin final como Counter-Strike o Fortnite), con una cinta de color en la caja y «te faltan ~X h» según HowLongToBeat.
+- **Estado de cada juego**: ⏳ Pendiente, ▶ Jugando, ⏸ Pausado, ✓ Terminado, ★ 100 %, ✕ Abandonado y ∅ No aplica (para
+  juegos sin final como Counter-Strike o Fortnite), con una cinta de color en la caja (colores a elegir) y «te faltan
+  ~X h» según HowLongToBeat.
+- **🚫 Dejar fuera de…**: un juego puede no contar en Estadísticas, Tiempo jugado, Tu año en Repisa o El dado (los
+  terminados quedan fuera del dado de serie; se puede desmarcar).
 - **Estado automático**: sin horas = Pendiente, con horas = Jugando; un Pendiente que juegas pasa solo a Jugando.
 - **Repisas por estado** en el orden que tú elijas (por defecto Jugando, Pendiente, Terminado, 100 %, Abandonado,
   No aplica).
 - **Selección múltiple**: mantén pulsada una carátula, toca las demás y cambia el estado o la colección de todas a la vez.
 - **Colecciones propias** (como las de Steam: «Probar», «Prioridad», «Con amigos»…): repisas tuyas arriba del todo,
   y una página en Ajustes para ver sus juegos, añadir con casillas y buscador, quitar, renombrar y borrar.
+- **🧠 Colecciones inteligentes**: se llenan solas con reglas (género, estado, plataforma, duración, Metacritic, tiempo
+  sin jugarlo).
+- **🏷 Géneros propios** («Relajantes», «Para jugar con amigos»…), también para varios juegos a la vez.
 - **Repisas plegables**: toca la placa dorada de una repisa para plegarla o desplegarla; se recuerda.
 - **Seguir jugando**: los últimos que jugaste, arriba del todo, en una sola balda; mantén pulsado uno para quitarlo
   (vuelve si lo juegas otra vez).
 - **¿A qué juego? 🎲**: una ruleta de carátulas da de 2 a 4 vueltas y elige por ti (filtros: según tus gustos,
-  solo pendientes, plataforma y duración), con botón para jugar directamente.
-- **Estadísticas 📊**: horas por sistema y género, juegos por década, terminados, pendientes y los más jugados.
+  solo pendientes, plataforma y duración), con botón para jugar directamente. **Tengo tiempo para jugar**: dices
+  cuánto tiempo tienes y qué te apetece y te propone juegos con el porqué.
+- **Estadísticas 📊** en pestañas: resumen, hábitos (mapa de actividad, tus partidas, mes a mes), gustos (por género,
+  por estudio, tú contra la crítica), biblioteca (sin estrenar, coste por hora) y un año contra otro.
+- **🎯 Mis objetivos**: metas por año, mes o semana (terminar, 100 %, platinos, estrenar…) o propias con tus juegos.
+- **📤 Compartir ficha**: imagen con la carátula, tu nota y tu reseña.
 - **Logros 🏆**: los tuyos de Steam con su fecha, la lista de Steam para juegos de Epic (marcándolos a mano),
   RetroAchievements para juegos emulados y 53 logros de Repisa por juego (bronce, plata y oro). Al volver de jugar,
   una pastilla dorada te enseña los logros que conseguiste en esa partida.
@@ -103,6 +113,9 @@ para las consolas portátiles Android con doble pantalla.
   temperatura, estado, favorito y logros; un botón para hacerlo **flotante** (y usar otra app abajo sin dejar de
   contar el tiempo) y otro para **cerrar el juego del todo** (cualquier emulador, RetroArch o GameNative), con una
   pantalla «Cerrando…» con la carátula y las dos pantallas desvaneciéndose a la vez al volver.
+- **📸 «La última vez en…»**: al volver a un juego, la pantalla de abajo te enseña capturas de tu partida anterior
+  a la par de la animación de insertar el juego (fundidas, en blanco y negro, sepia o foto antigua, con su fecha y hora
+  estampadas) y luego se borran.
 - **Carátula desde la galería**, encuadrada a la forma de la caja de cada sistema.
 
 ### Tus calificaciones
@@ -141,6 +154,8 @@ para las consolas portátiles Android con doble pantalla.
 ### ⭐ Lista de deseos de Steam
 - Su propia repisa, con el **precio en tu moneda** sobre cada carátula y las ofertas marcadas; se ordena por precio,
   nombre o descuento, y **avisa cuando un juego baja de precio** (también con Repisa cerrada, cada 6 horas).
+- **Ficha de precios**: el precio en cada país pasado a tu moneda, el más barato, el mínimo histórico, el historial de
+  rebajas y Epic y otras tiendas.
 
 ### Hecha para consolas portátiles
 - **Doble pantalla**: en la AYN Thor, la pantalla de abajo muestra la ficha del juego seleccionado (con su consola
@@ -149,7 +164,11 @@ para las consolas portátiles Android con doble pantalla.
   tu semana de juego.
 - **Barra de desplazamiento rápido** en las repisas, con el nombre de la repisa a la que llegas.
 - **Mando**: cruceta para moverte, A ficha, X jugar, Y favorito, B atrás, L1/R1 filtrar por plataforma,
-  Select cambiar el tipo de repisa, Start ajustes.
+  Select cambiar el tipo de repisa, Start ajustes; el **joystick derecho desplaza** como una rueda (más rápido cuanto
+  más se inclina) y en cualquier campo de texto A abre el **teclado de Repisa** para escribir con el mando.
+- **🗄 Almacenamiento** (Ajustes): qué ocupa cada sistema, PC y emuladores, y qué juegos podrías archivar.
+- **🩺 Diagnóstico** (Ajustes): cómo responde cada servicio, con el error concreto si falla.
+- **📃 Lista compacta** opcional (Ajustes → Pantalla): la biblioteca en filas.
 - **Tutorial**: al empezar (y con el «?» de Ajustes), Repisa señala cada botón y explica para qué sirve.
 - **9 idiomas**: español (España y Latinoamérica), English (US y UK), français, Deutsch, italiano y português
   (Brasil y Portugal). Se elige tocando la bandera la primera vez.
@@ -195,9 +214,13 @@ Las versiones nuevas se instalan encima de la anterior sin perder tu biblioteca 
   a mano, favoritos, juegos quitados, copias preferentes, carátulas elegidas y ajustes. **Importar una copia** lo
   recupera (por ejemplo, al cambiar de consola). Las sesiones de Steam/Epic, las claves y las carpetas no se
   guardan en la copia.
+- **Copias automáticas**: al terminar de jugar, tras cambios y una al día, con cuántas guardar y, si quieres, también
+  en una carpeta tuya (sobreviven aunque desinstales Repisa).
 - Cada vez que abres Repisa (o vuelves a ella) busca versiones nuevas en las releases de este repositorio. Si hay
-  una, muestra sus notas del parche y **hay que actualizar**: la descarga con su progreso y abre el instalador de
-  Android, que la instala encima sin perder nada.
+  una, muestra sus notas del parche con **Actualizar ahora**, **Más tarde** (vuelve a avisar al abrir Repisa) u
+  **Omitir esta versión**; las obligatorias no se pueden omitir. Antes de instalar, comprueba que la descarga está
+  **firmada con la misma clave** que tu Repisa (si no, la borra) y abre el instalador de Android, que la instala
+  encima sin perder nada.
 
 ## Privacidad
 

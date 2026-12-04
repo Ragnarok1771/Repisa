@@ -575,12 +575,13 @@ s("backup_failed", "Couldn't complete the backup: %1$s", "No se pudo completar l
   "Sicherung fehlgeschlagen: %1$s", "Backup non riuscito: %1$s", "Não foi possível concluir o backup: %1$s",
   ptPT="Não foi possível concluir a cópia: %1$s")
 s("updates_title", "Version", "Versión", "Version", "Version", "Versione", "Versão")
-s("updates_hint", "Repisa looks at the project's releases on GitHub and, if there is a newer one, shows its patch notes and installs it over this one.",
-  "Repisa mira las releases del proyecto en GitHub y, si hay una más nueva, te muestra sus notas del parche y la instala encima de esta.",
-  "Repisa consulte les versions du projet sur GitHub et, s’il y en a une plus récente, affiche ses notes et l’installe par-dessus.",
-  "Repisa prüft die Releases des Projekts auf GitHub und zeigt bei einer neueren die Patchnotes und installiert sie darüber.",
-  "Repisa controlla le release del progetto su GitHub e, se ce n’è una più nuova, mostra le note e la installa sopra questa.",
-  "O Repisa verifica as releases do projeto no GitHub e, se houver uma mais nova, mostra as notas e instala por cima desta.")
+s("updates_hint", "Repisa looks at the project's releases on GitHub and, if there is a newer one, shows its patch notes. “Update now” installs it over this one; “Later” shows the notice again next time you open Repisa; “Skip this version” doesn't show it again for that version (the next one will). “Check now” always shows it.",
+  "Repisa mira las releases del proyecto en GitHub y, si hay una más nueva, te muestra sus notas del parche. «Actualizar ahora» la instala encima de esta; «Más tarde» vuelve a enseñar el aviso la próxima vez que abras Repisa; «Omitir esta versión» no lo vuelve a enseñar para esa versión (la siguiente sí avisa). «Buscar ahora» lo enseña siempre.",
+  "Repisa consulte les versions du projet sur GitHub et, s’il y en a une plus récente, affiche ses notes. « Mettre à jour » l’installe par-dessus ; « Plus tard » réaffiche l’avis à la prochaine ouverture de Repisa ; « Ignorer cette version » ne le réaffiche plus pour cette version (la suivante, si). « Vérifier maintenant » l’affiche toujours.",
+  "Repisa prüft die Releases des Projekts auf GitHub und zeigt bei einer neueren die Patchnotes. „Jetzt aktualisieren“ installiert sie darüber; „Später“ zeigt den Hinweis beim nächsten Öffnen von Repisa erneut; „Diese Version überspringen“ zeigt ihn für diese Version nicht mehr (für die nächste schon). „Jetzt prüfen“ zeigt ihn immer.",
+  "Repisa controlla le release del progetto su GitHub e, se ce n’è una più nuova, mostra le note. «Aggiorna ora» la installa sopra questa; «Più tardi» rimostra l’avviso la prossima volta che apri Repisa; «Salta questa versione» non lo rimostra per quella versione (per la successiva sì). «Controlla ora» lo mostra sempre.",
+  "O Repisa verifica as releases do projeto no GitHub e, se houver uma mais nova, mostra as notas. «Atualizar agora» instala por cima desta; «Mais tarde» mostra o aviso de novo na próxima vez que abrir o Repisa; «Pular esta versão» não o mostra mais para essa versão (a seguinte avisa). «Verificar agora» mostra sempre.",
+  ptPT="O Repisa verifica as releases do projeto no GitHub e, se houver uma mais recente, mostra as notas. «Atualizar agora» instala por cima desta; «Mais tarde» mostra o aviso de novo da próxima vez que abrir o Repisa; «Ignorar esta versão» não o volta a mostrar para essa versão (a seguinte avisa). «Verificar agora» mostra sempre.")
 s("updates_check_now", "Check now", "Buscar ahora", "Vérifier maintenant", "Jetzt prüfen", "Controlla ora", "Verificar agora")
 s("update_none", "You have the latest version (%1$s).", "Tienes la última versión (%1$s).", "Vous avez la dernière version (%1$s).",
   "Du hast die neueste Version (%1$s).", "Hai l’ultima versione (%1$s).", "Você tem a versão mais recente (%1$s).",
@@ -599,14 +600,29 @@ s("update_check_failed", "Couldn't check for new versions (no connection, or the
   "Não foi possível verificar (sem conexão ou o projeto não é público).")
 s("update_title", "Repisa %1$s is available", "Repisa %1$s está disponible", "Repisa %1$s est disponible", "Repisa %1$s ist verfügbar",
   "Repisa %1$s è disponibile", "Repisa %1$s está disponível")
-s("update_required", "Install it to keep using Repisa (your library and settings stay as they are).",
-  "Instálala para seguir usando Repisa (tu biblioteca y ajustes se quedan como están).",
-  "Installez-la pour continuer à utiliser Repisa (bibliothèque et réglages conservés).",
-  "Installiere sie, um Repisa weiter zu nutzen (Bibliothek und Einstellungen bleiben erhalten).",
-  "Installala per continuare a usare Repisa (libreria e impostazioni restano come sono).",
-  "Instale para continuar usando o Repisa (sua biblioteca e ajustes continuam iguais).")
+s("update_required", "This update fixes something important: it has to be installed to keep using Repisa (your library and settings stay as they are).",
+  "Esta actualización arregla algo importante: hay que instalarla para seguir usando Repisa (tu biblioteca y tus ajustes se quedan como están).",
+  "Cette mise à jour corrige un problème important : il faut l'installer pour continuer à utiliser Repisa (votre bibliothèque et vos réglages restent tels quels).",
+  "Dieses Update behebt etwas Wichtiges: Es muss installiert werden, um Repisa weiter zu nutzen (Bibliothek und Einstellungen bleiben, wie sie sind).",
+  "Questo aggiornamento corregge un problema importante: va installato per continuare a usare Repisa (libreria e impostazioni restano come sono).",
+  "Esta atualização corrige algo importante: é preciso instalá-la para continuar usando o Repisa (sua biblioteca e suas configurações ficam como estão).",
+  ptPT="Esta atualização corrige algo importante: é preciso instalá-la para continuar a usar o Repisa (a sua biblioteca e as suas definições ficam como estão).")
+s("update_current", "You have %1$s.", "Tienes la %1$s.", "Vous avez la %1$s.", "Du hast %1$s.", "Hai la %1$s.", "Você tem a %1$s.", ptPT="Tem a %1$s.")
+s("update_later", "Later", "Más tarde", "Plus tard", "Später", "Più tardi", "Mais tarde")
+s("update_skip", "Skip this version", "Omitir esta versión", "Ignorer cette version", "Diese Version überspringen", "Salta questa versione",
+  "Pular esta versão", ptPT="Ignorar esta versão")
+s("update_skipped_msg", "You won't be told about %1$s again. You can still install it from Settings → Check now.",
+  "No volverás a ver el aviso de la %1$s. Puedes instalarla cuando quieras desde Ajustes → Buscar ahora.",
+  "Vous ne verrez plus l'avis de la %1$s. Vous pouvez toujours l'installer depuis Paramètres → Vérifier maintenant.",
+  "Du wirst nicht mehr auf %1$s hingewiesen. Installieren kannst du sie weiterhin unter Einstellungen → Jetzt prüfen.",
+  "Non vedrai più l'avviso della %1$s. Puoi comunque installarla da Impostazioni → Controlla ora.",
+  "Você não verá mais o aviso da %1$s. Pode instalá-la quando quiser em Configurações → Verificar agora.",
+  ptPT="Não voltará a ver o aviso da %1$s. Pode instalá-la quando quiser em Definições → Verificar agora.")
+s("update_skipped_setting", "You skipped version %1$s.", "Omitiste la versión %1$s.", "Vous avez ignoré la version %1$s.",
+  "Du hast Version %1$s übersprungen.", "Hai saltato la versione %1$s.", "Você pulou a versão %1$s.", ptPT="Ignorou a versão %1$s.")
+s("update_unskip", "Remind me again", "Volver a avisarme", "Me le rappeler", "Wieder erinnern", "Avvisami di nuovo", "Avisar de novo")
 s("update_no_notes", "No patch notes.", "Sin notas del parche.", "Pas de notes.", "Keine Patchnotes.", "Nessuna nota.", "Sem notas.")
-s("update_now", "Update", "Actualizar", "Mettre à jour", "Aktualisieren", "Aggiorna", "Atualizar")
+s("update_now", "Update now", "Actualizar ahora", "Mettre à jour", "Jetzt aktualisieren", "Aggiorna ora", "Atualizar agora")
 s("update_downloading", "Downloading… %1$d%%", "Descargando… %1$d%%", "Téléchargement… %1$d%%", "Wird heruntergeladen… %1$d%%",
   "Download… %1$d%%", "Baixando… %1$d%%", ptPT="A transferir… %1$d%%")
 s("update_allow_install", "Allow Repisa to install apps (Android opens the setting) and come back: the update continues by itself.",
@@ -873,6 +889,37 @@ s("achov_none", "No achievements loaded yet. They appear as Repisa checks your S
   "Noch keine Erfolge geladen. Sie erscheinen, während Repisa deine Steam- und RetroAchievements-Spiele prüft oder wenn du die Erfolge eines Spiels öffnest.",
   "Ancora nessun obiettivo. Compaiono mentre Repisa controlla i giochi Steam e RetroAchievements, o quando apri gli obiettivi di un gioco.",
   "Ainda não há conquistas carregadas. Elas aparecem conforme o Repisa verifica seus jogos do Steam e RetroAchievements, ou ao abrir as conquistas de um jogo.")
+s("status_paused", "Paused", "Pausado", "En pause", "Pausiert", "In pausa", "Pausado")
+s("exclude_button", "Leave out of…", "Dejar fuera de…", "Exclure de…", "Herausnehmen aus …", "Escludi da…", "Deixar de fora de…")
+s("exclude_hint", "%1$s stays on its shelf with its status, hours and rating; it just stops counting where you choose. Finished, 100%%, dropped and “Doesn't apply” games are left out of the dice by default: untick it to get them back.",
+  "%1$s sigue en su repisa con su estado, sus horas y su nota; solo deja de contar donde elijas. Los terminados, al 100 %%, abandonados y en «No aplica» quedan fuera del dado de serie: desmárcalo para que vuelva a salir.",
+  "%1$s reste sur son étagère avec son statut, ses heures et sa note ; il ne compte simplement plus là où vous choisissez. Les jeux terminés, à 100 %%, abandonnés ou « Sans objet » sont exclus du dé par défaut : décochez pour qu’ils reviennent.",
+  "%1$s bleibt mit Status, Stunden und Bewertung im Regal; es zählt nur dort nicht mehr, wo du es auswählst. Beendete, 100-%%-, abgebrochene und „Nicht zutreffend“-Spiele sind standardmäßig nicht im Würfel: Haken entfernen, damit sie wieder kommen.",
+  "%1$s resta sulla sua mensola con stato, ore e voto; smette solo di contare dove scegli. I giochi finiti, al 100%%, abbandonati o «Non applicabile» sono esclusi dal dado di serie: togli la spunta per farli tornare.",
+  "%1$s continua na prateleira com seu status, horas e nota; só deixa de contar onde você escolher. Jogos terminados, 100%%, abandonados ou «Não se aplica» ficam fora do dado por padrão: desmarque para voltarem.",
+  ptPT="%1$s continua na prateleira com o seu estado, horas e nota; só deixa de contar onde escolher. Os jogos terminados, a 100%%, abandonados ou «Não se aplica» ficam fora do dado de origem: desmarque para voltarem.")
+s("exclude_summary", "Left out of: %1$s", "Fuera de: %1$s", "Exclu de : %1$s", "Nicht in: %1$s", "Escluso da: %1$s", "Fora de: %1$s")
+s("exclude_stats", "Statistics", "Estadísticas", "Statistiques", "Statistiken", "Statistiche", "Estatísticas")
+s("exclude_stats_hint", "It doesn't appear in Statistics or in the summary on the bottom screen.",
+  "No sale en Estadísticas ni en el resumen de la pantalla de abajo.", "N'apparaît ni dans les statistiques ni dans le résumé de l'écran du bas.",
+  "Erscheint nicht in den Statistiken und nicht in der Übersicht unten.", "Non compare nelle statistiche né nel riepilogo dello schermo in basso.",
+  "Não aparece nas estatísticas nem no resumo da tela de baixo.", ptPT="Não aparece nas estatísticas nem no resumo do ecrã de baixo.")
+s("exclude_hours", "Time played", "Tiempo jugado", "Temps de jeu", "Spielzeit", "Tempo di gioco", "Tempo jogado")
+s("exclude_hours_hint", "Its hours don't add up to the total played (top, bottom screen and Statistics).",
+  "Sus horas no suman en el total jugado (arriba, en la pantalla de abajo y en Estadísticas).",
+  "Ses heures ne s'ajoutent pas au total (en haut, écran du bas et statistiques).",
+  "Seine Stunden zählen nicht zur Gesamtspielzeit (oben, unterer Bildschirm und Statistiken).",
+  "Le sue ore non si sommano al totale (in alto, schermo in basso e statistiche).",
+  "As horas dele não somam no total jogado (em cima, na tela de baixo e nas estatísticas).",
+  ptPT="As horas dele não somam no total jogado (em cima, no ecrã de baixo e nas estatísticas).")
+s("exclude_wrapped", "Your year in Repisa", "Tu año en Repisa", "Votre année sur Repisa", "Dein Jahr in Repisa", "Il tuo anno su Repisa",
+  "Seu ano no Repisa", ptPT="O seu ano no Repisa")
+s("exclude_wrapped_hint", "Its sessions don't count in the summary of the year.", "Sus partidas no cuentan en el resumen del año.",
+  "Ses sessions ne comptent pas dans le bilan de l'année.", "Seine Sitzungen zählen nicht im Jahresrückblick.",
+  "Le sue sessioni non contano nel riepilogo dell'anno.", "As sessões dele não contam no resumo do ano.")
+s("exclude_dice", "The dice", "El dado", "Le dé", "Der Würfel", "Il dado", "O dado")
+s("exclude_dice_hint", "The dice never picks it.", "El dado no lo elige.", "Le dé ne le choisit jamais.", "Der Würfel wählt es nie.",
+  "Il dado non lo sceglie mai.", "O dado nunca o escolhe.")
 s("status_na", "Doesn't apply", "No aplica", "Sans objet", "Nicht zutreffend", "Non applicabile", "Não se aplica")
 s("setting_auto_status", "Automatic status", "Estado automático", "Statut automatique", "Automatischer Status", "Stato automatico",
   "Status automático", ptPT="Estado automático")
@@ -915,6 +962,485 @@ s("select_all", "Select all", "Seleccionar todo", "Tout sélectionner", "Alle au
 s("selected_count", "%1$d selected · tap covers to add or remove", "%1$d seleccionados · toca carátulas para añadir o quitar",
   "%1$d sélectionnés · touchez les jaquettes", "%1$d ausgewählt · Cover antippen zum Hinzufügen/Entfernen",
   "%1$d selezionati · tocca le copertine", "%1$d selecionados · toque nas capas para adicionar ou tirar")
+# Colecciones inteligentes
+s("smart_new", "Smart collection", "Colección inteligente", "Collection intelligente", "Intelligente Sammlung", "Collezione intelligente",
+  "Coleção inteligente")
+s("smart_edit", "Edit smart collection", "Editar colección inteligente", "Modifier la collection intelligente",
+  "Intelligente Sammlung bearbeiten", "Modifica collezione intelligente", "Editar coleção inteligente")
+s("smart_edit_rules", "Edit rules", "Editar reglas", "Modifier les règles", "Regeln bearbeiten", "Modifica regole", "Editar regras")
+s("smart_hint", "A smart collection fills itself: choose the rules (genre, status, duration, Metacritic...) and games come in and out on their own.",
+  "Una colección inteligente se llena sola: eliges las reglas (género, estado, duración, Metacritic…) y los juegos entran y salen solos.",
+  "Une collection intelligente se remplit toute seule : choisissez les règles (genre, statut, durée, Metacritic…) et les jeux entrent et sortent d'eux-mêmes.",
+  "Eine intelligente Sammlung füllt sich selbst: Wähle die Regeln (Genre, Status, Dauer, Metacritic …) und Spiele kommen und gehen von allein.",
+  "Una collezione intelligente si riempie da sola: scegli le regole (genere, stato, durata, Metacritic…) e i giochi entrano ed escono da soli.",
+  "Uma coleção inteligente se preenche sozinha: escolha as regras (gênero, status, duração, Metacritic…) e os jogos entram e saem sozinhos.",
+  ptPT="Uma coleção inteligente preenche-se sozinha: escolha as regras (género, estado, duração, Metacritic…) e os jogos entram e saem sozinhos.")
+s("smart_meta", "Minimum Metacritic", "Metacritic mínimo", "Metacritic minimum", "Metacritic mindestens", "Metacritic minimo", "Metacritic mínimo")
+s("smart_name", "Name", "Nombre", "Nom", "Name", "Nome", "Nome")
+s("smart_name_hint", "Short RPGs, Nintendo 85+…", "RPG cortos, Nintendo de 85+…", "RPG courts, Nintendo 85+…", "Kurze RPGs, Nintendo 85+ …",
+  "GDR brevi, Nintendo 85+…", "RPGs curtos, Nintendo 85+…")
+s("smart_any", "Any", "Cualquiera", "Tous", "Alle", "Qualsiasi", "Qualquer")
+s("smart_genres", "Genre", "Género", "Genre", "Genre", "Genere", "Gênero", ptPT="Género")
+s("smart_statuses", "Status", "Estado", "Statut", "Status", "Stato", "Status", ptPT="Estado")
+s("smart_makers", "Platform", "Plataforma", "Plateforme", "Plattform", "Piattaforma", "Plataforma")
+s("smart_duration", "Maximum length (HowLongToBeat)", "Duración máxima (HowLongToBeat)", "Durée maximale (HowLongToBeat)",
+  "Maximale Dauer (HowLongToBeat)", "Durata massima (HowLongToBeat)", "Duração máxima (HowLongToBeat)")
+s("smart_hours_max", "up to %1$d h", "hasta %1$d h", "jusqu'à %1$d h", "bis %1$d Std.", "fino a %1$d h", "até %1$d h")
+s("smart_no_limit", "no limit", "sin límite", "sans limite", "ohne Grenze", "senza limite", "sem limite")
+s("smart_meta_min", "%1$d or more", "%1$d o más", "%1$d ou plus", "%1$d oder mehr", "%1$d o più", "%1$d ou mais")
+s("smart_no_min", "no minimum", "sin mínimo", "sans minimum", "kein Minimum", "nessun minimo", "sem mínimo")
+s("smart_idle", "Not played for", "Sin jugarlo desde hace", "Pas joué depuis", "Nicht gespielt seit", "Non giocato da", "Sem jogar há")
+s("smart_idle_months", "%1$d+ months", "%1$d+ meses", "%1$d+ mois", "%1$d+ Monaten", "%1$d+ mesi", "%1$d+ meses")
+s("smart_idle_short", "not played for %1$d+ months", "sin jugarlo hace %1$d+ meses", "pas joué depuis %1$d+ mois",
+  "seit %1$d+ Monaten nicht gespielt", "non giocato da %1$d+ mesi", "sem jogar há %1$d+ meses")
+s("smart_rules_hint", "All rules apply at once. Without HowLongToBeat or Metacritic data a game doesn't enter those rules; «Not played for» only counts games you have played.",
+  "Se cumplen todas a la vez. Sin dato de HowLongToBeat o Metacritic, el juego no entra en esas reglas; «Sin jugarlo» solo cuenta los que jugaste alguna vez.",
+  "Toutes les règles s'appliquent ensemble. Sans donnée HowLongToBeat ou Metacritic, le jeu n'entre pas dans ces règles ; « Pas joué depuis » ne compte que les jeux déjà joués.",
+  "Alle Regeln gelten zugleich. Ohne HowLongToBeat- oder Metacritic-Daten fällt ein Spiel bei diesen Regeln heraus; „Nicht gespielt seit“ zählt nur gespielte Spiele.",
+  "Valgono tutte insieme. Senza dati HowLongToBeat o Metacritic il gioco non entra in quelle regole; «Non giocato da» conta solo i giochi già giocati.",
+  "Valem todas ao mesmo tempo. Sem dado do HowLongToBeat ou Metacritic, o jogo não entra nessas regras; «Sem jogar há» só conta jogos que você já jogou.",
+  ptPT="Aplicam-se todas ao mesmo tempo. Sem dados do HowLongToBeat ou Metacritic, o jogo não entra nessas regras; «Sem jogar há» só conta jogos que já jogou.")
+s("smart_preview", "Right now: %1$s", "Ahora mismo: %1$s", "En ce moment : %1$s", "Gerade: %1$s", "In questo momento: %1$s", "Agora: %1$s")
+s("smart_no_games", "No game meets these rules right now.", "Ahora mismo ningún juego cumple estas reglas.",
+  "Aucun jeu ne respecte ces règles pour l'instant.", "Gerade erfüllt kein Spiel diese Regeln.", "Al momento nessun gioco rispetta queste regole.",
+  "Nenhum jogo cumpre estas regras agora.")
+s("smart_more", "…and %1$d more (on its shelf)", "…y %1$d más (en su repisa)", "…et %1$d de plus (sur son étagère)",
+  "… und %1$d weitere (in ihrem Regal)", "…e altri %1$d (sulla sua mensola)", "…e mais %1$d (na prateleira dela)")
+# Almacenamiento (Ajustes → Almacenamiento)
+# «Tengo tiempo para jugar» (en el dado)
+s("ttp_title", "I have time to play", "Tengo tiempo para jugar", "J'ai le temps de jouer", "Ich habe Zeit zum Spielen", "Ho tempo per giocare",
+  "Tenho tempo para jogar")
+s("ttp_time", "How much time do you have?", "¿Cuánto tiempo tienes?", "Combien de temps avez-vous ?", "Wie viel Zeit hast du?",
+  "Quanto tempo hai?", "Quanto tempo você tem?", ptPT="Quanto tempo tem?")
+s("ttp_minutes", "%1$d min", "%1$d min", "%1$d min", "%1$d Min.", "%1$d min", "%1$d min")
+s("ttp_hours", "%1$d h", "%1$d h", "%1$d h", "%1$d Std.", "%1$d h", "%1$d h")
+s("ttp_no_limit", "No limit", "Sin límite", "Sans limite", "Unbegrenzt", "Senza limite", "Sem limite")
+s("ttp_mood", "What do you feel like?", "¿Qué te apetece?", "Qu'avez-vous envie de faire ?", "Worauf hast du Lust?", "Cosa ti va?",
+  "O que você está a fim?", es419="¿Qué se te antoja?", ptPT="O que lhe apetece?")
+s("ttp_relax", "Something relaxing", "Algo relajante", "Quelque chose de reposant", "Etwas Entspannendes", "Qualcosa di rilassante", "Algo relaxante")
+s("ttp_challenge", "A challenge", "Un desafío", "Un défi", "Eine Herausforderung", "Una sfida", "Um desafio")
+s("ttp_story", "Move a story forward", "Avanzar en una historia", "Avancer dans une histoire", "In einer Geschichte weiterkommen",
+  "Andare avanti in una storia", "Avançar numa história")
+s("ttp_quick", "Quick matches", "Partidas rápidas", "Parties rapides", "Schnelle Runden", "Partite veloci", "Partidas rápidas")
+s("ttp_surprise", "Surprise me", "Sorpréndeme", "Surprends-moi", "Überrasch mich", "Sorprendimi", "Me surpreenda", ptPT="Surpreenda-me")
+s("ttp_hint", "Repisa decides on the console, without internet or AI: how long your sessions of each game usually last, your favorite genres and ratings, how long since you last played and its status.",
+  "Repisa lo decide en la consola, sin internet ni IA: cuánto suelen durar tus partidas de cada juego, tus géneros favoritos y tus notas, cuánto hace que no lo juegas y su estado.",
+  "Repisa décide sur la console, sans internet ni IA : durée habituelle de vos sessions, vos genres préférés et vos notes, le temps depuis la dernière partie et le statut.",
+  "Repisa entscheidet auf der Konsole, ohne Internet oder KI: wie lange deine Sitzungen dauern, deine Lieblingsgenres und Bewertungen, wann du zuletzt gespielt hast und der Status.",
+  "Repisa decide sulla console, senza internet né IA: quanto durano di solito le tue sessioni, i tuoi generi preferiti e i voti, da quanto non ci giochi e lo stato.",
+  "O Repisa decide no console, sem internet nem IA: quanto costumam durar suas sessões de cada jogo, seus gêneros favoritos e notas, há quanto tempo não joga e o status.",
+  ptPT="O Repisa decide na consola, sem internet nem IA: quanto costumam durar as suas sessões, os seus géneros favoritos e notas, há quanto tempo não joga e o estado.")
+s("ttp_none", "No game fits that time and that mood. Try more time or «Surprise me».",
+  "Ningún juego encaja con ese tiempo y lo que te apetece. Prueba con más tiempo o «Sorpréndeme».",
+  "Aucun jeu ne correspond à ce temps et à cette envie. Essayez plus de temps ou « Surprends-moi ».",
+  "Kein Spiel passt zu dieser Zeit und Lust. Versuche mehr Zeit oder „Überrasch mich“.",
+  "Nessun gioco va bene per quel tempo e quella voglia. Prova con più tempo o «Sorprendimi».",
+  "Nenhum jogo combina com esse tempo e essa vontade. Tente mais tempo ou «Me surpreenda».", ptPT="Nenhum jogo encaixa nesse tempo. Experimente mais tempo ou «Surpreenda-me».")
+s("ttp_other", "Another suggestion", "Otra sugerencia", "Autre suggestion", "Anderer Vorschlag", "Altro suggerimento", "Outra sugestão")
+s("ttp_also", "Also:", "También:", "Aussi :", "Außerdem:", "Anche:", "Também:")
+s("ttp_why_session", "Your sessions usually last about %1$d min", "Tus partidas suelen durar unos %1$d min",
+  "Vos sessions durent environ %1$d min", "Deine Sitzungen dauern meist etwa %1$d Min.", "Le tue sessioni durano circa %1$d min",
+  "Suas sessões costumam durar uns %1$d min", ptPT="As suas sessões costumam durar uns %1$d min")
+s("ttp_why_session_est", "A session usually takes about %1$d min", "Una partida suele llevar unos %1$d min",
+  "Une session prend environ %1$d min", "Eine Sitzung dauert meist etwa %1$d Min.", "Una sessione dura circa %1$d min",
+  "Uma sessão leva uns %1$d min")
+s("ttp_why_genre", "%1$s: fits what you feel like", "%1$s: encaja con lo que te apetece", "%1$s : correspond à votre envie",
+  "%1$s: passt zu deiner Lust", "%1$s: adatto a ciò che ti va", "%1$s: combina com sua vontade", ptPT="%1$s: encaixa no que lhe apetece")
+s("ttp_why_favorite", "One of your favorite genres: %1$s", "Uno de tus géneros favoritos: %1$s", "Un de vos genres préférés : %1$s",
+  "Eines deiner Lieblingsgenres: %1$s", "Uno dei tuoi generi preferiti: %1$s", "Um dos seus gêneros favoritos: %1$s", ptPT="Um dos seus géneros favoritos: %1$s")
+s("ttp_why_half", "You have it half done (%1$s)", "Lo tienes a medias (%1$s)", "Vous l'avez entamé (%1$s)", "Du hast es angefangen (%1$s)",
+  "Lo hai a metà (%1$s)", "Você está no meio dele (%1$s)", ptPT="Está a meio (%1$s)")
+s("ttp_why_rated", "You gave it a %1$s", "Le diste un %1$s", "Vous lui avez donné %1$s", "Du hast ihm %1$s gegeben", "Gli hai dato %1$s",
+  "Você deu %1$s", ptPT="Deu-lhe %1$s")
+s("ttp_why_idle", "You haven't played it for %1$d days", "Hace %1$d días que no lo juegas", "Pas joué depuis %1$d jours",
+  "Seit %1$d Tagen nicht gespielt", "Non ci giochi da %1$d giorni", "Faz %1$d dias que você não joga", ptPT="Há %1$d dias que não o joga")
+s("ttp_why_unstarted", "Never started: a good time to begin", "Sin empezar: buen momento para estrenarlo", "Jamais commencé : bon moment pour s'y mettre",
+  "Nie begonnen: guter Moment zum Anfangen", "Mai iniziato: buon momento per cominciare", "Nunca iniciado: boa hora para começar")
+# Objetivos personales (pantalla de logros)
+s('goals_title', 'My goals', 'Mis objetivos', 'Mes objectifs', 'Meine Ziele', 'I miei obiettivi', 'Minhas metas', ptPT='Os meus objetivos')
+s('goals_empty', "Set yourself goals that aren't just playing more hours: finish games, get platinums, start your backlog, try new genres…", 'Ponte metas que no sean solo jugar más horas: terminar juegos, conseguir platinos, empezar pendientes, probar géneros…', 'Fixez-vous des objectifs qui ne soient pas juste jouer plus : finir des jeux, des platines, entamer votre liste, essayer des genres…', 'Setz dir Ziele, die nicht nur mehr Stunden sind: Spiele beenden, Platin holen, Backlog anfangen, Genres ausprobieren …', 'Fissa obiettivi che non siano solo giocare di più: finire giochi, platini, iniziare i pendenti, provare generi…', 'Crie metas que não sejam só jogar mais horas: terminar jogos, platinas, começar pendentes, experimentar gêneros…', ptPT='Defina objetivos que não sejam só jogar mais horas: terminar jogos, platinas, começar pendentes, experimentar géneros…')
+s('goal_new_button', 'New goal', 'Nuevo objetivo', 'Nouvel objectif', 'Neues Ziel', 'Nuovo obiettivo', 'Nova meta', ptPT='Novo objetivo')
+s('goal_custom', 'My own goal', 'Mi propio objetivo', 'Mon propre objectif', 'Eigenes Ziel', 'Obiettivo personale', 'Minha própria meta', ptPT='O meu objetivo')
+s('goal_custom_hint', "Write whatever you want («Beat Persona 5», «Finish the Fire Emblems»). With games: it's done when they're Finished or 100%. Without games: you add up your progress from its card.", 'Escribe lo que quieras («Pasarme Persona 5», «Terminar los Fire Emblem»). Con juegos: se cumple al marcarlos como Terminado o 100 %. Sin juegos: vas sumando tú desde su tarjeta.', 'Écrivez ce que vous voulez (« Finir Persona 5 »). Avec des jeux : atteint quand ils sont Terminés ou à 100 %. Sans jeux : vous avancez vous-même depuis sa carte.', 'Schreib, was du willst („Persona 5 durchspielen“). Mit Spielen: erreicht, wenn sie Beendet oder 100 % sind. Ohne Spiele: Du zählst selbst auf der Karte hoch.', 'Scrivi ciò che vuoi («Finire Persona 5»). Con giochi: raggiunto quando sono Finiti o al 100%. Senza giochi: aggiorni tu dalla scheda.', 'Escreva o que quiser («Zerar Persona 5»). Com jogos: cumprida ao marcá-los como Terminado ou 100%. Sem jogos: você soma no cartão.', ptPT='Escreva o que quiser («Acabar Persona 5»). Com jogos: cumprido ao marcá-los como Terminado ou 100%. Sem jogos: vai somando no cartão.')
+s('goal_title_label', 'Goal', 'Objetivo', 'Objectif', 'Ziel', 'Obiettivo', 'Meta', ptPT='Objetivo')
+s('goal_title_optional', 'Name (optional)', 'Nombre (opcional)', 'Nom (facultatif)', 'Name (optional)', 'Nome (facoltativo)', 'Nome (opcional)')
+s('goal_title_hint', 'Beat Persona 5 and Metaphor', 'Pasarme Persona 5 y Metaphor', 'Finir Persona 5 et Metaphor', 'Persona 5 und Metaphor durchspielen', 'Finire Persona 5 e Metaphor', 'Zerar Persona 5 e Metaphor', ptPT='Acabar Persona 5 e Metaphor')
+s('goal_note_label', 'Why? (optional)', '¿Por qué? (opcional)', 'Pourquoi ? (facultatif)', 'Warum? (optional)', 'Perché? (facoltativo)', 'Por quê? (opcional)', ptPT='Porquê? (opcional)')
+s('goal_games', 'Games (optional)', 'Juegos (opcional)', 'Jeux (facultatif)', 'Spiele (optional)', 'Giochi (facoltativo)', 'Jogos (opcional)')
+s('goal_pick_games', 'Choose games', 'Elegir juegos', 'Choisir des jeux', 'Spiele wählen', 'Scegli giochi', 'Escolher jogos')
+s('goal_picked', '%1$d games chosen', '%1$d juegos elegidos', '%1$d jeux choisis', '%1$d Spiele gewählt', '%1$d giochi scelti', '%1$d jogos escolhidos')
+s('field_paid', 'What you paid (optional)', 'Lo que pagaste (opcional)', 'Prix payé (facultatif)', 'Bezahlt (optional)', 'Quanto hai pagato (facoltativo)', 'Quanto você pagou (opcional)', ptPT='Quanto pagou (opcional)')
+s('field_paid_hint', 'For the cost per hour in Statistics.', 'Para el coste por hora en Estadísticas.', 'Pour le coût par heure dans les statistiques.', 'Für die Kosten pro Stunde in der Statistik.', 'Per il costo orario nelle statistiche.', 'Para o custo por hora nas estatísticas.', es419='Para el costo por hora en Estadísticas.')
+s('stat_paid', 'Paid', 'Pagaste', 'Payé', 'Bezahlt', 'Pagato', 'Pago')
+s('stat_per_hour', '%1$s per hour', '%1$s por hora', '%1$s par heure', '%1$s pro Stunde', '%1$s all’ora', '%1$s por hora')
+s('ttp_why_loved', 'You rate %1$s above your average', 'A los de %1$s les pones mejores notas que a la media', 'Vous notez %1$s au-dessus de votre moyenne', '%1$s bewertest du über deinem Schnitt', 'Ai giochi %1$s dai voti sopra la tua media', 'Você dá notas acima da média para %1$s', ptPT='Dá notas acima da média a %1$s')
+s('stats_tab_summary', 'Summary', 'Resumen', 'Résumé', 'Überblick', 'Riepilogo', 'Resumo')
+s('stats_tab_habits', 'Habits', 'Hábitos', 'Habitudes', 'Gewohnheiten', 'Abitudini', 'Hábitos')
+s('stats_tab_taste', 'Taste', 'Gustos', 'Goûts', 'Geschmack', 'Gusti', 'Gostos')
+s('stats_tab_library', 'Library', 'Biblioteca', 'Bibliothèque', 'Bibliothek', 'Libreria', 'Biblioteca')
+s('ins_completion', 'Completion rate', 'Tasa de finalización', 'Taux de complétion', 'Abschlussquote', 'Tasso di completamento', 'Taxa de conclusão')
+s('ins_completion_sub', '%1$d of %2$d started finished', '%1$d de %2$d empezados, terminados', '%1$d sur %2$d commencés, terminés', '%1$d von %2$d begonnenen beendet', '%1$d su %2$d iniziati, finiti', '%1$d de %2$d iniciados, terminados')
+s('ins_abandon', 'Drop rate', 'Tasa de abandono', 'Taux d’abandon', 'Abbruchquote', 'Tasso di abbandono', 'Taxa de abandono')
+s('ins_abandon_sub', '%1$d of %2$d started dropped', '%1$d de %2$d empezados, abandonados', '%1$d sur %2$d commencés, abandonnés', '%1$d von %2$d begonnenen abgebrochen', '%1$d su %2$d iniziati, abbandonati', '%1$d de %2$d iniciados, abandonados')
+s('ins_session', 'Average session', 'Partida media', 'Session moyenne', 'Durchschnittliche Sitzung', 'Sessione media', 'Sessão média')
+s('ins_session_sub', '%1$d sessions measured', '%1$d partidas medidas', '%1$d sessions mesurées', '%1$d Sitzungen gemessen', '%1$d sessioni misurate', '%1$d sessões medidas')
+s('ins_unplayed', 'Never started', 'Sin estrenar', 'Jamais lancés', 'Nie gestartet', 'Mai avviati', 'Nunca iniciados')
+s('ins_unplayed_sub', '%1$s of your library', '%1$s de tu biblioteca', '%1$s de votre bibliothèque', '%1$s deiner Bibliothek', '%1$s della tua libreria', '%1$s da sua biblioteca')
+s('ins_cost', 'Cost per hour', 'Coste por hora', 'Coût par heure', 'Kosten pro Stunde', 'Costo orario', 'Custo por hora', es419='Costo por hora')
+s('ins_cost_sub', '%1$s spent on %2$d games', '%1$s gastados en %2$d juegos', '%1$s dépensés pour %2$d jeux', '%1$s für %2$d Spiele ausgegeben', '%1$s spesi in %2$d giochi', '%1$s gastos em %2$d jogos')
+s('ins_ttf', 'Time to finish', 'Tiempo hasta terminar', 'Temps pour finir', 'Zeit bis zum Abschluss', 'Tempo per finire', 'Tempo até terminar')
+s('ins_ttf_sub', 'median of %1$d games', 'mediana de %1$d juegos', 'médiane de %1$d jeux', 'Median aus %1$d Spielen', 'mediana di %1$d giochi', 'mediana de %1$d jogos')
+s('ins_days', '%1$d days', '%1$d días', '%1$d jours', '%1$d Tage', '%1$d giorni', '%1$d dias')
+s('ins_one_day', '1 day', '1 día', '1 jour', '1 Tag', '1 giorno', '1 dia')
+s('ins_heatmap', 'Activity map %1$d', 'Mapa de actividad %1$d', 'Carte d’activité %1$d', 'Aktivitätskarte %1$d', 'Mappa di attività %1$d', 'Mapa de atividade %1$d')
+s('ins_heatmap_sub', '%1$d days played · longest streak: %2$s', '%1$d días jugados · racha más larga: %2$s', '%1$d jours joués · plus longue série : %2$s', '%1$d Spieltage · längste Serie: %2$s', '%1$d giorni giocati · serie più lunga: %2$s', '%1$d dias jogados · maior sequência: %2$s')
+s('ins_heatmap_best', 'Busiest day: %1$s (%2$s)', 'Día con más juego: %1$s (%2$s)', 'Jour le plus chargé : %1$s (%2$s)', 'Aktivster Tag: %1$s (%2$s)', 'Giorno più intenso: %1$s (%2$s)', 'Dia com mais jogo: %1$s (%2$s)')
+s('ins_less', 'Less', 'Menos', 'Moins', 'Weniger', 'Meno', 'Menos')
+s('ins_more', 'More', 'Más', 'Plus', 'Mehr', 'Più', 'Mais')
+s('ins_sessions_title', 'Your sessions', 'Tus partidas', 'Vos sessions', 'Deine Sitzungen', 'Le tue sessioni', 'Suas sessões', ptPT='As suas sessões')
+s('ins_avg_session', 'Average length', 'Duración media', 'Durée moyenne', 'Durchschnittliche Dauer', 'Durata media', 'Duração média')
+s('ins_longest', 'Longest', 'La más larga', 'La plus longue', 'Längste', 'La più lunga', 'A mais longa')
+s('ins_fav_day', 'Day you play most', 'Día que más juegas', 'Jour où vous jouez le plus', 'Tag, an dem du am meisten spielst', 'Giorno in cui giochi di più', 'Dia em que mais joga')
+s('ins_fav_band', 'You mostly play', 'Juegas sobre todo', 'Vous jouez surtout', 'Du spielst meistens', 'Giochi soprattutto', 'Você joga sobretudo', ptPT='Joga sobretudo')
+s('ins_band_night_late', 'late at night', 'de madrugada', 'tard dans la nuit', 'spät in der Nacht', 'a notte fonda', 'de madrugada')
+s('ins_band_morning', 'in the morning', 'por la mañana', 'le matin', 'morgens', 'di mattina', 'de manhã')
+s('ins_band_afternoon', 'in the afternoon', 'por la tarde', 'l’après-midi', 'nachmittags', 'di pomeriggio', 'à tarde')
+s('ins_band_evening', 'in the evening', 'por la noche', 'le soir', 'abends', 'di sera', 'à noite')
+s('ins_no_sessions', 'Repisa measures your sessions when you open games from here.', 'Repisa mide tus partidas cuando abres los juegos desde aquí.', 'Repisa mesure vos sessions quand vous lancez les jeux d’ici.', 'Repisa misst deine Sitzungen, wenn du Spiele von hier startest.', 'Repisa misura le sessioni quando avvii i giochi da qui.', 'A Repisa mede suas sessões quando você abre os jogos por aqui.', ptPT='A Repisa mede as suas sessões quando abre os jogos por aqui.')
+s('ins_monthly', 'Month by month', 'Mes a mes', 'Mois par mois', 'Monat für Monat', 'Mese per mese', 'Mês a mês')
+s('ins_col_hours', 'Hours', 'Horas', 'Heures', 'Stunden', 'Ore', 'Horas')
+s('ins_col_finished', 'Finished', 'Terminados', 'Terminés', 'Beendet', 'Finiti', 'Terminados')
+s('ins_col_rating', 'Avg. rating', 'Nota media', 'Note moyenne', 'Ø Wertung', 'Voto medio', 'Nota média')
+s('ins_ttf_hint', 'From your first session until you marked it finished.', 'Desde la primera partida hasta que lo marcaste como terminado.', 'De la première session jusqu’à ce que vous l’ayez marqué terminé.', 'Von der ersten Sitzung bis du es als beendet markiert hast.', 'Dalla prima sessione a quando l’hai segnato come finito.', 'Da primeira sessão até marcá-lo como terminado.')
+s('ins_ttf_none', 'It appears when you finish games you played from Repisa.', 'Aparece cuando terminas juegos que jugaste desde Repisa.', 'Apparaît quand vous finissez des jeux lancés depuis Repisa.', 'Erscheint, wenn du Spiele beendest, die du über Repisa gespielt hast.', 'Compare quando finisci giochi avviati da Repisa.', 'Aparece quando você termina jogos jogados pela Repisa.')
+s('ins_fastest', 'Fastest', 'Más rápidos', 'Les plus rapides', 'Am schnellsten', 'Più rapidi', 'Mais rápidos')
+s('ins_slowest', 'Took longest', 'Más lentos', 'Les plus longs', 'Am längsten', 'Più lenti', 'Mais lentos')
+s('ins_genre_rating', 'Rating by genre', 'Calificación por género', 'Note par genre', 'Wertung nach Genre', 'Voto per genere', 'Nota por gênero', ptPT='Nota por género')
+s('ins_genre_rating_hint', 'By your ratings, not your hours: a 6-hour game you gave a 10 says more about your taste than a 200-hour one you gave a 7. «I have time to play» uses this too.', 'Según tus notas, no tus horas: un juego de 6 h al que le pusiste un 10 dice más de tus gustos que uno de 200 h con un 7. «Tengo tiempo para jugar» también lo usa.', 'Selon vos notes, pas vos heures : un jeu de 6 h noté 10 en dit plus sur vos goûts qu’un jeu de 200 h noté 7. « J’ai le temps de jouer » l’utilise aussi.', 'Nach deinen Wertungen, nicht Stunden: ein 6-Stunden-Spiel mit einer 10 sagt mehr über deinen Geschmack als eins mit 200 Stunden und einer 7. „Ich habe Zeit zum Spielen“ nutzt das auch.', 'Secondo i tuoi voti, non le ore: un gioco di 6 ore con un 10 dice di più dei tuoi gusti di uno di 200 ore con un 7. Anche «Ho tempo per giocare» lo usa.', 'Pelas suas notas, não pelas horas: um jogo de 6 h com nota 10 diz mais do seu gosto que um de 200 h com nota 7. «Tenho tempo para jogar» também usa isso.')
+s('ins_need_ratings', 'Rate some games to see this.', 'Califica algunos juegos para ver esto.', 'Notez quelques jeux pour voir ceci.', 'Bewerte ein paar Spiele, um das zu sehen.', 'Valuta qualche gioco per vederlo.', 'Avalie alguns jogos para ver isto.')
+s('ins_studio_rating', 'Best-rated studios', 'Estudios mejor calificados', 'Studios les mieux notés', 'Am besten bewertete Studios', 'Studi con i voti migliori', 'Estúdios mais bem avaliados')
+s('ins_critic', 'You vs the critics', 'Tú contra la crítica', 'Vous contre la critique', 'Du gegen die Kritik', 'Tu contro la critica', 'Você contra a crítica', ptPT='Tu contra a crítica')
+s('ins_critic_more', 'You liked them more than the press', 'Te gustaron más que a la prensa', 'Vous les avez plus aimés que la presse', 'Dir gefielen sie besser als der Presse', 'Ti sono piaciuti più che alla stampa', 'Você gostou mais que a imprensa', ptPT='Gostou mais do que a imprensa')
+s('ins_critic_less', 'You liked them less', 'Te gustaron menos', 'Vous les avez moins aimés', 'Dir gefielen sie weniger', 'Ti sono piaciuti meno', 'Você gostou menos', ptPT='Gostou menos')
+s('ins_critic_row', 'You %1$s · Press %2$d', 'Tú %1$s · Prensa %2$d', 'Vous %1$s · Presse %2$d', 'Du %1$s · Presse %2$d', 'Tu %1$s · Stampa %2$d', 'Você %1$s · Imprensa %2$d', ptPT='Tu %1$s · Imprensa %2$d')
+s('ins_critic_avg_up', 'Your average difference with Metacritic: +%1$d (%2$d games).', 'Tu diferencia media con Metacritic: +%1$d (%2$d juegos).', 'Votre écart moyen avec Metacritic : +%1$d (%2$d jeux).', 'Deine durchschnittliche Abweichung von Metacritic: +%1$d (%2$d Spiele).', 'La tua differenza media con Metacritic: +%1$d (%2$d giochi).', 'Sua diferença média com o Metacritic: +%1$d (%2$d jogos).', ptPT='A sua diferença média com o Metacritic: +%1$d (%2$d jogos).')
+s('ins_critic_avg_down', 'Your average difference with Metacritic: −%1$d (%2$d games).', 'Tu diferencia media con Metacritic: −%1$d (%2$d juegos).', 'Votre écart moyen avec Metacritic : −%1$d (%2$d jeux).', 'Deine durchschnittliche Abweichung von Metacritic: −%1$d (%2$d Spiele).', 'La tua differenza media con Metacritic: −%1$d (%2$d giochi).', 'Sua diferença média com o Metacritic: −%1$d (%2$d jogos).', ptPT='A sua diferença média com o Metacritic: −%1$d (%2$d jogos).')
+s('ins_critic_none', 'It needs your rating and Metacritic’s on some game.', 'Hace falta tu nota y la de Metacritic en algún juego.', 'Il faut votre note et celle de Metacritic sur un jeu.', 'Dafür braucht ein Spiel deine Wertung und die von Metacritic.', 'Serve il tuo voto e quello di Metacritic su qualche gioco.', 'É preciso sua nota e a do Metacritic em algum jogo.')
+s('ins_diversity', 'Genre variety', 'Variedad de géneros', 'Variété des genres', 'Genre-Vielfalt', 'Varietà di generi', 'Variedade de gêneros', ptPT='Variedade de géneros')
+s('ins_div_high', 'Very varied', 'Muy variado', 'Très varié', 'Sehr abwechslungsreich', 'Molto vario', 'Muito variado')
+s('ins_div_mid', 'Varied', 'Variado', 'Varié', 'Abwechslungsreich', 'Vario', 'Variado')
+s('ins_div_low', 'Focused on a few genres', 'Centrado en pocos géneros', 'Centré sur peu de genres', 'Auf wenige Genres konzentriert', 'Concentrato su pochi generi', 'Focado em poucos gêneros', ptPT='Focado em poucos géneros')
+s('ins_div_detail', 'You played %1$d of the %2$d genres in your library this year. %3$s took %4$s of your hours.', 'Este año jugaste %1$d de los %2$d géneros de tu biblioteca. %3$s se llevó el %4$s de tus horas.', 'Cette année vous avez joué %1$d des %2$d genres de votre bibliothèque. %3$s a pris %4$s de vos heures.', 'Dieses Jahr hast du %1$d der %2$d Genres deiner Bibliothek gespielt. %3$s nahm %4$s deiner Stunden ein.', 'Quest’anno hai giocato %1$d dei %2$d generi della tua libreria. %3$s ha preso il %4$s delle tue ore.', 'Este ano você jogou %1$d dos %2$d gêneros da sua biblioteca. %3$s ficou com %4$s das suas horas.', ptPT='Este ano jogou %1$d dos %2$d géneros da sua biblioteca. %3$s ficou com %4$s das suas horas.')
+s('ins_backlog_trend', 'Library progress', 'Progreso de la biblioteca', 'Progression de la bibliothèque', 'Fortschritt der Bibliothek', 'Progressi della libreria', 'Progresso da biblioteca')
+s('ins_backlog_hint', 'Backlog at the end of each month: going down is good news. Repisa notes it every month.', 'Pendientes al final de cada mes: si baja, vas bien. Repisa lo anota cada mes.', 'Jeux en attente à la fin de chaque mois : si ça baisse, c’est bon signe. Repisa le note chaque mois.', 'Offene Spiele am Monatsende: Sinkt es, läuft’s gut. Repisa notiert es jeden Monat.', 'Arretrati a fine mese: se scende, va bene. Repisa lo annota ogni mese.', 'Pendentes no fim de cada mês: se baixar, vai bem. A Repisa anota todo mês.')
+s('ins_unplayed_title', 'Never started', 'Sin estrenar', 'Jamais lancés', 'Nie gestartet', 'Mai avviati', 'Nunca iniciados')
+s('ins_unplayed_text', 'Never opened: %1$s (%2$s of your library).', 'Nunca abiertos: %1$s (%2$s de tu biblioteca).', 'Jamais ouverts : %1$s (%2$s de votre bibliothèque).', 'Nie geöffnet: %1$s (%2$s deiner Bibliothek).', 'Mai aperti: %1$s (%2$s della tua libreria).', 'Nunca abertos: %1$s (%2$s da sua biblioteca).')
+s('ins_and_more', 'and %1$d more', 'y %1$d más', 'et %1$d de plus', 'und %1$d weitere', 'e altri %1$d', 'e mais %1$d')
+s('ins_cost_title', 'Cost per hour', 'Coste por hora', 'Coût par heure', 'Kosten pro Stunde', 'Costo orario', 'Custo por hora', es419='Costo por hora')
+s('ins_cost_hint', 'Enter what you paid in each game’s card (✏ Edit details). Other currencies are converted to %1$s.', 'Pon lo que pagaste en la ficha de cada juego (✏ Editar datos). Los de otras monedas se pasan a %1$s.', 'Indiquez le prix payé dans la fiche de chaque jeu (✏ Modifier les infos). Les autres devises sont converties en %1$s.', 'Trage den Preis in der Karte jedes Spiels ein (✏ Daten bearbeiten). Andere Währungen werden in %1$s umgerechnet.', 'Inserisci quanto hai pagato nella scheda di ogni gioco (✏ Modifica dati). Le altre valute sono convertite in %1$s.', 'Coloque quanto pagou na ficha de cada jogo (✏ Editar dados). Outras moedas são convertidas para %1$s.')
+s('ins_cost_total', '%1$s spent · %2$s played · %3$s per hour', '%1$s gastados · %2$s jugadas · %3$s por hora', '%1$s dépensés · %2$s jouées · %3$s par heure', '%1$s ausgegeben · %2$s gespielt · %3$s pro Stunde', '%1$s spesi · %2$s giocate · %3$s all’ora', '%1$s gastos · %2$s jogadas · %3$s por hora')
+s('ins_best_value', 'Best value', 'Mejor aprovechados', 'Les plus rentables', 'Am meisten wert', 'I più sfruttati', 'Mais aproveitados')
+s('ins_worst_value', 'Most expensive per hour', 'Más caros por hora', 'Les plus chers par heure', 'Am teuersten pro Stunde', 'I più cari all’ora', 'Mais caros por hora')
+s('ins_cost_skipped', '%1$d without exchange rate (no connection).', '%1$d sin cambio de moneda (sin conexión).', '%1$d sans taux de change (pas de connexion).', '%1$d ohne Wechselkurs (keine Verbindung).', '%1$d senza tasso di cambio (nessuna connessione).', '%1$d sem câmbio (sem conexão).', ptPT='%1$d sem câmbio (sem ligação).')
+s('pad_space', 'Space', 'Espacio', 'Espace', 'Leerzeichen', 'Spazio', 'Espaço')
+s('pad_done', 'Done', 'Listo', 'OK', 'Fertig', 'Fatto', 'Pronto')
+s('pad_legend', 'Ⓐ type · Ⓑ delete · Ⓧ space · Ⓨ capital · L1/R1 move · Select symbols · Start done', 'Ⓐ escribir · Ⓑ borrar · Ⓧ espacio · Ⓨ mayúscula · L1/R1 mover · Select símbolos · Start listo', 'Ⓐ écrire · Ⓑ effacer · Ⓧ espace · Ⓨ majuscule · L1/R1 déplacer · Select symboles · Start OK', 'Ⓐ tippen · Ⓑ löschen · Ⓧ Leerzeichen · Ⓨ groß · L1/R1 bewegen · Select Symbole · Start fertig', 'Ⓐ scrivi · Ⓑ cancella · Ⓧ spazio · Ⓨ maiuscola · L1/R1 sposta · Select simboli · Start fatto', 'Ⓐ escrever · Ⓑ apagar · Ⓧ espaço · Ⓨ maiúscula · L1/R1 mover · Select símbolos · Start pronto')
+s('pad_legend_numeric', 'Ⓐ type · Ⓑ delete · Start done', 'Ⓐ escribir · Ⓑ borrar · Start listo', 'Ⓐ écrire · Ⓑ effacer · Start OK', 'Ⓐ tippen · Ⓑ löschen · Start fertig', 'Ⓐ scrivi · Ⓑ cancella · Start fatto', 'Ⓐ escrever · Ⓑ apagar · Start pronto')
+s('auto_backup_title', 'Automatic backups', 'Copias automáticas', 'Sauvegardes automatiques', 'Automatische Sicherungen', 'Backup automatici', 'Cópias automáticas')
+s('auto_backup_switch', 'Make automatic backups', 'Hacer copias automáticas', 'Faire des sauvegardes automatiques', 'Automatisch sichern', 'Fai backup automatici', 'Fazer cópias automáticas')
+s('auto_backup_hint', 'Repisa saves a backup on its own: after you play, after you change something (at most one every 10 minutes) and once a day. It keeps the last %1$d: when they are all used, the new one overwrites the oldest.', 'Repisa guarda una copia sola: al terminar de jugar, después de cambiar algo (como mucho una cada 10 minutos) y una vez al día. Se guardan las últimas %1$d: cuando están todas, la nueva se escribe encima de la más antigua.', 'Repisa fait une sauvegarde toute seule : après avoir joué, après une modification (au plus une toutes les 10 minutes) et une fois par jour. Elle garde les %1$d dernières : quand tout est plein, la nouvelle remplace la plus ancienne.', 'Repisa sichert von selbst: nach dem Spielen, nach Änderungen (höchstens alle 10 Minuten) und einmal am Tag. Die letzten %1$d bleiben: Sind alle belegt, überschreibt die neue die älteste.', 'Repisa fa un backup da sola: dopo aver giocato, dopo una modifica (al massimo uno ogni 10 minuti) e una volta al giorno. Tiene gli ultimi %1$d: quando sono tutti occupati, il nuovo sovrascrive il più vecchio.', 'A Repisa faz uma cópia sozinha: ao terminar de jogar, depois de mudar algo (no máximo uma a cada 10 minutos) e uma vez por dia. Guarda as últimas %1$d: quando estão todas ocupadas, a nova substitui a mais antiga.')
+s('auto_backup_keep', 'How many to keep', 'Cuántas guardar', 'Combien garder', 'Wie viele behalten', 'Quanti tenerne', 'Quantas guardar')
+s('auto_backup_inside', 'Saved inside Repisa (they are lost if you uninstall the app).', 'Se guardan dentro de Repisa (se pierden si desinstalas la app).', 'Enregistrées dans Repisa (perdues si vous désinstallez l’app).', 'In Repisa gespeichert (gehen beim Deinstallieren verloren).', 'Salvati dentro Repisa (si perdono se disinstalli l’app).', 'Guardadas dentro da Repisa (perdem-se se desinstalar a app).')
+s('auto_backup_folder', 'Also in: %1$s', 'También en: %1$s', 'Aussi dans : %1$s', 'Auch in: %1$s', 'Anche in: %1$s', 'Também em: %1$s')
+s('auto_backup_pick_folder', 'Also save in a folder', 'Guardar también en una carpeta', 'Enregistrer aussi dans un dossier', 'Auch in einem Ordner speichern', 'Salva anche in una cartella', 'Guardar também numa pasta')
+s('auto_backup_folder_hint', 'In a folder of yours (for example Documents) they survive even if you uninstall Repisa or reset the console.', 'En una carpeta tuya (por ejemplo Documentos) sobreviven aunque desinstales Repisa o restablezcas la consola.', 'Dans un de vos dossiers (par exemple Documents), elles survivent même si vous désinstallez Repisa ou réinitialisez la console.', 'In einem eigenen Ordner (z. B. Dokumente) bleiben sie, auch wenn du Repisa deinstallierst oder die Konsole zurücksetzt.', 'In una tua cartella (per esempio Documenti) restano anche se disinstalli Repisa o ripristini la console.', 'Numa pasta sua (por exemplo Documentos) sobrevivem mesmo que desinstale a Repisa ou reponha a consola.')
+s('auto_backup_remove_folder', 'Remove folder', 'Quitar carpeta', 'Retirer le dossier', 'Ordner entfernen', 'Rimuovi cartella', 'Remover pasta')
+s('auto_backup_now', 'Make one now', 'Hacer una ahora', 'En faire une maintenant', 'Jetzt eine machen', 'Fanne uno ora', 'Fazer uma agora')
+s('auto_backup_none', 'No automatic backups yet.', 'Todavía no hay copias automáticas.', 'Pas encore de sauvegarde automatique.', 'Noch keine automatischen Sicherungen.', 'Ancora nessun backup automatico.', 'Ainda não há cópias automáticas.')
+s('auto_backup_restore', 'Restore', 'Restaurar', 'Restaurer', 'Wiederherstellen', 'Ripristina', 'Restaurar')
+s('auto_backup_restore_q', 'Restore the backup from %1$s?', '¿Restaurar la copia del %1$s?', 'Restaurer la sauvegarde du %1$s ?', 'Sicherung vom %1$s wiederherstellen?', 'Ripristinare il backup del %1$s?', 'Restaurar a cópia de %1$s?')
+s('auto_backup_restore_text', 'It is merged with what you have now (nothing is deleted). First, Repisa saves a backup of how everything is now, in case you want to go back.', 'Se une con lo que tienes ahora (no se borra nada). Antes, Repisa guarda una copia de cómo está todo ahora, por si quieres volver atrás.', 'Elle est fusionnée avec ce que vous avez (rien n’est supprimé). Avant, Repisa sauvegarde l’état actuel, au cas où vous voudriez revenir en arrière.', 'Sie wird mit dem Aktuellen zusammengeführt (nichts wird gelöscht). Vorher sichert Repisa den jetzigen Stand, falls du zurück willst.', 'Viene unito a ciò che hai ora (non si cancella nulla). Prima, Repisa salva lo stato attuale, nel caso tu voglia tornare indietro.', 'Junta-se ao que tem agora (nada é apagado). Antes, a Repisa guarda uma cópia de como está tudo agora, caso queira voltar atrás.')
+s('auto_reason_play', 'after playing %1$s', 'después de jugar %1$s', 'après avoir joué à %1$s', 'nach dem Spielen von %1$s', 'dopo aver giocato a %1$s', 'depois de jogar %1$s')
+s('auto_reason_edit', 'after changes', 'después de cambios', 'après des modifications', 'nach Änderungen', 'dopo modifiche', 'depois de alterações')
+s('auto_reason_daily', 'daily backup', 'copia diaria', 'sauvegarde quotidienne', 'tägliche Sicherung', 'backup giornaliero', 'cópia diária')
+s('auto_reason_manual', 'made by you', 'hecha a mano', 'faite à la main', 'von dir erstellt', 'fatto a mano', 'feita à mão')
+s('auto_reason_before_restore', 'before restoring', 'antes de restaurar', 'avant de restaurer', 'vor dem Wiederherstellen', 'prima di ripristinare', 'antes de restaurar')
+s('auto_backup_saved', 'Backup saved', 'Copia guardada', 'Sauvegarde enregistrée', 'Sicherung gespeichert', 'Backup salvato', 'Cópia guardada')
+s('auto_backup_skipped_small', 'The automatic backup was not made: the library has far fewer games than in the previous backups (so they are not overwritten). You can make one by hand.', 'No se hizo la copia automática: la biblioteca tiene muchos menos juegos que en las copias anteriores (para no reescribirlas). Puedes hacer una a mano.', 'La sauvegarde automatique n’a pas été faite : la bibliothèque a bien moins de jeux que dans les précédentes (pour ne pas les écraser). Vous pouvez en faire une à la main.', 'Die automatische Sicherung wurde nicht gemacht: Die Bibliothek hat viel weniger Spiele als in den vorherigen (damit sie nicht überschrieben werden). Du kannst eine von Hand machen.', 'Il backup automatico non è stato fatto: la libreria ha molti meno giochi che nei backup precedenti (per non sovrascriverli). Puoi farne uno a mano.', 'A cópia automática não foi feita: a biblioteca tem muito menos jogos do que nas cópias anteriores (para não as substituir). Pode fazer uma à mão.')
+s('genre_create', 'Create genre', 'Crear género', 'Créer un genre', 'Genre erstellen', 'Crea genere', 'Criar gênero', ptPT='Criar género')
+s('genre_new_name', 'New genre', 'Género nuevo', 'Nouveau genre', 'Neues Genre', 'Nuovo genere', 'Novo gênero', ptPT='Novo género')
+s('genre_add', 'Add', 'Añadir', 'Ajouter', 'Hinzufügen', 'Aggiungi', 'Adicionar')
+s('genre_bulk_title', 'Genres for %1$d games', 'Géneros para %1$d juegos', 'Genres pour %1$d jeux', 'Genres für %1$d Spiele', 'Generi per %1$d giochi', 'Gêneros para %1$d jogos', ptPT='Géneros para %1$d jogos')
+s('genre_bulk_hint', 'Tap a genre to add it to all of them (tap again to remove it). “–” means only some have it.', 'Toca un género para ponérselo a todos (otra vez para quitarlo). «–» quiere decir que solo lo tienen algunos.', 'Touchez un genre pour l’ajouter à tous (encore pour l’enlever). « – » : seuls certains l’ont.', 'Tippe ein Genre an, um es allen zu geben (nochmal zum Entfernen). „–“ heißt: nur manche haben es.', 'Tocca un genere per darlo a tutti (di nuovo per toglierlo). «–» vuol dire che solo alcuni ce l’hanno.', 'Toque num gênero para pô-lo em todos (outra vez para tirar). «–» quer dizer que só alguns o têm.')
+s('genre_added_to', '%1$s added to %2$s', '%1$s añadido a %2$s', '%1$s ajouté à %2$s', '%1$s zu %2$s hinzugefügt', '%1$s aggiunto a %2$s', '%1$s adicionado a %2$s')
+s('genre_removed_from', '%1$s removed from %2$s', '%1$s quitado de %2$s', '%1$s retiré de %2$s', '%1$s aus %2$s entfernt', '%1$s tolto da %2$s', '%1$s removido de %2$s')
+s('genre_custom_title', 'Your genres', 'Géneros propios', 'Vos genres', 'Eigene Genres', 'Generi tuoi', 'Gêneros próprios', ptPT='Géneros próprios')
+s('genre_custom_hint', 'To classify games your way («Cozy», «To play with friends», «Short»...). They appear when you choose genres, in shelves by genre and in smart collections, and they are not lost when syncing.', 'Para clasificar los juegos a tu manera («Relajantes», «Para jugar con amigos», «Cortos»...). Salen al elegir géneros, en las repisas por género y en las colecciones inteligentes, y no se pierden al sincronizar.', 'Pour classer les jeux à votre façon (« Relaxants », « Entre amis », « Courts »...). Ils apparaissent au choix des genres, dans les étagères par genre et les collections intelligentes, et ne se perdent pas à la synchronisation.', 'Um Spiele auf deine Art zu ordnen („Entspannt“, „Mit Freunden“, „Kurz“...). Sie erscheinen bei der Genre-Auswahl, in Regalen nach Genre und in smarten Sammlungen und gehen beim Synchronisieren nicht verloren.', 'Per classificare i giochi a modo tuo («Rilassanti», «Con amici», «Brevi»...). Compaiono nella scelta dei generi, negli scaffali per genere e nelle raccolte intelligenti, e non si perdono sincronizzando.', 'Para classificar os jogos à sua maneira («Relaxantes», «Para jogar com amigos», «Curtos»...). Aparecem ao escolher gêneros, nas estantes por gênero e nas coleções inteligentes, e não se perdem ao sincronizar.')
+s('genre_custom_none', 'You haven’t created any yet. You can also create them from a game’s card (Edit details) or by selecting several games.', 'Todavía no has creado ninguno. También se crean desde la ficha de un juego (Editar datos) o seleccionando varios juegos.', 'Aucun pour l’instant. On peut aussi en créer depuis la fiche d’un jeu (Modifier les infos) ou en sélectionnant plusieurs jeux.', 'Noch keine. Du kannst sie auch in der Karte eines Spiels (Daten bearbeiten) oder bei Auswahl mehrerer Spiele erstellen.', 'Ancora nessuno. Si creano anche dalla scheda di un gioco (Modifica dati) o selezionando più giochi.', 'Ainda não criou nenhum. Também se criam na ficha de um jogo (Editar dados) ou selecionando vários jogos.')
+s('genre_delete_q', 'Delete the genre %1$s?', '¿Borrar el género %1$s?', 'Supprimer le genre %1$s ?', 'Genre %1$s löschen?', 'Eliminare il genere %1$s?', 'Apagar o gênero %1$s?', ptPT='Apagar o género %1$s?')
+s('genre_delete_text', 'It is removed from all the games that have it. The games stay as they are.', 'Se quita de todos los juegos que lo tienen. Los juegos se quedan como están.', 'Il est retiré de tous les jeux qui l’ont. Les jeux restent tels quels.', 'Es wird von allen Spielen entfernt, die es haben. Die Spiele bleiben, wie sie sind.', 'Viene tolto da tutti i giochi che lo hanno. I giochi restano come sono.', 'É removido de todos os jogos que o têm. Os jogos ficam como estão.')
+s('stats_tab_years', 'Years', 'Años', 'Années', 'Jahre', 'Anni', 'Anos')
+s('years_title', 'One year against another', 'Un año contra otro', 'Une année contre une autre', 'Ein Jahr gegen ein anderes', 'Un anno contro un altro', 'Um ano contra outro')
+s('years_hint', 'Hours and sessions are those measured by Repisa (opening games from here). For years before Repisa, Steam and Epic only give the last day you played each game.', 'Las horas y partidas son las que mide Repisa (abriendo los juegos desde aquí). De los años antes de Repisa, Steam y Epic solo dan el último día que jugaste cada juego.', 'Les heures et sessions sont celles mesurées par Repisa (en lançant les jeux d’ici). Pour les années avant Repisa, Steam et Epic ne donnent que le dernier jour joué.', 'Stunden und Sitzungen misst Repisa (beim Start von hier). Für Jahre vor Repisa liefern Steam und Epic nur den letzten Spieltag jedes Spiels.', 'Ore e sessioni sono quelle misurate da Repisa (avviando i giochi da qui). Per gli anni prima di Repisa, Steam ed Epic danno solo l’ultimo giorno giocato.', 'As horas e sessões são as medidas pela Repisa (abrindo os jogos por aqui). Dos anos antes da Repisa, a Steam e a Epic só dão o último dia em que jogou cada jogo.')
+s('years_compare', '%1$d vs %2$d', '%1$d frente a %2$d', '%1$d face à %2$d', '%1$d gegen %2$d', '%1$d contro %2$d', '%1$d contra %2$d')
+s('years_days', 'Days played', 'Días jugados', 'Jours joués', 'Spieltage', 'Giorni giocati', 'Dias jogados')
+s('years_streak', 'Longest streak', 'Racha más larga', 'Plus longue série', 'Längste Serie', 'Serie più lunga', 'Maior sequência')
+s('years_sessions', 'Sessions', 'Partidas', 'Sessions', 'Sitzungen', 'Sessioni', 'Sessões')
+s('years_games', 'Games played', 'Juegos jugados', 'Jeux joués', 'Gespielte Spiele', 'Giochi giocati', 'Jogos jogados')
+s('years_started', 'Games started', 'Juegos estrenados', 'Jeux commencés', 'Begonnene Spiele', 'Giochi iniziati', 'Jogos estreados')
+s('years_abandoned', 'Dropped', 'Abandonados', 'Abandonnés', 'Abgebrochen', 'Abbandonati', 'Abandonados')
+s('years_rated', 'Games rated', 'Juegos calificados', 'Jeux notés', 'Bewertete Spiele', 'Giochi valutati', 'Jogos avaliados')
+s('years_top_genre', 'Genre of the year', 'Género del año', 'Genre de l’année', 'Genre des Jahres', 'Genere dell’anno', 'Gênero do ano', ptPT='Género do ano')
+s('years_top_game', 'Most played', 'El más jugado', 'Le plus joué', 'Am meisten gespielt', 'Il più giocato', 'O mais jogado')
+s('years_busiest_month', 'Month you played most', 'Mes que más jugaste', 'Mois le plus joué', 'Meistgespielter Monat', 'Mese più giocato', 'Mês em que mais jogou')
+s('card_title', 'Share card', 'Compartir ficha', 'Partager la fiche', 'Karte teilen', 'Condividi scheda', 'Compartilhar ficha', ptPT='Partilhar ficha')
+s('card_with_aspects', 'Aspects', 'Aspectos', 'Aspects', 'Aspekte', 'Aspetti', 'Aspetos')
+s('card_with_review', 'Review', 'Reseña', 'Critique', 'Rezension', 'Recensione', 'Crítica')
+s('card_my_score', 'my score (out of %1$d)', 'mi nota (de %1$d)', 'ma note (sur %1$d)', 'meine Wertung (von %1$d)', 'il mio voto (su %1$d)', 'minha nota (de %1$d)', ptPT='a minha nota (de %1$d)')
+s('card_share_text_rated', 'My review of %1$s: %2$s/%3$d (made with Repisa)', 'Mi reseña de %1$s: %2$s/%3$d (hecha con Repisa)', 'Ma critique de %1$s : %2$s/%3$d (faite avec Repisa)', 'Meine Rezension zu %1$s: %2$s/%3$d (mit Repisa)', 'La mia recensione di %1$s: %2$s/%3$d (fatta con Repisa)', 'Minha crítica de %1$s: %2$s/%3$d (feita com a Repisa)', ptPT='A minha crítica de %1$s: %2$s/%3$d (feita com a Repisa)')
+s('card_share_text', '%1$s in my library (made with Repisa)', '%1$s en mi biblioteca (hecha con Repisa)', '%1$s dans ma bibliothèque (faite avec Repisa)', '%1$s in meiner Bibliothek (mit Repisa)', '%1$s nella mia libreria (fatta con Repisa)', '%1$s na minha biblioteca (feita com a Repisa)')
+s('menu_diagnostics', 'Diagnostics', 'Diagnóstico', 'Diagnostic', 'Diagnose', 'Diagnostica', 'Diagnóstico')
+s('menu_diagnostics_sub', 'Status of each service, folders and games not identified', 'Estado de cada servicio, carpetas y juegos sin identificar', 'État de chaque service, dossiers et jeux non identifiés', 'Status jedes Dienstes, Ordner und nicht erkannte Spiele', 'Stato di ogni servizio, cartelle e giochi non identificati', 'Estado de cada serviço, pastas e jogos não identificados')
+s('diag_hint', 'Repisa depends on many services. Here you see how each one responded the last time it was used, with the exact error if it failed.', 'Repisa depende de muchos servicios. Aquí ves cómo respondió cada uno la última vez que se usó, con el error concreto si falló.', 'Repisa dépend de nombreux services. Voici comment chacun a répondu la dernière fois, avec l’erreur exacte en cas d’échec.', 'Repisa hängt von vielen Diensten ab. Hier siehst du, wie jeder zuletzt geantwortet hat, mit dem genauen Fehler.', 'Repisa dipende da molti servizi. Qui vedi come ha risposto ognuno l’ultima volta, con l’errore esatto se ha fallito.', 'A Repisa depende de muitos serviços. Aqui vê como cada um respondeu da última vez, com o erro exato se falhou.')
+s('diag_check_now', 'Check now', 'Comprobar ahora', 'Vérifier maintenant', 'Jetzt prüfen', 'Controlla ora', 'Verificar agora')
+s('diag_checking', 'Checking…', 'Comprobando…', 'Vérification…', 'Prüfe…', 'Controllo…', 'A verificar…', ptBR='Verificando…')
+s('diag_copy', 'Copy report', 'Copiar informe', 'Copier le rapport', 'Bericht kopieren', 'Copia rapporto', 'Copiar relatório')
+s('diag_copied', 'Report copied', 'Informe copiado', 'Rapport copié', 'Bericht kopiert', 'Rapporto copiato', 'Relatório copiado')
+s('diag_last_sync', 'Last sync: %1$s', 'Última sincronización: %1$s', 'Dernière synchronisation : %1$s', 'Letzte Synchronisierung: %1$s', 'Ultima sincronizzazione: %1$s', 'Última sincronização: %1$s')
+s('diag_ok', 'Working', 'Funciona', 'Fonctionne', 'Funktioniert', 'Funziona', 'Funciona')
+s('diag_not_configured', 'Not set up', 'No configurado', 'Non configuré', 'Nicht eingerichtet', 'Non configurato', 'Não configurado')
+s('diag_never', 'Not checked yet', 'Sin comprobar todavía', 'Pas encore vérifié', 'Noch nicht geprüft', 'Non ancora controllato', 'Ainda não verificado')
+s('diag_up_to_date', 'you are up to date', 'estás al día', 'vous êtes à jour', 'du bist aktuell', 'sei aggiornato', 'está atualizado')
+s('diag_new_version', 'new version: %1$s', 'hay versión nueva: %1$s', 'nouvelle version : %1$s', 'neue Version: %1$s', 'nuova versione: %1$s', 'nova versão: %1$s')
+s('diag_last_ok', 'last OK %1$s', 'última vez bien %1$s', 'dernier OK %1$s', 'zuletzt OK %1$s', 'ultimo OK %1$s', 'última vez bem %1$s')
+s('diag_counts', '%1$s, %2$s (this session)', '%1$s, %2$s (desde que abriste Repisa)', '%1$s, %2$s (cette session)', '%1$s, %2$s (diese Sitzung)', '%1$s, %2$s (questa sessione)', '%1$s, %2$s (desde que abriu a Repisa)')
+s('diag_req_one', '%1$d request', '%1$d consulta', '%1$d requête', '%1$d Anfrage', '%1$d richiesta', '%1$d consulta')
+s('diag_req_other', '%1$d requests', '%1$d consultas', '%1$d requêtes', '%1$d Anfragen', '%1$d richieste', '%1$d consultas')
+s('diag_fail_one', '%1$d failed', '%1$d falló', '%1$d échec', '%1$d fehlgeschlagen', '%1$d fallita', '%1$d falhou')
+s('diag_fail_other', '%1$d failed', '%1$d fallaron', '%1$d échecs', '%1$d fehlgeschlagen', '%1$d fallite', '%1$d falharam')
+s('diag_just_now', 'just now', 'ahora mismo', "à l'instant", 'gerade eben', 'proprio ora', 'agora mesmo')
+s('diag_no_internet', 'No internet connection', 'Sin conexión a internet', 'Pas de connexion internet', 'Keine Internetverbindung', 'Nessuna connessione a internet', 'Sem ligação à internet', ptBR='Sem conexão com a internet')
+s('diag_timeout', 'Not responding (timed out)', 'No responde (tiempo agotado)', 'Ne répond pas (délai dépassé)', 'Antwortet nicht (Zeitüberschreitung)', 'Non risponde (tempo scaduto)', 'Não responde (tempo esgotado)')
+s('diag_ssl', 'Secure connection error (SSL)', 'Error de conexión segura (SSL)', 'Erreur de connexion sécurisée (SSL)', 'Fehler bei sicherer Verbindung (SSL)', 'Errore di connessione sicura (SSL)', 'Erro de ligação segura (SSL)', ptBR='Erro de conexão segura (SSL)')
+s('diag_401', 'Session expired or key not valid (401)', 'Sesión caducada o clave no válida (401)', 'Session expirée ou clé invalide (401)', 'Sitzung abgelaufen oder Schlüssel ungültig (401)', 'Sessione scaduta o chiave non valida (401)', 'Sessão expirada ou chave inválida (401)')
+s('diag_403', 'Access denied (403)', 'Acceso denegado (403)', 'Accès refusé (403)', 'Zugriff verweigert (403)', 'Accesso negato (403)', 'Acesso negado (403)')
+s('diag_429', 'Too many requests: wait a few minutes (429)', 'Demasiadas consultas: espera unos minutos (429)', 'Trop de requêtes : attendez quelques minutes (429)', 'Zu viele Anfragen: warte ein paar Minuten (429)', 'Troppe richieste: attendi qualche minuto (429)', 'Demasiados pedidos: espere uns minutos (429)')
+s('diag_5xx', 'The service is failing (%1$s)', 'El servicio está fallando (%1$s)', 'Le service a un problème (%1$s)', 'Der Dienst hat Probleme (%1$s)', 'Il servizio ha problemi (%1$s)', 'O serviço está com falhas (%1$s)')
+s('diag_http', 'Unexpected response (%1$s)', 'Respuesta inesperada (%1$s)', 'Réponse inattendue (%1$s)', 'Unerwartete Antwort (%1$s)', 'Risposta inattesa (%1$s)', 'Resposta inesperada (%1$s)')
+s('diag_session_expired', 'Session expired: link the account again', 'Sesión caducada: vuelve a vincular la cuenta', 'Session expirée : reliez le compte', 'Sitzung abgelaufen: Konto neu verknüpfen', 'Sessione scaduta: ricollega l’account', 'Sessão expirada: volte a vincular a conta')
+s('diag_bad_key', 'User or key not valid', 'Usuario o clave no válidos', 'Utilisateur ou clé invalide', 'Benutzer oder Schlüssel ungültig', 'Utente o chiave non validi', 'Utilizador ou chave inválidos', ptBR='Usuário ou chave inválidos')
+s('diag_folders_unreadable', 'A folder could not be read (Android permission lost or SD card removed)', 'Alguna carpeta no se pudo leer (permiso de Android perdido o tarjeta sacada)', 'Un dossier n’a pas pu être lu (autorisation Android perdue ou carte SD retirée)', 'Ein Ordner konnte nicht gelesen werden (Android-Berechtigung weg oder SD-Karte entfernt)', 'Una cartella non è leggibile (permesso Android perso o scheda SD rimossa)', 'Uma pasta não pôde ser lida (permissão do Android perdida ou cartão SD retirado)')
+s('diag_private_repo', 'Versions are not visible (private repository)', 'No se ven las versiones (repositorio privado)', 'Versions non visibles (dépôt privé)', 'Versionen nicht sichtbar (privates Repository)', 'Versioni non visibili (repository privato)', 'Versões não visíveis (repositório privado)')
+s('diag_error', 'Error: %1$s', 'Error: %1$s', 'Erreur : %1$s', 'Fehler: %1$s', 'Errore: %1$s', 'Erro: %1$s')
+s('diag_steam_family', 'Steam Family', 'Familia de Steam', 'Famille Steam', 'Steam-Familie', 'Famiglia Steam', 'Família Steam')
+s('diag_use_steam', 'Library, hours, achievements and wishlist', 'Biblioteca, horas, logros y lista de deseos', 'Bibliothèque, heures, succès et liste de souhaits', 'Bibliothek, Stunden, Erfolge und Wunschliste', 'Libreria, ore, obiettivi e lista desideri', 'Biblioteca, horas, conquistas e lista de desejos')
+s('diag_use_family', 'Games shared by your family group', 'Juegos prestados por tu grupo familiar', 'Jeux partagés par votre groupe familial', 'Von deiner Familie geteilte Spiele', 'Giochi condivisi dal gruppo famiglia', 'Jogos partilhados pelo grupo familiar')
+s('diag_use_epic', 'Library and hours', 'Biblioteca y horas', 'Bibliothèque et heures', 'Bibliothek und Stunden', 'Libreria e ore', 'Biblioteca e horas')
+s('diag_use_emulators', 'ROM folders, ES-DE, RetroArch and Cocoon', 'Carpetas de ROMs, ES-DE, RetroArch y Cocoon', 'Dossiers ROM, ES-DE, RetroArch et Cocoon', 'ROM-Ordner, ES-DE, RetroArch und Cocoon', 'Cartelle ROM, ES-DE, RetroArch e Cocoon', 'Pastas de ROMs, ES-DE, RetroArch e Cocoon')
+s('diag_use_ra', 'Emulator achievements', 'Logros de emuladores', 'Succès des émulateurs', 'Emulator-Erfolge', 'Obiettivi degli emulatori', 'Conquistas de emuladores')
+s('diag_use_sgdb', 'Covers (with your key)', 'Carátulas (con tu clave)', 'Jaquettes (avec votre clé)', 'Cover (mit deinem Schlüssel)', 'Copertine (con la tua chiave)', 'Capas (com a sua chave)')
+s('diag_use_covers', 'Box covers', 'Carátulas de las cajas', 'Jaquettes des boîtes', 'Box-Cover', 'Copertine delle scatole', 'Capas das caixas')
+s('diag_use_metacritic', 'Press and user scores', 'Notas de prensa y usuarios', 'Notes presse et joueurs', 'Presse- und Nutzerwertungen', 'Voti di stampa e utenti', 'Notas da imprensa e utilizadores')
+s('diag_use_hltb', 'How long each game lasts', 'Cuánto dura cada juego', 'Durée de chaque jeu', 'Wie lange jedes Spiel dauert', 'Quanto dura ogni gioco', 'Quanto dura cada jogo')
+s('diag_use_wikidata', 'Genre, studio, year and names in other languages', 'Género, estudio, año y nombres en otros idiomas', 'Genre, studio, année et noms', 'Genre, Studio, Jahr und Namen', 'Genere, studio, anno e nomi', 'Gênero, estúdio, ano e nomes')
+s('diag_use_wikipedia', 'Covers of new games', 'Carátulas de juegos nuevos', 'Jaquettes des nouveaux jeux', 'Cover neuer Spiele', 'Copertine di giochi nuovi', 'Capas de jogos novos')
+s('diag_use_wishlist', 'Prices and price drop alerts', 'Precios y avisos de rebajas', 'Prix et alertes de baisse', 'Preise und Preisalarme', 'Prezzi e avvisi di sconto', 'Preços e avisos de descontos')
+s('diag_use_cheapshark', 'Other stores and all-time low', 'Otras tiendas y mínimo histórico', 'Autres boutiques et plus bas historique', 'Andere Shops und Tiefstpreis', 'Altri negozi e minimo storico', 'Outras lojas e mínimo histórico')
+s('diag_use_rates', 'Currency exchange', 'Cambio de moneda', 'Taux de change', 'Wechselkurse', 'Cambio valuta', 'Câmbio')
+s('diag_use_github', 'Repisa updates', 'Actualizaciones de Repisa', 'Mises à jour de Repisa', 'Repisa-Updates', 'Aggiornamenti di Repisa', 'Atualizações da Repisa')
+s('diag_wishlist_note', 'The wishlist check every 6 hours is approximate: Android may delay background tasks to save battery.', 'La revisión de la lista de deseos cada 6 horas es aproximada: Android puede retrasar las tareas en segundo plano para ahorrar batería.', 'La vérification toutes les 6 heures est approximative : Android peut retarder les tâches de fond pour économiser la batterie.', 'Die Prüfung alle 6 Stunden ist ungefähr: Android kann Hintergrundaufgaben zum Akkusparen verzögern.', 'Il controllo ogni 6 ore è approssimativo: Android può ritardare le attività in background per risparmiare batteria.', 'A verificação a cada 6 horas é aproximada: o Android pode atrasar tarefas em segundo plano para poupar bateria.')
+s('diag_folders', 'Folders', 'Carpetas', 'Dossiers', 'Ordner', 'Cartelle', 'Pastas')
+s('diag_no_folders', 'No folders chosen.', 'No hay carpetas elegidas.', 'Aucun dossier choisi.', 'Keine Ordner gewählt.', 'Nessuna cartella scelta.', 'Nenhuma pasta escolhida.')
+s('diag_folder_ok', 'access granted', 'acceso concedido', 'accès autorisé', 'Zugriff erlaubt', 'accesso concesso', 'acesso concedido')
+s('diag_folder_lost', 'no access: choose it again', 'sin acceso: vuelve a elegirla', 'pas d’accès : choisissez-le à nouveau', 'kein Zugriff: neu wählen', 'nessun accesso: sceglila di nuovo', 'sem acesso: escolha-a outra vez')
+s('diag_unidentified', 'Games not identified', 'Juegos sin identificar', 'Jeux non identifiés', 'Nicht erkannte Spiele', 'Giochi non identificati', 'Jogos não identificados')
+s('diag_unidentified_hint', 'Already searched in every source without luck. You can fix them from their card (Search cover / Edit details).', 'Ya se buscaron en todas las fuentes sin suerte. Puedes arreglarlos desde su ficha (Buscar carátula / Editar datos).', 'Déjà cherchés partout sans succès. Corrigez-les depuis leur fiche (Chercher une jaquette / Modifier les infos).', 'Überall gesucht, ohne Erfolg. Korrigiere sie in ihrer Karte (Cover suchen / Daten bearbeiten).', 'Già cercati ovunque senza fortuna. Puoi sistemarli dalla scheda (Cerca copertina / Modifica dati).', 'Já procurados em todas as fontes sem sorte. Pode corrigi-los na ficha (Procurar capa / Editar dados).')
+s('diag_no_cover', 'Without cover: %1$d', 'Sin carátula: %1$d', 'Sans jaquette : %1$d', 'Ohne Cover: %1$d', 'Senza copertina: %1$d', 'Sem capa: %1$d')
+s('diag_no_data', 'Without genre, year or studio: %1$d', 'Sin género, año ni estudio: %1$d', 'Sans genre, année ni studio : %1$d', 'Ohne Genre, Jahr oder Studio: %1$d', 'Senza genere, anno né studio: %1$d', 'Sem gênero, ano nem estúdio: %1$d', ptPT='Sem género, ano nem estúdio: %1$d')
+s('update_bad_signature', 'The download is not signed by Repisa: it was deleted and not installed.', 'La descarga no está firmada por Repisa: se ha borrado y no se instala.', 'Le téléchargement n’est pas signé par Repisa : il a été supprimé.', 'Der Download ist nicht von Repisa signiert: Er wurde gelöscht.', 'Il download non è firmato da Repisa: è stato eliminato.', 'A transferência não está assinada pela Repisa: foi apagada e não se instala.', ptBR='O download não está assinado pela Repisa: foi apagado e não será instalado.')
+s('setting_compact_list', 'Compact list', 'Lista compacta', 'Liste compacte', 'Kompakte Liste', 'Elenco compatto', 'Lista compacta')
+s('setting_compact_list_hint', 'Your library in rows (small box, name, system, status, score, achievements and hours) instead of boxes on shelves. Same shelves, sorting and controls.',
+  'Tu biblioteca en filas (caja pequeña, nombre, consola, estado, nota, logros y horas) en vez de cajas en repisas. Mismas repisas, orden y controles.',
+  'Ta bibliothèque en lignes (petite boîte, nom, console, statut, note, succès et heures) au lieu de boîtes sur des étagères. Mêmes étagères, tri et commandes.',
+  'Deine Bibliothek in Zeilen (kleine Hülle, Name, System, Status, Note, Erfolge und Stunden) statt Hüllen in Regalen. Gleiche Regale, Sortierung und Steuerung.',
+  'La tua libreria in righe (custodia piccola, nome, console, stato, voto, obiettivi e ore) invece di custodie sugli scaffali. Stessi scaffali, ordine e comandi.',
+  'A tua biblioteca em linhas (caixa pequena, nome, consola, estado, nota, conquistas e horas) em vez de caixas em prateleiras. Mesmas prateleiras, ordem e comandos.',
+  ptBR='Sua biblioteca em linhas (caixa pequena, nome, console, status, nota, conquistas e horas) em vez de caixas em prateleiras. Mesmas prateleiras, ordem e controles.')
+s('years_need_two', 'You only have games played in %1$d so far: when you have two different years, you can compare them here.', 'De momento solo tienes partidas de %1$d: cuando tengas dos años distintos, aquí podrás compararlos.', 'Pour l’instant, tu n’as joué qu’en %1$d : avec deux années différentes, tu pourras les comparer ici.', 'Bisher hast du nur %1$d gespielt: Mit zwei verschiedenen Jahren kannst du sie hier vergleichen.', 'Per ora hai partite solo del %1$d: con due anni diversi potrai confrontarli qui.', 'Por agora só tens jogos de %1$d: quando tiveres dois anos diferentes, poderás compará-los aqui.', ptBR='Por enquanto você só tem jogos de %1$d: quando tiver dois anos diferentes, poderá compará-los aqui.')
+s('recap_setting', 'Memories when you play again', 'Recuerdos al volver a jugar', 'Souvenirs en rejouant', 'Erinnerungen beim Weiterspielen', 'Ricordi quando torni a giocare', 'Lembranças ao voltar a jogar')
+s('recap_setting_hint', 'While you play, Repisa quietly takes a few screenshots of the game. Next time you open it, the bottom screen shows the best ones with their date and time (“Last time in…”), and then they are deleted. They never leave your console.',
+  'Mientras juegas, Repisa hace en silencio algunas capturas del juego. La próxima vez que lo abras, la pantalla de abajo te enseña las mejores con su fecha y hora («La última vez en…») y luego se borran. Nunca salen de tu consola.',
+  'Pendant que tu joues, Repisa prend discrètement quelques captures du jeu. La prochaine fois que tu l’ouvres, l’écran du bas montre les meilleures avec leur date et heure (« La dernière fois dans… »), puis elles sont effacées. Elles ne quittent jamais ta console.',
+  'Während du spielst, macht Repisa unauffällig ein paar Screenshots vom Spiel. Beim nächsten Start zeigt der untere Bildschirm die besten mit Datum und Uhrzeit („Zuletzt in…“), danach werden sie gelöscht. Sie verlassen nie deine Konsole.',
+  'Mentre giochi, Repisa fa in silenzio alcune catture del gioco. La prossima volta che lo apri, lo schermo in basso mostra le migliori con data e ora («L’ultima volta in…») e poi vengono cancellate. Non lasciano mai la tua console.',
+  'Enquanto jogas, a Repisa tira em silêncio algumas capturas do jogo. Da próxima vez que o abrires, o ecrã de baixo mostra as melhores com a data e a hora («Da última vez em…») e depois são apagadas. Nunca saem da tua consola.',
+  ptBR='Enquanto você joga, a Repisa tira em silêncio algumas capturas do jogo. Na próxima vez que você abrir, a tela de baixo mostra as melhores com data e hora («Da última vez em…») e depois elas são apagadas. Nunca saem do seu console.')
+s('recap_filter', 'Filter', 'Filtro', 'Filtre', 'Filter', 'Filtro', 'Filtro')
+s('recap_filter_bw', 'Black & white', 'Blanco y negro', 'Noir et blanc', 'Schwarzweiß', 'Bianco e nero', 'Preto e branco')
+s('recap_filter_sepia', 'Sepia', 'Sepia', 'Sépia', 'Sepia', 'Seppia', 'Sépia')
+s('recap_filter_vintage', 'Old photo', 'Foto antigua', 'Vieille photo', 'Altes Foto', 'Foto d’epoca', 'Foto antiga')
+s('recap_filter_color', 'Colour', 'Color', 'Couleur', 'Farbe', 'Colore', 'Cor', enGB='Colour', es419='Color')
+s('recap_needs_service', 'The screenshots are taken by Repisa’s accessibility service (the same one that closes games completely). Turn it on so Repisa can make memories.',
+  'Las capturas las hace el servicio de accesibilidad de Repisa (el mismo que cierra los juegos del todo). Actívalo para que Repisa pueda guardar recuerdos.',
+  'Les captures sont faites par le service d’accessibilité de Repisa (le même qui ferme complètement les jeux). Active-le pour que Repisa garde des souvenirs.',
+  'Die Screenshots macht der Bedienungshilfen-Dienst von Repisa (derselbe, der Spiele vollständig beendet). Schalte ihn ein, damit Repisa Erinnerungen speichern kann.',
+  'Le catture le fa il servizio di accessibilità di Repisa (lo stesso che chiude del tutto i giochi). Attivalo perché Repisa possa salvare i ricordi.',
+  'As capturas são feitas pelo serviço de acessibilidade da Repisa (o mesmo que fecha os jogos por completo). Ativa-o para a Repisa poder guardar lembranças.',
+  ptBR='As capturas são feitas pelo serviço de acessibilidade da Repisa (o mesmo que fecha os jogos por completo). Ative-o para a Repisa poder guardar lembranças.')
+s('recap_intro', 'Last time in', 'La última vez en', 'La dernière fois dans', 'Zuletzt in', 'L’ultima volta in', 'Da última vez em')
+s('price_by_country', 'Price by country', 'Precio por país', 'Prix par pays', 'Preis nach Land', 'Prezzo per paese', 'Preço por país')
+s('price_sorted', 'In %1$s · cheapest first', 'En %1$s · de más barato a más caro', 'En %1$s · du moins cher au plus cher', 'In %1$s · günstigste zuerst', 'In %1$s · dal più economico', 'Em %1$s · do mais barato ao mais caro')
+s('price_loading', 'Checking prices in %1$d countries…', 'Consultando precios en %1$d países…', 'Vérification des prix dans %1$d pays…', 'Preise in %1$d Ländern werden abgefragt…', 'Controllo dei prezzi in %1$d paesi…', 'Consultando preços em %1$d países…', ptPT='A consultar preços em %1$d países…')
+s('price_error', 'Prices could not be checked. Check your connection.', 'No se pudieron consultar los precios. Revisa la conexión.', 'Impossible de vérifier les prix. Vérifiez la connexion.', 'Preise konnten nicht abgefragt werden. Prüfe die Verbindung.', 'Impossibile controllare i prezzi. Controlla la connessione.', 'Não foi possível consultar os preços. Verifique a conexão.', ptPT='Não foi possível consultar os preços. Verifique a ligação.')
+s('price_retry', 'Retry', 'Reintentar', 'Réessayer', 'Erneut versuchen', 'Riprova', 'Tentar de novo')
+s('price_currency', 'Currency', 'Moneda', 'Devise', 'Währung', 'Valuta', 'Moeda')
+s('price_currency_auto', 'Automatic (%1$s)', 'Automática (%1$s)', 'Automatique (%1$s)', 'Automatisch (%1$s)', 'Automatica (%1$s)', 'Automática (%1$s)')
+s('price_currency_hint', 'Prices from other countries and stores are converted to this currency. Automatic uses your Steam store currency.', 'Los precios de otros países y tiendas se pasan a esta moneda. Automática usa la de tu tienda de Steam.', 'Les prix des autres pays et boutiques sont convertis dans cette devise. Automatique utilise celle de votre boutique Steam.', 'Preise anderer Länder und Shops werden in diese Währung umgerechnet. Automatisch nutzt die deines Steam-Shops.', 'I prezzi di altri paesi e negozi vengono convertiti in questa valuta. Automatica usa quella del tuo negozio Steam.', 'Os preços de outros países e lojas são convertidos para esta moeda. Automática usa a da sua loja Steam.')
+s('price_you', 'you', 'tú', 'vous', 'du', 'tu', 'você', ptPT='tu')
+s('price_cheapest', 'cheapest', 'más barato', 'le moins cher', 'am günstigsten', 'il più economico', 'mais barato')
+s('price_lowest_ever', 'All-time low (any store)', 'Mínimo histórico (cualquier tienda)', 'Plus bas historique (toutes boutiques)', 'Historischer Tiefstpreis (alle Shops)', 'Minimo storico (qualsiasi negozio)', 'Menor preço histórico (qualquer loja)')
+s('price_lowest_seen', 'Lowest seen by Repisa in your store', 'Mínimo visto por Repisa en tu tienda', 'Plus bas vu par Repisa dans votre boutique', 'Tiefstpreis, den Repisa in deinem Shop sah', 'Minimo visto da Repisa nel tuo negozio', 'Menor preço visto pela Repisa na sua loja')
+s('price_lowest_none', 'Nothing yet: Repisa writes down the price on every check.', 'Aún nada: Repisa anota el precio en cada revisión.', 'Rien pour l’instant : Repisa note le prix à chaque vérification.', 'Noch nichts: Repisa notiert den Preis bei jeder Prüfung.', 'Ancora niente: Repisa annota il prezzo a ogni controllo.', 'Nada ainda: a Repisa anota o preço a cada verificação.')
+s('price_stores', 'Steam vs Epic and other stores', 'Steam vs Epic y otras tiendas', 'Steam vs Epic et autres boutiques', 'Steam vs. Epic und andere Shops', 'Steam vs Epic e altri negozi', 'Steam vs Epic e outras lojas')
+s('price_stores_note', 'US prices (CheapShark)', 'Precios de EE. UU. (CheapShark)', 'Prix aux États-Unis (CheapShark)', 'US-Preise (CheapShark)', 'Prezzi USA (CheapShark)', 'Preços dos EUA (CheapShark)')
+s('price_not_sold', 'Not for sale', 'No está a la venta', 'Pas en vente', 'Nicht im Verkauf', 'Non in vendita', 'Não está à venda')
+s('price_history', 'Sale history', 'Historial de rebajas', 'Historique des promos', 'Rabattverlauf', 'Storico degli sconti', 'Histórico de promoções')
+s('price_history_none', 'The price hasn’t changed since Repisa started watching it.', 'El precio no ha cambiado desde que Repisa lo vigila.', 'Le prix n’a pas changé depuis que Repisa le surveille.', 'Der Preis hat sich nicht geändert, seit Repisa ihn beobachtet.', 'Il prezzo non è cambiato da quando Repisa lo osserva.', 'O preço não mudou desde que a Repisa o acompanha.')
+s('price_regular', 'regular price', 'precio normal', 'prix normal', 'Normalpreis', 'prezzo pieno', 'preço normal')
+s('price_checked', 'Last check: %1$s', 'Última comprobación: %1$s', 'Dernière vérification : %1$s', 'Zuletzt geprüft: %1$s', 'Ultimo controllo: %1$s', 'Última verificação: %1$s')
+s('price_sources', 'Prices from Steam, CheapShark and open.er-api.com (SteamDB doesn’t let other apps read its data).', 'Precios de Steam, CheapShark y open.er-api.com (SteamDB no deja que otras apps lean sus datos).', 'Prix de Steam, CheapShark et open.er-api.com (SteamDB ne permet pas aux autres apps de lire ses données).', 'Preise von Steam, CheapShark und open.er-api.com (SteamDB lässt andere Apps seine Daten nicht lesen).', 'Prezzi da Steam, CheapShark e open.er-api.com (SteamDB non permette ad altre app di leggere i suoi dati).', 'Preços da Steam, CheapShark e open.er-api.com (o SteamDB não deixa outras apps lerem os seus dados).')
+s('price_open_steam', 'View on Steam', 'Ver en Steam', 'Voir sur Steam', 'Auf Steam ansehen', 'Vedi su Steam', 'Ver na Steam')
+s('price_search_epic', 'Search on Epic', 'Buscar en Epic', 'Chercher sur Epic', 'Auf Epic suchen', 'Cerca su Epic', 'Procurar na Epic')
+s('price_cheapest_store', 'Buy cheapest (%1$s)', 'Comprar más barato (%1$s)', 'Acheter au moins cher (%1$s)', 'Am günstigsten kaufen (%1$s)', 'Compra al prezzo più basso (%1$s)', 'Comprar mais barato (%1$s)')
+s('goal_mark_done', 'Mark done', 'Marcar cumplido', 'Marquer atteint', 'Als erreicht markieren', 'Segna come fatto', 'Marcar cumprida', ptPT='Marcar cumprido')
+s('goal_undo', 'Undo', 'Deshacer', 'Annuler', 'Rückgängig', 'Annulla', 'Desfazer')
+s('goals_summary', '%1$d of %2$d done', '%1$d de %2$d cumplidos', '%1$d sur %2$d atteints', '%1$d von %2$d erreicht', '%1$d di %2$d raggiunti', '%1$d de %2$d cumpridas', ptPT='%1$d de %2$d cumpridos')
+s('goal_finish', 'Finish games', 'Terminar juegos', 'Finir des jeux', 'Spiele beenden', 'Finire giochi', 'Terminar jogos')
+s('goal_complete', 'Get to 100%', 'Completar al 100 %', 'Finir à 100 %', '100 % schaffen', 'Completare al 100%', 'Completar 100%')
+s('goal_platinum', 'Get platinums', 'Conseguir platinos', 'Obtenir des platines', 'Platin holen', 'Ottenere platini', 'Conseguir platinas')
+s('goal_backlog', 'Start backlog games', 'Empezar pendientes', 'Entamer des jeux en attente', 'Backlog anfangen', 'Iniziare i pendenti', 'Começar pendentes')
+s('goal_genres', 'Try different genres', 'Probar géneros distintos', 'Essayer des genres', 'Genres ausprobieren', 'Provare generi diversi', 'Experimentar gêneros', ptPT='Experimentar géneros')
+s('goal_rate', 'Rate games', 'Calificar juegos', 'Noter des jeux', 'Spiele bewerten', 'Valutare giochi', 'Avaliar jogos')
+s('goal_new', 'Play new games', 'Estrenar juegos', 'Découvrir des jeux', 'Neue Spiele spielen', 'Giocare giochi nuovi', 'Estrear jogos')
+s('goal_finish_hint', 'Counts each game you mark as Finished or 100% in that period.', 'Cuenta cada juego que marques como Terminado o al 100 % en ese periodo.', 'Compte chaque jeu marqué Terminé ou 100 % dans la période.', 'Zählt jedes Spiel, das du im Zeitraum als Beendet oder 100 % markierst.', 'Conta ogni gioco segnato Finito o 100% nel periodo.', 'Conta cada jogo marcado como Terminado ou 100% no período.')
+s('goal_complete_hint', 'Counts each game you mark as 100% in that period.', 'Cuenta cada juego que marques al 100 % en ese periodo.', 'Compte chaque jeu marqué 100 % dans la période.', 'Zählt jedes Spiel, das du im Zeitraum als 100 % markierst.', 'Conta ogni gioco segnato 100% nel periodo.', 'Conta cada jogo marcado como 100% no período.')
+s('goal_platinum_hint', 'Counts the platinums (all achievements) you get in that period.', 'Cuenta los platinos (todos los logros) que consigas en ese periodo.', 'Compte les platines (tous les succès) obtenues dans la période.', 'Zählt die Platin-Trophäen (alle Erfolge) im Zeitraum.', 'Conta i platini (tutti gli obiettivi) ottenuti nel periodo.', 'Conta as platinas (todas as conquistas) obtidas no período.')
+s('goal_backlog_hint', 'Counts each Backlog game you start (it stops being Backlog) in that period.', 'Cuenta cada juego Pendiente que empieces (deja de estar Pendiente) en ese periodo.', 'Compte chaque jeu en attente que vous commencez dans la période.', 'Zählt jedes Backlog-Spiel, das du im Zeitraum anfängst.', 'Conta ogni gioco in attesa che inizi nel periodo.', 'Conta cada jogo pendente que você começa no período.')
+s('goal_genres_hint', 'Counts the different genres of the games you play in that period.', 'Cuenta los géneros distintos de los juegos que juegues en ese periodo.', 'Compte les genres différents des jeux joués dans la période.', 'Zählt die verschiedenen Genres der im Zeitraum gespielten Spiele.', 'Conta i generi diversi dei giochi giocati nel periodo.', 'Conta os gêneros diferentes dos jogos jogados no período.', ptPT='Conta os géneros diferentes dos jogos jogados no período.')
+s('goal_rate_hint', 'Counts the games you rate in that period.', 'Cuenta los juegos que califiques en ese periodo.', 'Compte les jeux notés dans la période.', 'Zählt die im Zeitraum bewerteten Spiele.', 'Conta i giochi valutati nel periodo.', 'Conta os jogos avaliados no período.')
+s('goal_new_hint', 'Counts the games you play for the first time in that period.', 'Cuenta los juegos que juegues por primera vez en ese periodo.', 'Compte les jeux joués pour la première fois dans la période.', 'Zählt die im Zeitraum zum ersten Mal gespielten Spiele.', 'Conta i giochi giocati per la prima volta nel periodo.', 'Conta os jogos jogados pela primeira vez no período.')
+s('goal_year', 'In %1$d', 'En %1$d', 'En %1$d', '%1$d', 'Nel %1$d', 'Em %1$d')
+s('goal_month', 'This month', 'Este mes', 'Ce mois-ci', 'Diesen Monat', 'Questo mese', 'Este mês')
+s('goal_week', 'This week', 'Esta semana', 'Cette semaine', 'Diese Woche', 'Questa settimana', 'Esta semana')
+s('goal_always', 'No time limit', 'Sin límite de tiempo', 'Sans limite de temps', 'Ohne Zeitlimit', 'Senza limite di tempo', 'Sem limite de tempo')
+s('goal_what', 'What?', '¿Qué?', 'Quoi ?', 'Was?', 'Cosa?', 'O quê?')
+s('goal_how_many', 'How many?', '¿Cuántos?', 'Combien ?', 'Wie viele?', 'Quanti?', 'Quantos?')
+s('goal_when', 'When?', '¿Cuándo?', 'Quand ?', 'Wann?', 'Quando?', 'Quando?')
+s('goal_left', '%1$d to go', 'faltan %1$d', 'encore %1$d', 'noch %1$d', 'ne mancano %1$d', 'faltam %1$d')
+s('goal_completed', 'Done!', '¡Cumplido!', 'Atteint !', 'Geschafft!', 'Fatto!', 'Cumprida!', ptPT='Cumprido!')
+s('goal_done', 'Goal achieved: %1$s (%2$d)', 'Objetivo cumplido: %1$s (%2$d)', 'Objectif atteint : %1$s (%2$d)', 'Ziel erreicht: %1$s (%2$d)', 'Obiettivo raggiunto: %1$s (%2$d)', 'Meta cumprida: %1$s (%2$d)', ptPT='Objetivo cumprido: %1$s (%2$d)')
+s('goal_delete_confirm', 'Delete the goal «%1$s»?', '¿Borrar el objetivo «%1$s»?', "Supprimer l'objectif « %1$s » ?", 'Ziel „%1$s“ löschen?', "Eliminare l'obiettivo «%1$s»?", 'Apagar a meta «%1$s»?', ptPT='Apagar o objetivo «%1$s»?')
+
+s("menu_storage", "Storage", "Almacenamiento", "Stockage", "Speicher", "Archiviazione", "Armazenamento")
+s("tour_storage_b", "See what takes up space on your console and which finished or forgotten games you could delete to make room (your saves and your data stay).",
+  "Mira qué ocupa espacio en tu consola y qué juegos terminados u olvidados podrías borrar para hacer sitio (tus partidas guardadas y tus datos se quedan).",
+  "Voyez ce qui prend de la place sur votre console et quels jeux terminés ou oubliés vous pourriez supprimer (vos sauvegardes et vos données restent).",
+  "Sieh, was auf deiner Konsole Platz belegt und welche beendeten oder vergessenen Spiele du löschen könntest (Spielstände und Daten bleiben).",
+  "Guarda cosa occupa spazio sulla console e quali giochi finiti o dimenticati potresti eliminare (salvataggi e dati restano).",
+  "Veja o que ocupa espaço no seu console e quais jogos terminados ou esquecidos você poderia apagar (seus saves e dados ficam).",
+  ptPT="Veja o que ocupa espaço na sua consola e que jogos terminados ou esquecidos poderia apagar (os seus saves e dados ficam).")
+s("menu_storage_sub", "What takes up space and games you could archive", "Qué ocupa espacio y juegos que podrías archivar",
+  "Ce qui prend de la place et jeux à archiver", "Was Platz belegt und Spiele zum Archivieren", "Cosa occupa spazio e giochi da archiviare",
+  "O que ocupa espaço e jogos que você poderia arquivar", ptPT="O que ocupa espaço e jogos que poderia arquivar")
+s("storage_title", "Your console's storage", "Almacenamiento de tu consola", "Stockage de votre console", "Speicher deiner Konsole",
+  "Archiviazione della tua console", "Armazenamento do seu console", ptPT="Armazenamento da sua consola")
+s("storage_measuring_start", "Measuring your games…", "Midiendo tus juegos…", "Mesure de vos jeux…", "Spiele werden gemessen …",
+  "Misurazione dei giochi…", "Medindo seus jogos…", ptPT="A medir os seus jogos…")
+s("storage_measuring", "Measuring… %1$d/%2$d", "Midiendo… %1$d/%2$d", "Mesure… %1$d/%2$d", "Messe … %1$d/%2$d", "Misurazione… %1$d/%2$d",
+  "Medindo… %1$d/%2$d", ptPT="A medir… %1$d/%2$d")
+s("storage_used", "%1$s used of %2$s", "%1$s usados de %2$s", "%1$s utilisés sur %2$s", "%1$s von %2$s belegt", "%1$s usati su %2$s",
+  "%1$s usados de %2$s")
+s("storage_volume", "%1$s: %2$s of %3$s", "%1$s: %2$s de %3$s", "%1$s : %2$s sur %3$s", "%1$s: %2$s von %3$s", "%1$s: %2$s su %3$s",
+  "%1$s: %2$s de %3$s")
+s("storage_other_systems", "Other systems", "Otros sistemas", "Autres systèmes", "Andere Systeme", "Altri sistemi", "Outros sistemas")
+s("storage_pc", "PC games (GameNative)", "Juegos de PC (GameNative)", "Jeux PC (GameNative)", "PC-Spiele (GameNative)",
+  "Giochi PC (GameNative)", "Jogos de PC (GameNative)")
+s("storage_apps", "Emulators", "Emuladores", "Émulateurs", "Emulatoren", "Emulatori", "Emuladores")
+s("storage_other", "System and other files", "Sistema y otros archivos", "Système et autres fichiers", "System und andere Dateien",
+  "Sistema e altri file", "Sistema e outros arquivos", ptPT="Sistema e outros ficheiros")
+s("storage_free", "Free", "Disponible", "Libre", "Frei", "Libero", "Livre")
+s("storage_need_access", "To know how much PC games (GameNative) and emulators take up, Repisa needs “Usage access” (the same as for play time).",
+  "Para saber cuánto ocupan los juegos de PC (GameNative) y los emuladores, Repisa necesita «Acceso a datos de uso» (el mismo que para el tiempo de juego).",
+  "Pour savoir combien occupent les jeux PC (GameNative) et les émulateurs, Repisa a besoin de « Accès aux données d'utilisation ».",
+  "Um zu wissen, wie viel PC-Spiele (GameNative) und Emulatoren belegen, braucht Repisa „Zugriff auf Nutzungsdaten“.",
+  "Per sapere quanto occupano i giochi PC (GameNative) e gli emulatori, Repisa ha bisogno di «Accesso ai dati di utilizzo».",
+  "Para saber quanto ocupam os jogos de PC (GameNative) e os emuladores, o Repisa precisa de «Acesso aos dados de uso».",
+  ptPT="Para saber quanto ocupam os jogos de PC (GameNative) e os emuladores, o Repisa precisa de «Acesso aos dados de utilização».")
+s("storage_grant", "Grant", "Conceder", "Autoriser", "Erlauben", "Concedi", "Conceder")
+s("storage_unknown", "%1$d emulator games couldn't be measured (RetroArch path or folder without permission).",
+  "%1$d juegos de emulador no se pudieron medir (ruta de RetroArch o carpeta sin permiso).",
+  "%1$d jeux d'émulateur n'ont pas pu être mesurés (chemin RetroArch ou dossier sans autorisation).",
+  "%1$d Emulatorspiele konnten nicht gemessen werden (RetroArch-Pfad oder Ordner ohne Berechtigung).",
+  "%1$d giochi per emulatore non sono stati misurati (percorso di RetroArch o cartella senza permesso).",
+  "%1$d jogos de emulador não puderam ser medidos (caminho do RetroArch ou pasta sem permissão).")
+s("storage_rescan", "Measure again", "Volver a medir", "Mesurer à nouveau", "Erneut messen", "Misura di nuovo", "Medir de novo")
+s("storage_suggest_title", "Games you could archive", "Juegos que podrías archivar", "Jeux que vous pourriez archiver",
+  "Spiele, die du archivieren könntest", "Giochi che potresti archiviare", "Jogos que você poderia arquivar", ptPT="Jogos que poderia arquivar")
+s("storage_actions_hint", "Three different things: «Hide from the shelf» (on the game page) deletes nothing; «Delete ROM» (here) deletes the game's files to make room — never its saves, and Repisa keeps your rating, hours and achievements (it moves to «No longer here»); PC games are uninstalled from GameNative.",
+  "Tres cosas distintas: «Quitar de la repisa» (en la ficha) no borra nada; «Borrar ROM» (aquí) borra los archivos del juego para hacer sitio, nunca sus partidas guardadas, y Repisa guarda tu nota, horas y logros (pasa a «Ya no están»); los juegos de PC se desinstalan desde GameNative.",
+  "Trois choses différentes : « Retirer de l'étagère » (fiche) ne supprime rien ; « Supprimer la ROM » (ici) supprime les fichiers du jeu — jamais ses sauvegardes — et Repisa garde votre note, vos heures et succès (il passe dans « Plus là ») ; les jeux PC se désinstallent depuis GameNative.",
+  "Drei verschiedene Dinge: „Aus dem Regal nehmen“ (Spielseite) löscht nichts; „ROM löschen“ (hier) löscht die Spieldateien – nie die Spielstände – und Repisa behält Bewertung, Stunden und Erfolge (es kommt zu „Nicht mehr da“); PC-Spiele deinstallierst du in GameNative.",
+  "Tre cose diverse: «Togli dalla mensola» (scheda) non cancella nulla; «Elimina ROM» (qui) cancella i file del gioco — mai i salvataggi — e Repisa tiene voto, ore e obiettivi (passa a «Non più qui»); i giochi PC si disinstallano da GameNative.",
+  "Três coisas diferentes: «Tirar da prateleira» (na ficha) não apaga nada; «Apagar ROM» (aqui) apaga os arquivos do jogo — nunca os saves — e o Repisa guarda sua nota, horas e conquistas (vai para «Não estão mais aqui»); jogos de PC se desinstalam pelo GameNative.",
+  ptPT="Três coisas diferentes: «Tirar da prateleira» (na ficha) não apaga nada; «Apagar ROM» (aqui) apaga os ficheiros do jogo — nunca os saves — e o Repisa guarda a sua nota, horas e conquistas (passa para «Já não estão cá»); os jogos de PC desinstalam-se no GameNative.")
+s("storage_suggest_none", "Nothing to suggest: no finished, abandoned, unstarted or long-unplayed emulator game takes up much space.",
+  "Nada que proponer: ningún juego de emulador terminado, abandonado, sin empezar o sin jugar hace mucho ocupa bastante.",
+  "Rien à proposer : aucun jeu d'émulateur terminé, abandonné, non commencé ou délaissé n'occupe beaucoup de place.",
+  "Nichts vorzuschlagen: kein beendetes, abgebrochenes, nicht begonnenes oder lange nicht gespieltes Emulatorspiel belegt viel Platz.",
+  "Niente da proporre: nessun gioco per emulatore finito, abbandonato, non iniziato o non giocato da tempo occupa molto.",
+  "Nada a sugerir: nenhum jogo de emulador terminado, abandonado, não iniciado ou parado há muito ocupa bastante.")
+s("storage_recoverable", "Space you could recover: %1$s", "Espacio que podrías recuperar: %1$s", "Espace récupérable : %1$s",
+  "Platz, den du freimachen könntest: %1$s", "Spazio recuperabile: %1$s", "Espaço que você poderia liberar: %1$s", ptPT="Espaço que poderia libertar: %1$s")
+s("storage_reason_dupe", "repeated copy (you also have %1$s)", "copia repetida (también tienes %1$s)", "copie en double (vous avez aussi %1$s)",
+  "doppelte Kopie (du hast auch %1$s)", "copia doppia (hai anche %1$s)", "cópia repetida (você também tem %1$s)", ptPT="cópia repetida (também tem %1$s)")
+s("storage_reason_completed", "100% done", "al 100 %", "à 100 %", "zu 100 %", "al 100%", "100%")
+s("storage_reason_finished", "finished", "terminado", "terminé", "beendet", "finito", "terminado")
+s("storage_reason_abandoned", "dropped", "abandonado", "abandonné", "abgebrochen", "abbandonato", "abandonado")
+s("storage_reason_idle", "not played for %1$d days", "sin jugar hace %1$d días", "pas joué depuis %1$d jours", "seit %1$d Tagen nicht gespielt",
+  "non giocato da %1$d giorni", "sem jogar há %1$d dias")
+s("storage_reason_unstarted", "never started", "sin empezar", "jamais commencé", "nie begonnen", "mai iniziato", "nunca iniciado")
+s("storage_open", "Page", "Ficha", "Fiche", "Seite", "Scheda", "Ficha")
+s("storage_delete_rom", "Delete ROM", "Borrar ROM", "Supprimer la ROM", "ROM löschen", "Elimina ROM", "Apagar ROM")
+s("storage_delete_title", "Delete the ROM of %1$s", "Borrar la ROM de %1$s", "Supprimer la ROM de %1$s", "ROM von %1$s löschen",
+  "Eliminare la ROM di %1$s", "Apagar a ROM de %1$s")
+s("storage_delete_body", "These files (%1$s) will be deleted from your console:", "Se borrarán de tu consola estos archivos (%1$s):",
+  "Ces fichiers (%1$s) seront supprimés de votre console :", "Diese Dateien (%1$s) werden von deiner Konsole gelöscht:",
+  "Questi file (%1$s) verranno eliminati dalla console:", "Estes arquivos (%1$s) serão apagados do seu console:",
+  ptPT="Estes ficheiros (%1$s) serão apagados da sua consola:")
+s("storage_delete_safe", "Your saves aren't touched. Your rating, notes, hours and achievements stay in Repisa: the game moves to «No longer here» and comes back with everything if you download it again.",
+  "Tus partidas guardadas no se tocan. Tu nota, notas, horas y logros se quedan en Repisa: el juego pasa a «Ya no están» y vuelve con todo si lo descargas otra vez.",
+  "Vos sauvegardes ne sont pas touchées. Votre note, vos notes, heures et succès restent dans Repisa : le jeu passe dans « Plus là » et revient avec tout si vous le retéléchargez.",
+  "Deine Spielstände bleiben unberührt. Bewertung, Notizen, Stunden und Erfolge bleiben in Repisa: Das Spiel kommt zu „Nicht mehr da“ und kehrt mit allem zurück, wenn du es erneut lädst.",
+  "I salvataggi non vengono toccati. Voto, note, ore e obiettivi restano in Repisa: il gioco passa a «Non più qui» e torna con tutto se lo riscarichi.",
+  "Seus saves não são tocados. Sua nota, notas, horas e conquistas ficam no Repisa: o jogo vai para «Não estão mais aqui» e volta com tudo se você baixá-lo de novo.",
+  ptPT="Os seus saves não são tocados. A sua nota, notas, horas e conquistas ficam no Repisa: o jogo passa para «Já não estão cá» e volta com tudo se o descarregar outra vez.")
+s("storage_blocked", "This game's folder has saves inside, so Repisa won't delete it (delete it yourself if you're sure).",
+  "La carpeta de este juego tiene partidas guardadas dentro, así que Repisa no la borra (bórrala tú si estás seguro).",
+  "Le dossier de ce jeu contient des sauvegardes, Repisa ne le supprime donc pas (supprimez-le vous-même si vous êtes sûr).",
+  "Der Ordner dieses Spiels enthält Spielstände, daher löscht Repisa ihn nicht (lösche ihn selbst, wenn du sicher bist).",
+  "La cartella di questo gioco contiene salvataggi, quindi Repisa non la elimina (eliminala tu se sei sicuro).",
+  "A pasta deste jogo tem saves dentro, então o Repisa não a apaga (apague você mesmo se tiver certeza).",
+  ptPT="A pasta deste jogo tem saves lá dentro, por isso o Repisa não a apaga (apague-a você se tiver a certeza).")
+s("storage_delete_confirm", "Delete ROM", "Borrar ROM", "Supprimer la ROM", "ROM löschen", "Elimina ROM", "Apagar ROM")
+s("storage_deleted", "%1$s deleted: %2$s freed", "%1$s borrado: %2$s liberados", "%1$s supprimé : %2$s libérés", "%1$s gelöscht: %2$s frei",
+  "%1$s eliminato: %2$s liberati", "%1$s apagado: %2$s liberados")
+s("storage_delete_failed", "Couldn't delete %1$s (Repisa doesn't have permission to delete in that folder).",
+  "No se pudo borrar %1$s (Repisa no tiene permiso para borrar en esa carpeta).",
+  "Impossible de supprimer %1$s (Repisa n'a pas l'autorisation dans ce dossier).",
+  "%1$s konnte nicht gelöscht werden (Repisa darf in diesem Ordner nicht löschen).",
+  "Impossibile eliminare %1$s (Repisa non ha il permesso in quella cartella).",
+  "Não foi possível apagar %1$s (o Repisa não tem permissão para apagar nessa pasta).")
+
 s("menu_collections", "Collections", "Colecciones", "Collections", "Sammlungen", "Collezioni", "Coleções")
 s("menu_collections_sub", "Your own shelves: see, add, remove, delete", "Tus repisas propias: ver, añadir, quitar y borrar",
   "Vos étagères : voir, ajouter, retirer, supprimer", "Eigene Regale: ansehen, hinzufügen, entfernen, löschen",
@@ -1381,12 +1907,12 @@ s("share_failed", "Couldn't save the image", "No se pudo guardar la imagen", "Im
 s("wish_shelf", "Wishlist", "Lista de deseos", "Liste de souhaits", "Wunschliste", "Lista dei desideri", "Lista de desejos")
 s("wish_on_sale", "%1$d on sale", "%1$d en oferta", "%1$d en promo", "%1$d im Angebot", "%1$d in offerta", "%1$d em promoção")
 s("wish_no_price", "No price yet", "Sin precio", "Pas de prix", "Kein Preis", "Senza prezzo", "Sem preço")
-s("wish_desc", "Your Steam wishlist as a shelf of its own, with the current price of each game. Tapping a box opens its store page.",
-  "Tu lista de deseos de Steam en una repisa propia, con el precio actual de cada juego. Al tocar una caja se abre su página de la tienda.",
-  "Votre liste de souhaits Steam sur une étagère à part, avec le prix actuel de chaque jeu. Touchez une boîte pour ouvrir sa page du magasin.",
-  "Deine Steam-Wunschliste als eigenes Regal mit dem aktuellen Preis jedes Spiels. Antippen öffnet die Shopseite.",
-  "La tua lista dei desideri di Steam in uno scaffale tutto suo, con il prezzo attuale di ogni gioco. Tocca una scatola per aprire la pagina del negozio.",
-  "Sua lista de desejos da Steam numa estante própria, com o preço atual de cada jogo. Tocar numa caixa abre a página da loja.")
+s("wish_desc", "Your Steam wishlist as a shelf of its own, with the current price of each game. Tapping a box opens its card with prices by country, all-time low and other stores.",
+  "Tu lista de deseos de Steam en una repisa propia, con el precio actual de cada juego. Al tocar una caja se abre su ficha con el precio por país, el mínimo histórico y otras tiendas.",
+  "Votre liste de souhaits Steam sur une étagère à part, avec le prix actuel de chaque jeu. Touchez une boîte pour ouvrir sa fiche avec le prix par pays, le plus bas historique et d'autres boutiques.",
+  "Deine Steam-Wunschliste als eigenes Regal mit dem aktuellen Preis jedes Spiels. Antippen öffnet die Karte mit Preisen nach Land, Tiefstpreis und anderen Shops.",
+  "La tua lista dei desideri di Steam in uno scaffale tutto suo, con il prezzo attuale di ogni gioco. Tocca una scatola per aprire la scheda con prezzi per paese, minimo storico e altri negozi.",
+  "Sua lista de desejos da Steam numa estante própria, com o preço atual de cada jogo. Tocar numa caixa abre a ficha com preço por país, menor preço histórico e outras lojas.")
 s("wish_show", "Show the wishlist shelf", "Mostrar la repisa de la lista de deseos", "Afficher l'étagère de la liste de souhaits",
   "Wunschlisten-Regal anzeigen", "Mostra lo scaffale della lista dei desideri", "Mostrar a estante da lista de desejos")
 s("wish_alerts", "Notify me when a price drops", "Avisarme cuando baje un precio", "M'avertir quand un prix baisse", "Benachrichtigen, wenn ein Preis sinkt",
@@ -1439,6 +1965,18 @@ s("field_tap_to_write", "Press to type", "Pulsa para escribir", "Appuyez pour é
   ptPT="Prima para escrever")
 
 
+s("status_colors", "Status colors", "Colores de los estados", "Couleurs des statuts", "Farben der Status", "Colori degli stati", "Cores dos status",
+  ptPT="Cores dos estados")
+s("status_colors_hint", "Tap a status to choose its color with the color wheel (or type its code). It changes the ribbon on the boxes, the game page, the statistics… everywhere.",
+  "Toca un estado para elegir su color con la rueda (o escribe su código). Cambia la cinta de las cajas, la ficha, las estadísticas… en todas partes.",
+  "Touchez un statut pour choisir sa couleur avec la roue (ou tapez son code). Cela change le ruban des boîtes, la fiche, les statistiques… partout.",
+  "Tippe auf einen Status, um seine Farbe mit dem Farbrad zu wählen (oder gib den Code ein). Das ändert das Band auf den Hüllen, die Spielseite, die Statistiken … überall.",
+  "Tocca uno stato per sceglierne il colore con la ruota (o scrivi il codice). Cambia il nastro sulle custodie, la scheda, le statistiche… ovunque.",
+  "Toque um status para escolher a cor na roda (ou digite o código). Muda a faixa das caixas, a ficha, as estatísticas… em todo lugar.",
+  ptPT="Toque num estado para escolher a cor na roda (ou escreva o código). Muda a faixa das caixas, a ficha, as estatísticas… em todo o lado.")
+s("status_color_default", "default", "de serie", "par défaut", "Standard", "predefinito", "padrão")
+s("status_colors_reset", "Back to the default colors", "Volver a los colores de serie", "Revenir aux couleurs par défaut",
+  "Standardfarben wiederherstellen", "Torna ai colori predefiniti", "Voltar às cores padrão", ptPT="Voltar às cores predefinidas")
 s("theme_custom", "Custom", "Personalizado", "Personnalisé", "Eigenes", "Personalizzato", "Personalizado")
 s("theme_custom_hint", "Choose a texture and the colors of the wall, the shelves and the light. Changes apply at once.",
   "Elige una textura y los colores de la pared, las baldas y la luz. Los cambios se aplican al momento.",
@@ -1984,6 +2522,9 @@ s("theme_image_tint", "Light color filter: %1$d %%", "Filtro del color de la luz
   "Lichtfarbfilter: %1$d %%", "Filtro colore della luce: %1$d %%", "Filtro da cor da luz: %1$d %%", enGB="Light colour filter: %1$d %%")
 s("theme_color_plaque", "Plaque color", "Color de las placas", "Couleur des plaques", "Farbe der Schilder", "Colore delle targhe",
   "Cor das placas", enGB="Plaque colour")
+s("color_hex", "Color code", "Código del color", "Code couleur", "Farbcode", "Codice colore", "Código da cor")
+s("color_hex_hint", "6 digits, e.g. FF66E0", "6 cifras, p. ej. FF66E0", "6 chiffres, ex. FF66E0", "6 Stellen, z. B. FF66E0",
+  "6 cifre, es. FF66E0", "6 dígitos, ex.: FF66E0")
 s("color_brightness", "Brightness", "Brillo", "Luminosité", "Helligkeit", "Luminosità", "Brilho")
 s("theme_image_failed", "Couldn't read that image.", "No se pudo leer esa imagen.", "Impossible de lire cette image.", "Das Bild konnte nicht gelesen werden.",
   "Impossibile leggere l'immagine.", "Não foi possível ler essa imagem.")
@@ -2019,15 +2560,15 @@ s("forcestop_failed", "Couldn't press “Force stop” this time: the game may s
   "Questa volta non è stato possibile premere «Termina»: il gioco potrebbe essere ancora in background.",
   "Desta vez não foi possível tocar em “Forçar parada”: o jogo pode continuar em segundo plano.",
   ptPT="Desta vez não foi possível tocar em “Forçar paragem”: o jogo pode continuar em segundo plano.")
-s("forcestop_service_label", "Repisa – close games", "Repisa – cerrar juegos", "Repisa – fermer les jeux", "Repisa – Spiele beenden",
-  "Repisa – chiudi giochi", "Repisa – fechar jogos")
-s("forcestop_service_description", "Only when you close a game from Repisa: opens its app info for a moment and presses “Force stop” so it closes completely. It doesn't read or do anything else.",
-  "Solo cuando cierras un juego desde Repisa: abre un instante la información de su app y pulsa «Forzar detención» para cerrarlo del todo. No lee ni hace nada más.",
-  "Seulement quand vous fermez un jeu depuis Repisa : ouvre un instant les infos de son app et appuie sur « Forcer l'arrêt » pour le fermer complètement. Il ne lit ni ne fait rien d'autre.",
-  "Nur wenn du ein Spiel aus Repisa schließt: öffnet kurz seine App-Info und drückt „Stopp erzwingen“, damit es ganz beendet wird. Es liest und tut sonst nichts.",
-  "Solo quando chiudi un gioco da Repisa: apre un attimo le info della sua app e preme «Termina» per chiuderlo del tutto. Non legge né fa altro.",
-  "Só quando você fecha um jogo pelo Repisa: abre por um instante as informações do app e toca em “Forçar parada” para fechá-lo por completo. Não lê nem faz mais nada.",
-  ptPT="Só quando fecha um jogo pelo Repisa: abre por um instante as informações da app e toca em “Forçar paragem” para a fechar por completo. Não lê nem faz mais nada.")
+s("forcestop_service_label", "Repisa – close games and memories", "Repisa – cerrar juegos y recuerdos", "Repisa – fermer les jeux et souvenirs",
+  "Repisa – Spiele beenden und Erinnerungen", "Repisa – chiudi giochi e ricordi", "Repisa – fechar jogos e lembranças")
+s("forcestop_service_description", "When you close a game from Repisa: opens its app info for a moment and presses “Force stop” so it closes completely. With “Memories when you play again” on, it also takes a few screenshots of the game while you play; they stay on your console and are deleted once shown. It doesn't do anything else.",
+  "Cuando cierras un juego desde Repisa: abre un instante la información de su app y pulsa «Forzar detención» para cerrarlo del todo. Con «Recuerdos al volver a jugar» activado, también hace algunas capturas del juego mientras juegas; se quedan en tu consola y se borran al enseñártelas. No hace nada más.",
+  "Quand vous fermez un jeu depuis Repisa : ouvre un instant les infos de son app et appuie sur « Forcer l'arrêt » pour le fermer complètement. Avec « Souvenirs en rejouant » activé, il prend aussi quelques captures du jeu pendant que vous jouez ; elles restent sur votre console et sont effacées une fois montrées. Il ne fait rien d'autre.",
+  "Wenn du ein Spiel aus Repisa schließt: öffnet kurz seine App-Info und drückt „Stopp erzwingen“, damit es ganz beendet wird. Mit „Erinnerungen beim Weiterspielen“ macht er beim Spielen auch ein paar Screenshots; sie bleiben auf deiner Konsole und werden nach dem Anzeigen gelöscht. Sonst tut er nichts.",
+  "Quando chiudi un gioco da Repisa: apre per un attimo le info della sua app e preme «Arresto forzato» per chiuderlo del tutto. Con «Ricordi quando torni a giocare» attivo, fa anche alcune catture del gioco mentre giochi; restano sulla tua console e vengono cancellate dopo averle mostrate. Non fa nient'altro.",
+  "Quando fechas um jogo a partir da Repisa: abre por um instante as informações da app e carrega em «Forçar paragem» para o fechar por completo. Com «Lembranças ao voltar a jogar» ativo, também tira algumas capturas do jogo enquanto jogas; ficam na tua consola e são apagadas depois de mostradas. Não faz mais nada.",
+  ptBR="Quando você fecha um jogo pela Repisa: abre por um instante as informações do app e toca em «Forçar parada» para fechá-lo por completo. Com «Lembranças ao voltar a jogar» ativo, também tira algumas capturas do jogo enquanto você joga; elas ficam no seu console e são apagadas depois de mostradas. Não faz mais nada.")
 s("companion_float", "Floating", "Flotante", "Flottant", "Schwebend", "Fluttuante", "Flutuante")
 s("companion_close_game", "Close game", "Cerrar juego", "Fermer le jeu", "Spiel beenden", "Chiudi gioco", "Fechar jogo")
 s("companion_float_permission",
@@ -2141,7 +2682,8 @@ GENRES = [
 for i, (_, en, es, fr, de, it, pt) in enumerate(GENRES):
     s(f"genre_{i}", en, es, fr, de, it, pt)
 
-PLURALS = {"games_count": ("games_count_one", "games_count_other")}
+PLURALS = {"games_count": ("games_count_one", "games_count_other"),
+           "diag_req": ("diag_req_one", "diag_req_other"), "diag_fail": ("diag_fail_one", "diag_fail_other")}
 
 
 def esc(t: str) -> str:

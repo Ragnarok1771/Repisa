@@ -37,11 +37,13 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -147,7 +149,7 @@ fun CriteriaEditor(
                 .padding(horizontal = 10.dp, vertical = 6.dp)) {
                 // Fila compacta: qué se califica · peso · nota · quitar
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
+                    PadOutlinedTextField(
                         value = c.name, onValueChange = { criteria[i] = c.copy(name = it) }, singleLine = true,
                         label = { Text(stringResource(R.string.what_you_rate)) }, modifier = Modifier.weight(1f),
                     )
@@ -259,11 +261,13 @@ fun WeightsEditor(criteria: MutableList<Criterion>) {
                 verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(12.dp).background(WeightColors[i % WeightColors.size], RoundedCornerShape(3.dp)))
                 Spacer(Modifier.width(10.dp))
+                var nameFocused by remember { mutableStateOf(false) }
                 androidx.compose.foundation.text.BasicTextField(
-                    value = c.name, onValueChange = { criteria[i] = c.copy(name = it) }, singleLine = true,
+                    value = c.name, onValueChange = { criteria[i] = c.copy(name = it) }, singleLine = true, readOnly = padReadOnly,
                     textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 15.sp),
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(Gold),
-                    modifier = Modifier.width(240.dp).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(6.dp))
+                    modifier = Modifier.onFocusChanged { nameFocused = it.isFocused }.padKeyboard(c.name, { criteria[i] = criteria[i].copy(name = it) }).width(240.dp)
+                        .border(if (nameFocused) 2.dp else 1.dp, if (nameFocused) Color.White else Color(0x33FFFFFF), RoundedCornerShape(6.dp))
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                 )
                 Spacer(Modifier.width(12.dp))
@@ -287,7 +291,7 @@ fun WeightsEditor(criteria: MutableList<Criterion>) {
 private fun NumberField(value: Float, label: String, width: Dp, decimals: Boolean, onChange: (Float) -> Unit) {
     fun fmt(v: Float) = if (!decimals || v % 1f == 0f) v.roundToInt().toString() else L10n.decimal(v)
     var text by remember(value) { mutableStateOf(fmt(value)) }
-    OutlinedTextField(
+    PadOutlinedTextField(
         value = text, singleLine = true, label = { Text(label, fontSize = 11.sp) },
         onValueChange = { t -> text = t; t.replace(',', '.').toFloatOrNull()?.let(onChange) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -314,7 +318,7 @@ fun RatingDialog(game: Game, vm: LibraryViewModel, onDismiss: () -> Unit) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { savingAs = false },
             title = { Text(stringResource(R.string.template_save_as)) },
-            text = { OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.template_name)) }, singleLine = true) },
+            text = { PadOutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.template_name)) }, singleLine = true) },
             confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = {
                 val t = com.repisa.app.model.RatingTemplate(name.trim(), criteria.filter { it.name.isNotBlank() }.map { it.copy(score = 0f) })
                 // Si ya hay una con ese nombre, se sustituye; si no, se añade.
@@ -363,7 +367,7 @@ fun RatingDialog(game: Game, vm: LibraryViewModel, onDismiss: () -> Unit) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 CriteriaEditor(criteria, scale, withScores = true)
                 Spacer(Modifier.height(10.dp))
-                OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.comment_optional)) }, modifier = Modifier.fillMaxWidth())
+                PadOutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.comment_optional)) }, modifier = Modifier.fillMaxWidth())
             }
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -433,7 +437,11 @@ fun RatedScreen(vm: LibraryViewModel, onBack: () -> Unit, onOpen: (Game) -> Unit
                     color = Color(0xFFBFA98A), fontSize = 15.sp)
             }
         } else {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+            // Al cambiar el orden o las estrellas, la lista vuelve arriba. (Antes seguía al juego que estaba arriba hasta
+            // su nuevo puesto: con «Más baja primero» el primero pasaba al final y la pantalla bajaba de golpe.)
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            LaunchedEffect(lowestFirst, range) { listState.scrollToItem(0) }
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 itemsIndexed(rated, key = { _, g -> g.id }) { i, g ->
                     val r = g.rating!!
@@ -504,7 +512,7 @@ private fun RatingSettingsDialog(vm: LibraryViewModel, onDismiss: () -> Unit) {
                     }, label = { Text("＋ " + newName) })
                 }
                 if (sel in names.indices) {
-                    OutlinedTextField(names[sel], { names[sel] = it }, label = { Text(stringResource(R.string.template_name)) }, singleLine = true)
+                    PadOutlinedTextField(names[sel], { names[sel] = it }, label = { Text(stringResource(R.string.template_name)) }, singleLine = true)
                     WeightsEditor(lists[sel])
                     if (names.size > 1) TextButton(onClick = {
                         names.removeAt(sel); lists.removeAt(sel); sel = (sel - 1).coerceAtLeast(0)

@@ -77,6 +77,11 @@ data class Game(
     @kotlinx.serialization.Transient val copyTitles: List<String> = emptyList(),
     /** Solo en memoria: ya no está en la consola ni en la cuenta (se borró), pero se guardan tus datos. */
     @kotlinx.serialization.Transient val gone: Boolean = false,
+    /** «Dejar fuera de…» (nombres de [ExcludeFrom]); null = sin elegir (lo de serie para su estado). */
+    val excludeFrom: List<String>? = null,
+    /** Lo que pagaste por el juego (puesto a mano en su ficha) y en qué moneda: para el coste por hora. */
+    val paid: Double? = null,
+    val paidCurrency: String? = null,
     /** Calificación personal del usuario. */
     val rating: Rating? = null,
     /** Metacritic: nota de la prensa (0-100) y de los usuarios (0-10). */

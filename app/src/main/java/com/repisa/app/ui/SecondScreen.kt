@@ -1,5 +1,7 @@
 package com.repisa.app.ui
 
+import com.repisa.app.model.excludedFrom
+
 import android.app.Presentation
 import android.content.Context
 import android.hardware.display.DisplayManager
@@ -121,6 +123,9 @@ internal fun FocusPanel(vm: LibraryViewModel) {
     Box(Modifier.fillMaxSize().background(Color(0xFF16100C))) {
         FocusPanelContent(vm)
         if (saver) Screensaver(vm, onClose = { vm.screensaver.value = false; vm.poke() }, main = false)
+        // «La última vez en…»: empieza aquí al pulsar Jugar, a la par de la animación de arriba, y sigue en el panel de
+        // la partida cuando este aparece.
+        RecapPlayer.current?.let { s -> RecapOverlay(s) { RecapPlayer.finish(s) } }
     }
 }
 
@@ -167,8 +172,12 @@ private fun FocusPanelContent(vm: LibraryViewModel) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Repisa", color = Color(0xFFFFD27A), fontSize = 40.sp, fontWeight = FontWeight.Black, fontFamily = DisplayFont)
                 // Horas, estados y «los más jugados» cuentan también los que ya no están (lo jugado, jugado está).
-                val history by vm.historyGames.collectAsState()
-                val hoursTotal = androidx.compose.runtime.remember(history) { history.sumOf { it.totalMinutes } / 60 }
+                val historyAll by vm.historyGames.collectAsState()
+                // Sin los que dejaste fuera de las estadísticas; las horas, sin los que dejaste fuera del tiempo jugado.
+                val history = androidx.compose.runtime.remember(historyAll) {
+                    historyAll.filter { !it.excludedFrom(com.repisa.app.model.ExcludeFrom.STATS) } }
+                val hoursTotal = androidx.compose.runtime.remember(historyAll) {
+                    historyAll.filter { !it.excludedFrom(com.repisa.app.model.ExcludeFrom.HOURS) }.sumOf { it.totalMinutes } / 60 }
                 Text(L10n.games(all.size) + " · " + stringResource(R.string.hours_played, hoursTotal),
                     color = Color(0xFFBFA98A))
                 // Resumen por estado: ⏳ 12 · ▶ 3 · ✓ 40 ...
@@ -194,7 +203,8 @@ private fun FocusPanelContent(vm: LibraryViewModel) {
                 val reminder by vm.reminder.collectAsState()
                 reminder?.let { r -> ReminderCard(r) { vm.selectedId.value = r.game.id }; Spacer(Modifier.height(10.dp)) }
                 val top = androidx.compose.runtime.remember(history, reminder) {
-                    history.filter { it.playStatus != com.repisa.app.model.PlayStatus.NOT_APPLICABLE }.sortedByDescending { it.totalMinutes }
+                    history.filter { it.playStatus != com.repisa.app.model.PlayStatus.NOT_APPLICABLE &&
+                        !it.excludedFrom(com.repisa.app.model.ExcludeFrom.HOURS) }.sortedByDescending { it.totalMinutes }
                         .take(if (reminder != null) 2 else 3)
                 }
                 if (top.isNotEmpty()) {

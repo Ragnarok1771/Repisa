@@ -82,21 +82,34 @@ class RepisaActivity : ComponentActivity() {
         }
     }
 
-    /** Joystick derecho: con el calendario abierto, desplaza la lista de partidas del día. */
+    /**
+     * Joystick derecho: como la rueda del ratón. Desplaza lo que haya en la pantalla (repisas, Ajustes, Diagnóstico,
+     * Estadísticas, la ficha...), más rápido cuanto más se inclina: un poco, despacito; a tope, deprisa. Con el
+     * calendario abierto, desplaza la lista de partidas del día.
+     */
     override fun dispatchGenericMotionEvent(ev: android.view.MotionEvent): Boolean {
         vm.poke()
-        if (vm.calendar.value != null && ev.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK) &&
-            ev.actionMasked == android.view.MotionEvent.ACTION_MOVE) {
+        if (ev.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK) && ev.actionMasked == android.view.MotionEvent.ACTION_MOVE) {
             val rz = ev.getAxisValue(android.view.MotionEvent.AXIS_RZ)
             val ry = ev.getAxisValue(android.view.MotionEvent.AXIS_RY)
             val v = if (kotlin.math.abs(rz) >= kotlin.math.abs(ry)) rz else ry
-            vm.rightStick.value = if (kotlin.math.abs(v) < 0.2f) 0f else v
+            val y = if (kotlin.math.abs(v) < com.repisa.app.ui.StickScroller.DEAD) 0f else v
+            if (vm.calendar.value != null) { vm.rightStick.value = y; stickY = 0f }
+            else { stickY = y; if (y != 0f) startStickScroll() }
         }
         return super.dispatchGenericMotionEvent(ev)
     }
 
+    /** Joystick derecho como rueda (ver [com.repisa.app.ui.StickScroller]). */
+    private val stick by lazy { com.repisa.app.ui.StickScroller(window.decorView) }
+    private var stickY: Float
+        get() = stick.y
+        set(v) { stick.y = v }
+    private fun startStickScroll() = stick.start()
+
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         vm.poke()
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) com.repisa.app.ui.PadInput.pad = false
         if (vm.screensaver.value) {
             if (ev.actionMasked == android.view.MotionEvent.ACTION_UP) vm.screensaver.value = false
             return true
@@ -105,8 +118,16 @@ class RepisaActivity : ComponentActivity() {
     }
 
     override fun onStart() { super.onStart(); secondScreen.start() }
+    override fun onPause() {
+        // Si se suelta el joystick fuera de Repisa (al abrir un juego), no se sabría: se para aquí.
+        stickY = 0f
+        super.onPause()
+    }
+
     override fun onStop() {
         secondScreen.stop()
+        // Si quedó algún cambio sin copiar, la copia automática se hace al salir (o al abrir un juego).
+        vm.flushAutoBackup()
         // Jugando: se suelta casi toda la caché de carátulas en memoria (hasta ~150 MB) para dejársela al juego. Se
         // quedan las más recientes (las que estaban a la vista), así que al volver aparecen igual de rápido.
         if (vm.settings.pendingSessionGame != null) runCatching {
@@ -169,6 +190,9 @@ class RepisaActivity : ComponentActivity() {
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         vm.poke()
+        // Mando (no teclado físico): los campos de texto usarán el teclado del mando en vez del de la pantalla.
+        if (event.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD) || event.isFromSource(android.view.InputDevice.SOURCE_DPAD) ||
+            event.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK)) com.repisa.app.ui.PadInput.pad = true
         // Salvapantallas: cualquier botón lo quita (y no hace nada más).
         if (vm.screensaver.value) {
             if (event.action == KeyEvent.ACTION_UP) vm.screensaver.value = false
@@ -318,7 +342,8 @@ private fun App(vm: LibraryViewModel, onSettingsClosed: () -> Unit, onLanguageCh
                     inStats -> { inStats = false; true }
                     inAch -> { inAch = false; true }
                     inRated -> { inRated = false; true }
-                    inSettings -> { closeSettings(); true }
+                    // En un submenú de Ajustes, B vuelve al menú de Ajustes (antes cerraba Ajustes entero).
+                    inSettings -> { if (vm.settingsBack?.invoke() != true) closeSettings(); true }
                     else -> false
                 }
                 else -> false
@@ -366,10 +391,15 @@ private fun App(vm: LibraryViewModel, onSettingsClosed: () -> Unit, onLanguageCh
             vm.consolesRoom.value = false; inStats = false; vm.setConsoleFilter(id)
         })
         wrapped?.let { sample -> com.repisa.app.ui.WrappedScreen(vm, sample, onClose = { vm.wrapped.value = null }) }
+        // Ficha de precios de un juego de la lista de deseos (desde su repisa o el calendario).
+        com.repisa.app.ui.WishDetail(vm)
         if (screensaver) com.repisa.app.ui.Screensaver(vm, onClose = { vm.screensaver.value = false; vm.poke() })
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp))
         // «¡Logro conseguido!» al volver de jugar (abajo en el centro, de uno en uno).
         AchievementToastHost(vm)
-        update?.let { r -> com.repisa.app.ui.UpdateDialog(r, updateProgress, onUpdate = { vm.installUpdate() }) }
+        update?.let { r -> com.repisa.app.ui.UpdateDialog(r, updateProgress, onUpdate = { vm.installUpdate() },
+            onLater = { vm.updateLater() }, onSkip = { vm.skipUpdate() }) }
+        // Teclado del mando (encima de todo, también de las ventanas flotantes).
+        com.repisa.app.ui.PadKeyboardHost()
     }
 }

@@ -1,5 +1,7 @@
 package com.repisa.app.ui
 
+import com.repisa.app.model.excludedFrom
+
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -139,7 +141,8 @@ data class WrappedData(
             val byId = buildMap { games.forEach { g -> put(g.id, g); g.copyIds.forEach { put(it, g) } } }
             val cal = Calendar.getInstance()
             fun inPeriod(t: Long) = t >= period.start && t < period.end
-            val mine = sessions.filter { inPeriod(it.start) }
+            // Sin las partidas de los que dejaste fuera de Tu año en Repisa («Dejar fuera de…» en su ficha).
+            val mine = sessions.filter { inPeriod(it.start) && byId[it.gameId]?.excludedFrom(com.repisa.app.model.ExcludeFrom.WRAPPED) != true }
             cal.timeInMillis = period.start
             val firstMonth = cal.get(Calendar.MONTH)
             val perGame = mine.groupBy { byId[it.gameId] }.filterKeys { it != null }

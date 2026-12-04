@@ -158,6 +158,9 @@ class EpicSource(private val settings: Settings) {
      */
     private suspend fun ensureToken(): String = refreshLock.withLock { ensureTokenLocked() }
 
+    /** Para Diagnóstico: la sesión sigue valiendo (la renueva si hace falta). Lanza el error si no. */
+    suspend fun checkSession() { ensureToken() }
+
     private suspend fun ensureTokenLocked(): String {
         val token = settings.epicAccessToken
         if (token != null && System.currentTimeMillis() < settings.epicExpiresAt - 60_000) return token

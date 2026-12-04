@@ -15,6 +15,7 @@ import com.repisa.app.model.Copies
 import com.repisa.app.model.label
 import com.repisa.app.model.Game
 import com.repisa.app.model.playStatus
+import com.repisa.app.model.excludedFrom
 import com.repisa.app.model.Source
 import com.repisa.app.model.formatPlaytime
 import com.repisa.app.sources.EmulatorSource
@@ -23,11 +24,14 @@ import com.repisa.app.sources.Metadata
 import com.repisa.app.sources.SteamLogin
 import com.repisa.app.sources.SteamSource
 import kotlinx.coroutines.Job
+import kotlinx.serialization.builtins.serializer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -35,6 +39,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -78,9 +83,17 @@ data class ViewOptions(
     val continueHidden: Map<String, Long> = emptyMap(),
 )
 
-/** Colección propia del usuario (repisa con nombre). */
+/**
+ * Colección propia del usuario (repisa con nombre). Sin [rule], los juegos se añaden a mano; con [rule] es
+ * inteligente: entran y salen solos según sus reglas (y no se añaden a mano).
+ */
 @kotlinx.serialization.Serializable
-data class GameCollection(val id: String, val name: String)
+data class GameCollection(val id: String, val name: String, val rule: com.repisa.app.model.SmartRule? = null) {
+    val smart: Boolean get() = rule != null
+}
+
+/** Al leer las colecciones guardadas, lo que no se conozca (de una versión futura) se ignora en vez de perderlas todas. */
+private val collectionsJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
 
 class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     val settings = Settings(app)
@@ -106,6 +119,10 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             }.getOrDefault(emptyList()),
         )
     )
+
+    /** Lista compacta en vez de repisas (Ajustes → Pantalla). Por defecto, las repisas de siempre. */
+    val compactList = MutableStateFlow(settings.compactList)
+    fun setCompactList(on: Boolean) { settings.compactList = on; compactList.value = on }
 
     fun setContinueShelf(on: Boolean) { settings.continueShelf = on; _options.update { it.copy(continueShelf = on) } }
 
@@ -179,7 +196,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     val collections = MutableStateFlow(loadCollections())
 
     private fun loadCollections(): List<GameCollection> = runCatching {
-        kotlinx.serialization.json.Json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(GameCollection.serializer()),
+        collectionsJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(GameCollection.serializer()),
             settings.collectionsJson ?: "[]")
     }.getOrDefault(emptyList())
 
@@ -194,6 +211,14 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         val c = GameCollection("c${System.currentTimeMillis()}", name.trim().ifBlank { L10n.s(R.string.collection_default) })
         saveCollections(collections.value + c)
         return c
+    }
+
+    /** Colección inteligente nueva (o editar una: mismo [id]). */
+    fun saveSmartCollection(id: String?, name: String, rule: com.repisa.app.model.SmartRule) {
+        val clean = name.trim().ifBlank { L10n.s(R.string.collection_default) }
+        val list = collections.value
+        saveCollections(if (id != null && list.any { it.id == id }) list.map { if (it.id == id) it.copy(name = clean, rule = rule) else it }
+            else list + GameCollection("s${System.currentTimeMillis()}", clean, rule))
     }
 
     fun renameCollection(id: String, name: String) =
@@ -409,16 +434,19 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------------ Actualizaciones
 
-    /** Versión nueva disponible (se muestra un aviso con sus notas). */
+    /** Aviso de versión nueva abierto (con sus notas). */
     val update = MutableStateFlow<com.repisa.app.data.Updater.Release?>(null)
     /** Progreso de la descarga de la actualización (0..1), o null si no se está descargando. */
     val updateProgress = MutableStateFlow<Float?>(null)
 
     /**
      * Busca versión nueva al abrir Repisa y cada vez que se vuelve a ella (como mucho una vez cada 10 min).
-     * Si la hay, el aviso es obligatorio: solo se puede actualizar. [quiet]: sin mensajes si no hay nada nuevo.
+     * [quiet]: la búsqueda automática (sin mensajes si no hay nada, y respeta «Más tarde» y «Omitir»); buscar a mano
+     * desde Ajustes enseña siempre el aviso, aunque esa versión estuviera omitida o pospuesta.
      */
     fun checkForUpdate(quiet: Boolean) = viewModelScope.launch {
+        // La omitida ya no es más nueva que esta (se instaló esa u otra posterior): se olvida.
+        settings.skippedVersion?.let { if (!com.repisa.app.data.Updater.isNewer(it, com.repisa.app.BuildConfig.VERSION_NAME)) settings.skippedVersion = null }
         if (update.value != null) return@launch
         if (quiet && System.currentTimeMillis() - lastUpdateCheck < 10 * 60_000L) return@launch
         lastUpdateCheck = System.currentTimeMillis()
@@ -431,11 +459,36 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             r == null -> { lastUpdateCheck = 0; if (!quiet) message.value = L10n.s(R.string.update_check_failed) }
             !com.repisa.app.data.Updater.isNewer(r.version, com.repisa.app.BuildConfig.VERSION_NAME) ->
                 if (!quiet) message.value = L10n.s(R.string.update_none, com.repisa.app.BuildConfig.VERSION_NAME)
-            else -> update.value = r
+            com.repisa.app.data.Updater.shouldAsk(r, manual = !quiet, settings.skippedVersion, postponedVersion) -> update.value = r
         }
     }
 
+    /**
+     * «Más tarde»: el aviso se cierra y vuelve a salir la próxima vez que se abra Repisa (no al volver de un juego).
+     * Se recuerda solo mientras Repisa está abierta: al cerrarla del todo, se olvida.
+     */
+    fun updateLater() {
+        val r = update.value ?: return
+        if (r.mandatory) return
+        postponedVersion = r.version
+        update.value = null
+    }
+
+    /** «Omitir esta versión»: no se vuelve a avisar de ella (la siguiente sí). Desde Ajustes se puede instalar igual. */
+    fun skipUpdate() {
+        val r = update.value ?: return
+        if (r.mandatory) return
+        settings.skippedVersion = r.version
+        update.value = null
+        message.value = L10n.s(R.string.update_skipped_msg, r.version)
+    }
+
+    /** Ajustes → «Volver a avisarme»: deshace «Omitir esta versión». */
+    fun unskipUpdate() { settings.skippedVersion = null; postponedVersion = null; lastUpdateCheck = 0; checkForUpdate(quiet = true) }
+
     private var lastUpdateCheck = 0L
+    /** Versión pospuesta con «Más tarde» en esta apertura de Repisa. */
+    private var postponedVersion: String? = null
     /** Se pidió el permiso de instalar: al volver a Repisa con él concedido, la actualización sigue sola. */
     private var installAfterPermission = false
     /** APK ya descargado (si se cancela el instalador, «Actualizar» lo vuelve a abrir sin descargar otra vez). */
@@ -458,8 +511,164 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         updateProgress.value = 0f
         runCatching { com.repisa.app.data.Updater.download(app, r) { updateProgress.value = it } }
             .onSuccess { downloadedApk = r.version to it; runCatching { com.repisa.app.data.Updater.install(app, it) } }
-            .onFailure { message.value = L10n.s(R.string.update_failed, it.message ?: "") }
+            .onFailure { message.value = if (it is SecurityException) L10n.s(R.string.update_bad_signature)
+                else L10n.s(R.string.update_failed, it.message ?: "") }
         updateProgress.value = null
+    }
+
+    // ------------------------------------------------------------------ Objetivos personales
+
+    private val goalsSer = kotlinx.serialization.builtins.ListSerializer(com.repisa.app.model.Goal.serializer())
+    private val logSer = kotlinx.serialization.builtins.ListSerializer(com.repisa.app.model.StatusChange.serializer())
+    private val lenient = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+    val goals = MutableStateFlow(runCatching { lenient.decodeFromString(goalsSer, settings.goalsJson ?: "[]") }.getOrDefault(emptyList()))
+    /** Cuándo cambió de estado cada juego (lo último 3000): con esto se cuentan «terminar», «empezar pendientes»... */
+    val statusLog = MutableStateFlow(runCatching { lenient.decodeFromString(logSer, settings.statusLogJson ?: "[]") }.getOrDefault(emptyList()))
+    /** Estados de la última vez (para ver qué cambió); null = volver a tomarlos sin anotar nada. */
+    private var lastStatuses: Map<String, String?>? = null
+
+    /** Al cambiar el estado automático o restaurar una copia cambian muchos estados a la vez sin que juegues: no se anotan. */
+    internal fun resetStatusBaseline() { lastStatuses = null }
+
+    private fun watchStatuses() = viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+        _games.collect { list ->
+            val now = list.associate { it.id to it.playStatus?.name }
+            val prev = lastStatuses
+            lastStatuses = now
+            if (prev == null || !loaded) return@collect
+            val t = System.currentTimeMillis()
+            // Solo juegos que ya estaban (los nuevos de una sincronización no cuentan como «cambio»).
+            val changes = now.mapNotNull { (id, st) -> if (id in prev && prev[id] != st && st != null)
+                com.repisa.app.model.StatusChange(id, prev[id], st, t) else null }
+            if (changes.isEmpty()) return@collect
+            val all = (statusLog.value + changes).takeLast(3000)
+            statusLog.value = all
+            settings.statusLogJson = kotlinx.serialization.json.Json.encodeToString(logSer, all)
+        }
+    }
+
+    /** Lo que llevas de cada objetivo (se recalcula al cambiar algo). */
+    val goalProgress: StateFlow<List<com.repisa.app.model.GoalProgress>> by lazy {
+        combine(goals, statusLog, sessions, platinums, historyGames) { g, log, ses, plat, games ->
+            g.map { com.repisa.app.model.Goals.progress(it, log, ses, plat, games) }
+        }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    }
+
+    private fun saveGoals(list: List<com.repisa.app.model.Goal>) {
+        goals.value = list
+        settings.goalsJson = kotlinx.serialization.json.Json.encodeToString(goalsSer, list)
+    }
+
+    fun addGoal(type: com.repisa.app.model.GoalType, target: Int, period: com.repisa.app.model.GoalPeriod,
+                title: String? = null, note: String? = null, gameIds: List<String> = emptyList()) =
+        saveGoals(goals.value + com.repisa.app.model.Goal("g${System.currentTimeMillis()}", type, target.coerceIn(1, 999), period,
+            title = title?.trim()?.ifBlank { null }, note = note?.trim()?.ifBlank { null }, gameIds = gameIds.distinct()))
+
+    /** Objetivo propio sin juegos: sumar o restar lo que llevas (desde su tarjeta). */
+    fun stepGoal(id: String, delta: Int) =
+        saveGoals(goals.value.map { if (it.id == id) it.copy(manual = (it.manual + delta).coerceIn(0, it.target)) else it })
+
+    fun deleteGoal(id: String) = saveGoals(goals.value.filter { it.id != id })
+
+    /** Aviso «🎯 ¡Objetivo cumplido!» una sola vez por periodo. */
+    private fun watchGoals() = viewModelScope.launch {
+        goalProgress.collect { list ->
+            val newly = list.filter { it.done && it.goal.doneKey != it.windowKey }
+            if (newly.isEmpty()) return@collect
+            saveGoals(goals.value.map { g -> newly.firstOrNull { it.goal.id == g.id }?.let { g.copy(doneKey = it.windowKey) } ?: g })
+            // Al crear uno ya cumplido no se avisa (no es una novedad); sí cuando se cumple jugando.
+            newly.filter { System.currentTimeMillis() - it.goal.createdAt > 5_000 }.forEach {
+                message.value = "🎯 " + L10n.s(R.string.goal_done, it.goal.title ?: L10n.s(com.repisa.app.ui.goalTitleRes(it.goal.type)), it.goal.goalTarget)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ Almacenamiento
+
+    /** Ajustes → Almacenamiento (null mientras no se ha medido). */
+    val storage = MutableStateFlow<com.repisa.app.data.StorageReport?>(null)
+    /** «Midiendo… 12/80» mientras se mide; null al terminar. */
+    val storageProgress = MutableStateFlow<String?>(null)
+    /** Archivos de cada juego medido (para borrarlos sin volver a buscarlos). */
+    private val romFiles = java.util.concurrent.ConcurrentHashMap<String, com.repisa.app.data.StorageScan.RomFiles>()
+    private var storageJob: Job? = null
+
+    /** Lo medido, guardado entre aperturas de Repisa (juego → sus archivos y lo que ocupan). */
+    private val storageFile = java.io.File(app.filesDir, "storage_sizes.json")
+    private val storageSer = kotlinx.serialization.builtins.MapSerializer(String.serializer(),
+        com.repisa.app.data.StorageScan.Saved.serializer())
+
+    /**
+     * Mide lo que ocupa cada juego. Lo ya medido (también en otras veces: se guarda) se enseña al momento y solo se
+     * miden los juegos nuevos o que cambiaron de archivo, varios a la vez. [force] lo vuelve a medir todo.
+     */
+    fun scanStorage(force: Boolean = false) {
+        if (storageJob?.isActive == true) return
+        storageJob = viewModelScope.launch {
+            val app = getApplication<android.app.Application>()
+            val emu = _games.value.filter { it.source == Source.EMULATOR }
+            if (force) { romFiles.clear(); storageFile.delete() }
+            else if (romFiles.isEmpty()) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val saved = com.repisa.app.data.SafeFile.read(storageFile) { lenient.decodeFromString(storageSer, it) }.orEmpty()
+                emu.forEach { g -> saved[g.id]?.takeIf { it.matches(g) }?.let { romFiles[g.id] = it.toRomFiles() } }
+            }
+            val todo = emu.filter { !romFiles.containsKey(it.id) }
+            // Lo que ya se sabe, en pantalla ya (mientras se miden los nuevos).
+            if (romFiles.isNotEmpty()) storage.value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { buildStorage(app) }
+            if (todo.isNotEmpty()) {
+                val done = java.util.concurrent.atomic.AtomicInteger(0)
+                storageProgress.value = L10n.s(R.string.storage_measuring, 0, todo.size)
+                val cache = com.repisa.app.data.StorageScan.Cache()
+                kotlinx.coroutines.coroutineScope {
+                    todo.map { g ->
+                        async(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching { com.repisa.app.data.StorageScan.romFiles(app, g, cache) }.getOrNull()?.let { romFiles[g.id] = it }
+                            storageProgress.value = L10n.s(R.string.storage_measuring, done.incrementAndGet(), todo.size)
+                        }
+                    }.awaitAll()
+                }
+                saveStorageSizes()
+            }
+            storageProgress.value = null
+            storage.value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { buildStorage(app) }
+        }
+    }
+
+    private suspend fun saveStorageSizes() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val byId = _games.value.associateBy { it.id }
+        val out = romFiles.mapNotNull { (id, f) -> byId[id]?.let { id to com.repisa.app.data.StorageScan.save(it, f) } }.toMap()
+        runCatching { com.repisa.app.data.SafeFile.write(storageFile, lenient.encodeToString(storageSer, out)) }
+    }
+
+    private fun buildStorage(app: android.app.Application): com.repisa.app.data.StorageReport {
+        val access = com.repisa.app.launch.UsageTracker(app).hasPermission()
+        val pc = launcher.gameNative()?.let { com.repisa.app.data.StorageScan.appBytes(app, it) }
+        val emulators = com.repisa.app.launch.Emulators.all.flatMap { it.packages }.distinct()
+            .filter { launcher.isInstalled(it) }.mapNotNull { com.repisa.app.data.StorageScan.appBytes(app, it) }
+            .takeIf { it.isNotEmpty() }?.sum()
+        return com.repisa.app.data.StorageReport.build(com.repisa.app.data.StorageScan.volumes(app), _games.value,
+            romFiles.mapValues { it.value.bytes }, pc, emulators, access, label = { it.console.label })
+    }
+
+    /** Para las pruebas: archivos de un juego sin medirlos de verdad. */
+    internal fun putRomFilesForTest(id: String, files: com.repisa.app.data.StorageScan.RomFiles) { romFiles[id] = files }
+
+    /** Los archivos que se borrarían de un juego (para enseñarlos antes de confirmar). */
+    fun romFilesOf(game: Game) = romFiles[game.id]
+
+    /**
+     * Borra la ROM de un juego (sus archivos, nunca sus partidas guardadas) y lo pasa a «Ya no están» con tus datos.
+     */
+    fun deleteRom(game: Game) = viewModelScope.launch {
+        val app = getApplication<android.app.Application>()
+        val files = romFiles[game.id] ?: return@launch
+        val n = com.repisa.app.data.StorageScan.delete(app, files)
+        if (n == 0) { message.value = L10n.s(R.string.storage_delete_failed, game.title); return@launch }
+        romFiles.remove(game.id)
+        saveStorageSizes()
+        mutex.withLock { removeGamesLocked { it.id == game.id } }
+        message.value = L10n.s(R.string.storage_deleted, game.title, com.repisa.app.data.formatBytes(files.bytes))
+        storage.value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { buildStorage(app) }
     }
 
     // ------------------------------------------------------------------ Copia de seguridad
@@ -468,8 +677,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     fun exportBackup(uri: android.net.Uri) = viewModelScope.launch {
         val app = getApplication<android.app.Application>()
         runCatching {
-            val text = com.repisa.app.data.Backup.export(_games.value, settings.prefsForBackup, com.repisa.app.BuildConfig.VERSION_NAME,
-                java.io.File(app.filesDir, "covers"), archive.values.toList(), sessions.value)
+            val text = backupText()
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 app.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
             }
@@ -489,6 +697,9 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                     com.repisa.app.data.Backup.restoreCovers(text, it.games, java.io.File(app.filesDir, "covers")), it.settings, it.version, it.archive,
                     it.sessions)
             }
+            // Antes de tocar nada, una copia de cómo está todo ahora (por si se quiere volver atrás). Se hace después
+            // de leer la copia elegida: así, aunque sea una automática, no se reescribe antes de usarla.
+            if (settings.autoBackup) runCatching { makeAutoBackup(com.repisa.app.data.AutoReason.BEFORE_RESTORE, null, force = true) }
             com.repisa.app.data.Backup.restoreSettings(parsed.settings, settings.prefsForBackup)
             mutex.withLock {
                 _games.value = com.repisa.app.data.Backup.mergeLibrary(_games.value, parsed.games)
@@ -507,13 +718,25 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             ShelfTheme.current = ShelfTheme.of(settings.shelfTheme)
             wishlistOn.value = settings.wishlistShelf
             wishSort.value = settings.wishlistSort
+            autoBackupOn.value = settings.autoBackup
+            // Estados (orden, colores, automático) y colecciones (también las inteligentes) de la copia.
+            com.repisa.app.model.StatusRules.order = com.repisa.app.model.StatusRules.parseOrder(settings.statusOrder)
+            com.repisa.app.model.StatusRules.colors = com.repisa.app.model.StatusRules.parseColors(settings.statusColors)
+            com.repisa.app.model.StatusRules.auto = settings.autoStatus
+            resetStatusBaseline()
+            goals.value = runCatching { lenient.decodeFromString(goalsSer, settings.goalsJson ?: "[]") }.getOrDefault(emptyList())
+            statusLog.value = runCatching { lenient.decodeFromString(logSer, settings.statusLogJson ?: "[]") }.getOrDefault(emptyList())
+            backlogSnapshots.value = runCatching { kotlinx.serialization.json.Json.decodeFromString(snapSer, settings.backlogSnapshotsJson ?: "{}") }.getOrDefault(emptyMap())
+            loadCollections().let { list -> collections.value = list; _options.update { it.copy(collections = list) } }
             com.repisa.app.data.WishlistJob.schedule(app)
             onboarding.value = !settings.onboardingDone
             ratingScale.value = runCatching { com.repisa.app.model.RatingScale.valueOf(settings.ratingScale) }.getOrDefault(ratingScale.value)
+            compactList.value = settings.compactList
             _options.update { it.copy(
                 sort = runCatching { SortMode.valueOf(settings.sortMode) }.getOrDefault(it.sort),
                 group = runCatching { GroupMode.valueOf(settings.groupMode) }.getOrDefault(it.group),
             ) }
+            customGenres.value = settings.customGenres.also { com.repisa.app.model.Genres.custom = it }
             parsed.settings["language"]?.let { el ->
                 val tag = runCatching { (el as kotlinx.serialization.json.JsonObject)["v"]?.let { (it as kotlinx.serialization.json.JsonPrimitive).content } }.getOrNull()
                 com.repisa.app.i18n.AppLanguage.fromTag(tag)?.takeIf { it != L10n.current }?.let { L10n.setLanguage(app, it) }
@@ -529,7 +752,24 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         ShelfTheme.custom = CustomTheme.decode(settings.customTheme).build()
         ShelfTheme.current = ShelfTheme.of(settings.shelfTheme)
         com.repisa.app.model.StatusRules.order = com.repisa.app.model.StatusRules.parseOrder(settings.statusOrder)
+        com.repisa.app.model.StatusRules.colors = com.repisa.app.model.StatusRules.parseColors(settings.statusColors)
     }
+
+    /** Color de un estado (null = volver al de serie; [st] null = todos al de serie). */
+    fun setStatusColor(st: com.repisa.app.model.PlayStatus?, color: Long?) {
+        val rules = com.repisa.app.model.StatusRules
+        val now = when {
+            st == null -> emptyMap()
+            color == null || color == st.defaultColor -> rules.colors - st
+            else -> rules.colors + (st to color)
+        }
+        rules.colors = now
+        settings.statusColors = rules.formatColors(now)
+    }
+
+    /** «Dejar fuera de…» de un juego (su ficha; solo en Terminado, 100 %, Abandonado y No aplica). */
+    fun setExcludeFrom(game: Game, set: Set<com.repisa.app.model.ExcludeFrom>) =
+        updateGame(game.copy(excludeFrom = com.repisa.app.model.ExcludeFrom.entries.filter { it in set }.map { it.name }))
 
     /** Cambia el orden de las repisas por estado. */
     fun setStatusOrder(order: List<com.repisa.app.model.PlayStatus>) {
@@ -549,6 +789,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     /** Activa o desactiva el estado automático y vuelve a dibujar las repisas. */
     fun setAutoStatus(on: Boolean) {
         settings.autoStatus = on
+        resetStatusBaseline()
         com.repisa.app.model.StatusRules.auto = on
         _options.update { it.copy(rev = it.rev + 1) } // reconstruir «Repisas por estado»
     }
@@ -694,6 +935,11 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             wishlist.value = wishStore.load()
             loaded = true
             libraryLoaded.complete(Unit)
+            watchStatuses(); watchGoals(); watchBacklog(); watchAutoBackup()
+            // Las sagas se quitaron: fuera lo que guardaban.
+            runCatching { settings.forgetSagas(); java.io.File(app.filesDir, "series.json").delete() }
+            // Recuerdos: fuera los viejos y los restos (en segundo plano).
+            launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.repisa.app.data.Recaps.cleanup(app) } }
             if (!autoSync()) startEnrichment()
         }
     }
@@ -763,8 +1009,11 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         val head = if (cont.isEmpty()) emptyList() else listOf(ShelfGroup(L10n.s(R.string.shelf_continue), L10n.s(R.string.shelf_continue_sub), cont, "continue"))
 
         // Colecciones propias («Probar», «Prioridad»...), como en la biblioteca de Steam: arriba, tras «Seguir jugando».
+        // Las inteligentes (✨) se rellenan solas con sus reglas.
+        val now = System.currentTimeMillis()
         val own = if (q.isEmpty()) o.collections.mapNotNull { c ->
-            sorted.filter { c.id in it.collections }.takeIf { it.isNotEmpty() }?.let { group("📂 " + c.name, it, "col:${c.id}") }
+            val inside = c.rule?.matcher(now)?.let { m -> sorted.filter(m) } ?: sorted.filter { c.id in it.collections }
+            inside.takeIf { it.isNotEmpty() }?.let { group((if (c.smart) "✨ " else "📂 ") + c.name, it, "col:${c.id}") }
         } else emptyList()
 
         return head + own + when (o.group) {
@@ -891,6 +1140,8 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                 Source.STEAM -> steamSource().let { src ->
                     src.fetchGames().also {
                         src.familyError?.let { e -> if (!quiet) message.value = L10n.s(R.string.msg_family_error, e) }
+                        src.familyError?.let { e -> com.repisa.app.data.Health.fail(com.repisa.app.data.Health.STEAM_FAMILY, e) }
+                            ?: com.repisa.app.data.Health.ok(com.repisa.app.data.Health.STEAM_FAMILY)
                     }
                 }
                 Source.EPIC -> epic.fetchGames(known)
@@ -899,12 +1150,25 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                 }.also { frontendReport.value = settings.frontendReport }
             }
             applySync(source, fresh, complete)
+            // Diagnóstico: la fuente respondió (con cuántos juegos) y, en emuladores, si se pudieron leer todas las carpetas.
+            com.repisa.app.data.Health.ok(healthOf(source), L10n.games(fresh.size))
+            if (source == Source.EMULATOR) {
+                if (complete) com.repisa.app.data.Health.ok(com.repisa.app.data.Health.FOLDERS)
+                else com.repisa.app.data.Health.fail(com.repisa.app.data.Health.FOLDERS, "folders_unreadable")
+            }
             if (!quiet) message.value = L10n.s(R.string.msg_sync_count, source.label, fresh.size) +
                 if (source == Source.EMULATOR) detectedEmulators(fresh.map { it.consoleId }.toSet())?.let { "\n$it" }.orEmpty() else ""
             null
         } catch (e: Exception) {
+            com.repisa.app.data.Health.fail(healthOf(source), e)
             "${source.label}: ${e.message ?: e.javaClass.simpleName}"
         }
+    }
+
+    private fun healthOf(source: Source) = when (source) {
+        Source.STEAM -> com.repisa.app.data.Health.STEAM
+        Source.EPIC -> com.repisa.app.data.Health.EPIC
+        Source.EMULATOR -> com.repisa.app.data.Health.EMULATORS
     }
 
     /**
@@ -926,9 +1190,10 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                 // Con otro nombre de archivo: se queda el título que ya tenía (el bonito, no el del archivo nuevo).
                 renamed[f.id]?.let { old -> m.copy(title = old.title) } ?: m
             }.map { g ->
-                // Pendiente y con horas nuevas (jugado en el PC, en Steam o en Epic): pasa a «Jugando».
+                // Pendiente o pausado y con horas nuevas (jugado en el PC, en Steam o en Epic): pasa a «Jugando».
                 val before = current[g.id]?.totalMinutes
-                if (g.status == com.repisa.app.model.PlayStatus.BACKLOG.name && before != null && g.totalMinutes > before)
+                if ((g.status == com.repisa.app.model.PlayStatus.BACKLOG.name || g.status == com.repisa.app.model.PlayStatus.PAUSED.name) &&
+                    before != null && g.totalMinutes > before)
                     g.copy(status = com.repisa.app.model.PlayStatus.PLAYING.name) else g
             }
             // Horas nuevas que trae la fuente (jugado en el PC, en Steam...): se anotan como partida para el calendario,
@@ -1136,6 +1401,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             steamMatch = current.steamMatch ?: enriched.steamMatch, steamChecked = current.steamChecked || enriched.steamChecked,
         )
         else enriched.copy(
+            genres = com.repisa.app.model.Genres.keepCustom(enriched.genres, current.genres),
             favorite = current.favorite,
             // Lo que pudo cambiar mientras se buscaban los datos (copia preferente, jugar, sincronizar): se conserva.
             preferredCopy = current.preferredCopy, noMerge = current.noMerge,
@@ -1150,6 +1416,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             coverUrl = if (current.customCover) current.coverUrl else enriched.coverUrl,
             customCover = current.customCover,
             rating = current.rating,
+            paid = current.paid, paidCurrency = current.paidCurrency,
             metascore = current.metascore, userScore = current.userScore, metacriticUrl = current.metacriticUrl,
             hltbMain = current.hltbMain, hltbExtra = current.hltbExtra, hltbComplete = current.hltbComplete,
             hltbUrl = current.hltbUrl, extFetchedAt = current.extFetchedAt,
@@ -1264,6 +1531,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     fun play(game: Game) {
         // Ya no está en la consola (X sobre su caja en «Ya no están»): no hay nada que abrir.
         if (game.gone) return
+        startRecap(game)
         val kind = LaunchKind.of(game)
         val today = java.time.LocalDate.now().toString()
         val due = when (settings.launchAnimation) {
@@ -1275,8 +1543,33 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             launching.value = LaunchRequest(game, kind)
             return
         }
-        playNow(game)
+        if (!playNow(game)) stopRecap()
     }
+
+    /**
+     * «La última vez en…»: si este juego tiene recuerdo de su partida anterior, empieza ya en la pantalla de abajo, a la
+     * par de la animación de insertar el juego (y sigue en el panel de la partida). Solo con panel de la partida (DS y
+     * 3DS usan las dos pantallas).
+     */
+    private fun startRecap(game: Game) {
+        val app = getApplication<android.app.Application>()
+        if (!settings.recaps || !settings.companionPanel || game.consoleId in setOf("nds", "3ds")) return
+        // Uno anterior que se quedó a medias (ninguna pantalla llegó a terminarlo) no bloquea este.
+        com.repisa.app.ui.RecapPlayer.current?.let { s ->
+            if (android.os.SystemClock.uptimeMillis() - s.start > 30_000) com.repisa.app.ui.RecapPlayer.finish(s) else return
+        }
+        if (secondDisplayId(app) == null) return
+        val ids = (listOf(game.id) + game.copyIds).distinct()
+        if (!com.repisa.app.data.Recaps.has(app, ids)) return
+        val filter = com.repisa.app.ui.RecapFilter.of(settings.recapFilter)
+        viewModelScope.launch {
+            val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.repisa.app.data.Recaps.take(app, ids) }
+            if (loaded != null) com.repisa.app.ui.RecapPlayer.show(loaded, filter)
+        }
+    }
+
+    /** El juego no se pudo abrir: el recuerdo que estaba empezando se quita. */
+    private fun stopRecap() { com.repisa.app.ui.RecapPlayer.current?.let { com.repisa.app.ui.RecapPlayer.finish(it) } }
 
     /** Termina (o se salta) la animación: abre el juego, salvo en la vista previa. */
     fun finishLaunchAnimation() {
@@ -1285,7 +1578,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         if (r.launched) return
         settings.lastLaunchAnimationDay = java.time.LocalDate.now().toString()
         // El negro del final se queda puesto hasta que el juego tapa Repisa (así no se ve Repisa un instante).
-        if (!playNow(r.game)) { launching.value = null; return }
+        if (!playNow(r.game)) { launching.value = null; stopRecap(); return }
         val done = r.copy(launched = true)
         launching.value = done
         viewModelScope.launch { kotlinx.coroutines.delay(10_000); if (launching.value === done) launching.value = null }
@@ -1333,11 +1626,22 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     fun closeGame(from: android.content.Context) {
-        val app = getApplication<android.app.Application>()
         // Ya se está cerrando (dos pulsaciones seguidas de la ✕): no se empieza otra vez.
         if (closing || com.repisa.app.launch.ForceStop.pending != null) return
         closing = true
         viewModelScope.launch { kotlinx.coroutines.delay(4000); closing = false }
+        // Recuerdos: una última foto, «donde lo dejaste», antes de cerrar (como mucho medio segundo de espera).
+        val s = com.repisa.app.data.Recaps.active
+        val service = com.repisa.app.launch.ForceStopService.instance
+        if (s == null || service == null) { closeGameNow(from); return }
+        val once = java.util.concurrent.atomic.AtomicBoolean(false)
+        val go = { if (once.compareAndSet(false, true)) closeGameNow(from) }
+        service.capture(s) { go() }
+        viewModelScope.launch { kotlinx.coroutines.delay(500); go() }
+    }
+
+    private fun closeGameNow(from: android.content.Context) {
+        val app = getApplication<android.app.Application>()
         val pkg = settings.pendingSessionPackage
         selectedId.value = settings.pendingSessionGame?.let { id -> displayGames.value.firstOrNull { it.id == id || id in it.copyIds }?.id }
         com.repisa.app.ui.CompanionBubble.stop(app)
@@ -1382,8 +1686,9 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         closing = false
         if (game.consoleId in setOf("nds", "3ds")) releaseSecondScreen?.invoke()
         val app = getApplication<android.app.Application>()
-        // Si estaba pendiente, al jugarlo pasa a «Jugando».
-        if (game.playStatus == com.repisa.app.model.PlayStatus.BACKLOG) setStatus(game, com.repisa.app.model.PlayStatus.PLAYING)
+        // Si estaba pendiente o pausado, al jugarlo pasa a «Jugando».
+        if (game.playStatus == com.repisa.app.model.PlayStatus.BACKLOG || game.playStatus == com.repisa.app.model.PlayStatus.PAUSED)
+            setStatus(game, com.repisa.app.model.PlayStatus.PLAYING)
         // DS y 3DS usan las dos pantallas: para ellos no hay panel.
         val companion = settings.companionPanel && game.consoleId !in setOf("nds", "3ds")
         val bottom = if (companion) secondDisplayId(app) else null
@@ -1393,6 +1698,8 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Panel en la pantalla de abajo y el juego en la de arriba: las dos siguen activas a la vez.
         playing.value = game.id
+        // Recuerdos: se captura esta partida para enseñarla la próxima vez (el panel enseña antes los de la anterior).
+        if (settings.recaps) com.repisa.app.data.Recaps.begin(app, game.id, game.title)
         runCatching {
             app.startActivity(
                 android.content.Intent(app, com.repisa.app.CompanionActivity::class.java)
@@ -1415,6 +1722,12 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onResume() = viewModelScope.launch {
         playing.value = null // de vuelta en Repisa: se cierra el panel de la partida
+        // Un recuerdo que siguiera puesto (se cerró el juego enseguida) ya no pinta nada.
+        if (launching.value == null) stopRecap()
+        // Fin de la partida: se eligen las mejores capturas (en segundo plano) y se guardan para la próxima vez.
+        if (com.repisa.app.data.Recaps.active != null) launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { com.repisa.app.data.Recaps.end(getApplication()) }
+        }
         // La pantalla «Cerrando…» se quita sola al terminar; esto solo la quita si se quedó puesta por error.
         launch { kotlinx.coroutines.delay(1200); com.repisa.app.launch.ForceStop.hideCoverIfIdle() }
         com.repisa.app.ui.CompanionBubble.stop(getApplication())
@@ -1434,6 +1747,11 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             updateGame(g.copy(trackedMinutes = g.trackedMinutes + s.minutes, lastPlayed = System.currentTimeMillis()))
             if (s.minutes > 0) addSessions(listOf(com.repisa.app.data.PlaySession(g.id, g.title, g.consoleId,
                 System.currentTimeMillis() - s.minutes * 60_000L, s.minutes, s.measured)))
+            // Al terminar de jugar, copia automática (sin esperar los 10 minutos entre copias).
+            if (settings.autoBackup) viewModelScope.launch {
+                kotlinx.coroutines.delay(8000)
+                runCatching { makeAutoBackup(com.repisa.app.data.AutoReason.PLAY, g.title) }
+            }
             message.value = L10n.s(R.string.msg_session_added, g.title, formatPlaytime(s.minutes)) +
                 if (s.measured) "" else L10n.s(R.string.msg_session_approx)
             // Logros conseguidos en esta partida (con 2 min de margen por si el reloj de Steam va algo distinto).
@@ -1708,6 +2026,351 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
 
+    // ---- Géneros propios ----
+
+    /** Géneros creados por el usuario: salen al elegir géneros y no se pierden al sincronizar. */
+    val customGenres = MutableStateFlow(settings.customGenres.also { com.repisa.app.model.Genres.custom = it })
+
+    private fun saveCustomGenres(list: List<String>) {
+        settings.customGenres = list; com.repisa.app.model.Genres.custom = list; customGenres.value = list
+    }
+
+    /** Crea un género propio (si no existe ya, sin distinguir mayúsculas). Devuelve su nombre. */
+    fun createGenre(name: String): String {
+        val n = name.trim().replaceFirstChar { it.uppercase() }.take(40)
+        if (n.isEmpty()) return n
+        val known = (com.repisa.app.model.Genres.known + customGenres.value).firstOrNull { it.equals(n, ignoreCase = true) }
+        if (known != null) return known
+        saveCustomGenres(customGenres.value + n)
+        return n
+    }
+
+    /** Borra un género propio y se lo quita a los juegos que lo tenían. */
+    fun deleteGenre(name: String) {
+        saveCustomGenres(customGenres.value - name)
+        updateMany((_games.value + archive.values).filter { name in it.genres }.map { it.id }.toSet()) { it.copy(genres = it.genres - name) }
+    }
+
+    /** Pone ([add]) o quita un género a varios juegos a la vez. */
+    fun setGenreFor(ids: Set<String>, genre: String, add: Boolean) {
+        updateMany(ids) { g -> if (add) (if (genre in g.genres) g else g.copy(genres = g.genres + genre)) else g.copy(genres = g.genres - genre) }
+        message.value = L10n.s(if (add) R.string.genre_added_to else R.string.genre_removed_from, L10n.genre(genre), L10n.games(ids.size))
+    }
+
+    // ---- Diagnóstico ----
+
+    /** true mientras «Comprobar ahora» está probando los servicios. */
+    val diagnosing = MutableStateFlow(false)
+
+    /** Una carpeta elegida y si Repisa todavía puede leerla (Android puede quitar el permiso). */
+    data class FolderCheck(val label: String, val uri: String, val readable: Boolean)
+
+    /** Las carpetas de juegos configuradas y si se pueden leer ahora. */
+    fun folderChecks(): List<FolderCheck> {
+        val app = getApplication<android.app.Application>()
+        val granted = app.contentResolver.persistedUriPermissions.filter { it.isReadPermission }.map { it.uri.toString() }.toSet()
+        fun check(label: String, uri: String?) = uri?.let { u ->
+            val readable = u in granted && runCatching {
+                androidx.documentfile.provider.DocumentFile.fromTreeUri(app, android.net.Uri.parse(u))?.let { it.exists() && it.canRead() } == true
+            }.getOrDefault(false)
+            FolderCheck(label, u, readable)
+        }
+        return settings.romFolders.mapNotNull { check("ROMs", it) } + listOfNotNull(
+            check("ES-DE", settings.esdeFolder), check("RetroArch", settings.retroarchFolder), check("Cocoon", settings.cocoonFolder),
+            check("💾", settings.autoBackupFolder))
+    }
+
+    /**
+     * «Comprobar ahora»: prueba cada servicio al momento (las respuestas quedan anotadas solas por el cliente de red;
+     * aquí se añade lo que no es de red: sesiones, carpetas, clave de RetroAchievements y versión nueva).
+     */
+    fun runDiagnostics() = viewModelScope.launch {
+        if (diagnosing.value) return@launch
+        diagnosing.value = true
+        val H = com.repisa.app.data.Health
+        suspend fun ping(url: String, ua: String? = null, auth: String? = null) = runCatching {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val b = okhttp3.Request.Builder().url(url)
+                ua?.let { b.header("User-Agent", it) }; auth?.let { b.header("Authorization", it) }
+                com.repisa.app.data.Http.client.newCall(b.build()).execute().close()
+            }
+        }
+        try {
+            kotlinx.coroutines.coroutineScope {
+                val browser = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
+                launch {
+                    if (settings.steamConfigured) {
+                        ping("https://api.steampowered.com/ISteamWebAPIUtil/GetServerInfo/v1/")
+                        if (settings.steamLinkedId != null) runCatching { com.repisa.app.sources.SteamLogin.token(settings) }
+                            .onSuccess { t -> if (t == null) H.fail(H.STEAM, "session_expired") }
+                            .onFailure { H.fail(H.STEAM, it) }
+                    }
+                }
+                launch { if (epic.isLoggedIn) runCatching { epic.checkSession() }.onFailure { e ->
+                    H.fail(H.EPIC, if (e is com.repisa.app.data.HttpException && e.code in 400..401) "session_expired" else H.describe(e)) } }
+                launch { if (settings.raApiKey != null) runCatching { com.repisa.app.sources.Achievements.raCheck(settings) }
+                    .onSuccess { ok -> if (ok) H.ok(H.RA) else H.fail(H.RA, "bad_key") }.onFailure { H.fail(H.RA, it) } }
+                launch { settings.steamGridDbKey?.let { ping("https://www.steamgriddb.com/api/v2/search/autocomplete/celeste", auth = "Bearer $it") } }
+                launch { ping("https://www.metacritic.com/", ua = browser) }
+                launch { ping("https://howlongtobeat.com/", ua = browser) }
+                launch { ping("https://query.wikidata.org/sparql?format=json&query=ASK%7B%7D", ua = "Repisa/0.15 (+https://github.com/Ragnarok1771/Repisa)") }
+                launch { ping("https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json", ua = "Repisa/0.15 (+https://github.com/Ragnarok1771/Repisa)") }
+                launch { ping("https://thumbnails.libretro.com/") }
+                launch { ping("https://art.gametdb.com/") }
+                launch { ping("https://www.cheapshark.com/api/1.0/stores", ua = "Repisa/0.15 (+https://github.com/Ragnarok1771/Repisa)") }
+                launch { ping("https://open.er-api.com/v6/latest/USD") }
+                launch {
+                    runCatching { com.repisa.app.data.Updater.latest() }
+                        .onSuccess { rel -> H.ok(H.GITHUB, rel?.takeIf { com.repisa.app.data.Updater.isNewer(it.version, com.repisa.app.BuildConfig.VERSION_NAME) }
+                            ?.let { "v" + it.version } ?: "none") }
+                        .onFailure { H.fail(H.GITHUB, if (it is com.repisa.app.data.Updater.NotVisible) "private_repo" else H.describe(it)) }
+                }
+                launch {
+                    val f = folderChecks().filter { it.label != "💾" }
+                    if (f.isNotEmpty()) { if (f.all { it.readable }) H.ok(H.FOLDERS) else H.fail(H.FOLDERS, "folders_unreadable") }
+                }
+            }
+        } finally { diagnosing.value = false }
+    }
+
+    /** Juegos que no se pudieron identificar del todo (ya buscados): sin carátula o sin género, año ni estudio. */
+    fun unidentified(): Pair<List<Game>, List<Game>> {
+        val done = displayGames.value.filter { it.metaFetched }
+        return done.filter { it.coverUrl.isNullOrBlank() } to
+            done.filter { it.genres.isEmpty() && it.releaseYear == null && it.developer.isNullOrBlank() }
+    }
+
+    /** Lo pone Ajustes mientras hay un submenú abierto: vuelve al menú de Ajustes (true) en vez de cerrarlo. */
+    var settingsBack: (() -> Boolean)? = null
+
+    // ---- Copias de seguridad automáticas ----
+
+    private val autoStore = com.repisa.app.data.AutoBackup(app)
+    /** Las copias automáticas que hay, de la más nueva a la más antigua. */
+    val autoBackups = MutableStateFlow(runCatching {
+        kotlinx.serialization.json.Json.decodeFromString(com.repisa.app.data.AutoBackup.logSerializer, settings.autoBackupLogJson ?: "[]")
+    }.getOrDefault(emptyList()))
+    val autoBackupOn = MutableStateFlow(settings.autoBackup)
+    val autoBackupFolder = MutableStateFlow(settings.autoBackupFolder)
+    /** Sube con cada cambio (el contador hace que el mismo cambio dos veces también cuente). */
+    private val autoTick = MutableStateFlow(0L)
+    @Volatile private var autoDirty = false
+    private val autoMutex = Mutex()
+    // Se guarda aquí: SharedPreferences solo guarda una referencia débil al oyente.
+    private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key != null && key !in com.repisa.app.data.Settings.DEVICE_KEYS && key !in com.repisa.app.data.Settings.SECRET_KEYS) markDirty()
+    }
+
+    private suspend fun backupText(): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        com.repisa.app.data.Backup.export(_games.value, settings.prefsForBackup, com.repisa.app.BuildConfig.VERSION_NAME,
+            java.io.File(getApplication<android.app.Application>().filesDir, "covers"), archive.values.toList(), sessions.value)
+    }
+
+    private fun markDirty() { if (!autoBackupOn.value) return; autoDirty = true; autoTick.update { it + 1 } }
+
+    /**
+     * Hace una copia automática en el hueco que toca. No la hace (salvo a mano) si la biblioteca está vacía o se ha
+     * quedado en menos de la mitad que en las copias anteriores: algo raro pasó y no hay que reescribir las buenas.
+     */
+    suspend fun makeAutoBackup(reason: com.repisa.app.data.AutoReason, detail: String?, force: Boolean = false): Boolean = autoMutex.withLock {
+        val count = _games.value.size + archive.size
+        val log = autoBackups.value
+        val most = log.maxOfOrNull { it.games } ?: 0
+        if (count == 0 || (!force && reason != com.repisa.app.data.AutoReason.MANUAL && most >= 10 && count < most / 2)) {
+            if (reason == com.repisa.app.data.AutoReason.MANUAL || count > 0) message.value = L10n.s(R.string.auto_backup_skipped_small)
+            return@withLock false
+        }
+        val keep = settings.autoBackupKeep
+        val slot = com.repisa.app.data.AutoBackup.nextSlot(log, keep)
+        autoDirty = false
+        val bytes = autoStore.write(slot, backupText(), settings.autoBackupFolder)
+        val next = com.repisa.app.data.AutoBackup.record(log,
+            com.repisa.app.data.AutoEntry(slot, System.currentTimeMillis(), _games.value.size, reason.name, detail, bytes), keep)
+        autoBackups.value = next
+        settings.autoBackupLogJson = kotlinx.serialization.json.Json.encodeToString(com.repisa.app.data.AutoBackup.logSerializer, next)
+        true
+    }
+
+    /**
+     * Vigila los cambios: tras 45 s sin cambios (y como mucho una cada 10 min) hace una copia; además una al día
+     * aunque no cambie nada. Las de después de jugar y antes de restaurar se hacen aparte, sin esperar.
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun watchAutoBackup() {
+        settings.prefsForBackup.registerOnSharedPreferenceChangeListener(prefsListener)
+        viewModelScope.launch {
+            combine(_games, sessions, goals, collections, statusLog) { _, _, _, _, _ -> Unit }.drop(1).collect { markDirty() }
+        }
+        viewModelScope.launch {
+            autoTick.collectLatest {
+                if (!autoDirty) return@collectLatest
+                kotlinx.coroutines.delay(com.repisa.app.data.AutoBackup.QUIET)
+                val last = autoBackups.value.maxOfOrNull { it.at } ?: 0L
+                val wait = last + com.repisa.app.data.AutoBackup.MIN_GAP - System.currentTimeMillis()
+                if (wait > 0) kotlinx.coroutines.delay(wait)
+                if (autoDirty && autoBackupOn.value) runCatching { makeAutoBackup(com.repisa.app.data.AutoReason.EDIT, null) }
+            }
+        }
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(20_000)
+            val last = autoBackups.value.maxOfOrNull { it.at } ?: 0L
+            if (autoBackupOn.value && System.currentTimeMillis() - last > com.repisa.app.data.AutoBackup.DAY)
+                runCatching { makeAutoBackup(com.repisa.app.data.AutoReason.DAILY, null) }
+        }
+    }
+
+    /** Al salir de Repisa (o abrir un juego): si quedó algo sin copiar, se copia ya. */
+    fun flushAutoBackup() {
+        if (autoDirty && autoBackupOn.value) viewModelScope.launch { runCatching { makeAutoBackup(com.repisa.app.data.AutoReason.EDIT, null) } }
+    }
+
+    fun backupNow() = viewModelScope.launch {
+        if (runCatching { makeAutoBackup(com.repisa.app.data.AutoReason.MANUAL, null, force = true) }.getOrDefault(false))
+            message.value = L10n.s(R.string.auto_backup_saved)
+    }
+
+    fun setAutoBackup(on: Boolean) { settings.autoBackup = on; autoBackupOn.value = on; if (on) markDirty() }
+
+    fun setAutoBackupKeep(n: Int) {
+        settings.autoBackupKeep = n
+        autoStore.trim(n)
+        val next = autoBackups.value.filter { it.slot <= n }
+        autoBackups.value = next
+        settings.autoBackupLogJson = kotlinx.serialization.json.Json.encodeToString(com.repisa.app.data.AutoBackup.logSerializer, next)
+    }
+
+    /** Carpeta del usuario donde guardar también las copias (null = solo dentro de Repisa). */
+    fun setAutoBackupFolder(uri: android.net.Uri?) {
+        val app = getApplication<android.app.Application>()
+        settings.autoBackupFolder?.let { old -> runCatching {
+            app.contentResolver.releasePersistableUriPermission(android.net.Uri.parse(old),
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        } }
+        if (uri != null) runCatching {
+            app.contentResolver.takePersistableUriPermission(uri,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+        settings.autoBackupFolder = uri?.toString()
+        autoBackupFolder.value = uri?.toString()
+        if (uri != null) backupNow()
+    }
+
+    /** Restaura una copia automática (se une con lo que hay, como «Importar copia»). */
+    fun restoreAutoBackup(e: com.repisa.app.data.AutoEntry) {
+        val f = autoStore.file(e.slot)
+        if (f.exists()) importBackup(android.net.Uri.fromFile(f)) else message.value = L10n.s(R.string.backup_failed, f.name)
+    }
+
+    override fun onCleared() {
+        settings.prefsForBackup.unregisterOnSharedPreferenceChangeListener(prefsListener)
+        super.onCleared()
+    }
+
+    // ---- Estadísticas: pendientes de cada mes ----
+
+    private val snapSer = kotlinx.serialization.builtins.MapSerializer(String.serializer(), Int.serializer())
+    /** Pendientes anotados al final de cada mes (el último valor visto ese mes). */
+    val backlogSnapshots = MutableStateFlow(runCatching { kotlinx.serialization.json.Json.decodeFromString(snapSer, settings.backlogSnapshotsJson ?: "{}") }.getOrDefault(emptyMap()))
+
+    /** Anota cuántos pendientes hay este mes cada vez que cambia la biblioteca (guarda los últimos 3 años). */
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
+    private fun watchBacklog() = viewModelScope.launch {
+        historyGames.debounce(3000).collect { list ->
+            val n = list.count { it.playStatus == com.repisa.app.model.PlayStatus.BACKLOG && !it.excludedFrom(com.repisa.app.model.ExcludeFrom.STATS) }
+            val k = com.repisa.app.model.Insights.monthKey(System.currentTimeMillis())
+            val cur = backlogSnapshots.value
+            if (cur[k] == n) return@collect
+            val next: Map<String, Int> = (cur + (k to n)).entries.sortedBy { it.key }.takeLast(36).associate { it.key to it.value }
+            backlogSnapshots.value = next
+            settings.backlogSnapshotsJson = kotlinx.serialization.json.Json.encodeToString(snapSer, next)
+        }
+    }
+
+    /** Pide el cambio de moneda si aún no se tiene (para el coste por hora con precios en otras monedas). */
+    fun ensureRates() { viewModelScope.launch { loadRates() } }
+
+    // ---- Ficha de precios de la lista de deseos ----
+
+    /** Lo que muestra la ficha de precios: el juego, lo que se ha podido consultar y el historial guardado. */
+    data class PriceView(
+        val item: com.repisa.app.sources.WishItem,
+        val country: String,
+        val report: com.repisa.app.sources.PriceReport? = null,
+        val history: List<com.repisa.app.data.PricePoint> = emptyList(),
+        val loading: Boolean = true,
+        val error: String? = null,
+    )
+
+    val priceView = MutableStateFlow<PriceView?>(null)
+    /** Cambio de 1 USD a cada moneda (vacío hasta que se consulta). */
+    val priceRates = MutableStateFlow<Map<String, Double>>(emptyMap())
+    /** Moneda elegida para ver los precios (null = la de tu tienda). */
+    val priceCurrency = MutableStateFlow(settings.priceCurrency)
+    fun setPriceCurrency(code: String?) { settings.priceCurrency = code; priceCurrency.value = code }
+
+    private val priceCache = HashMap<Long, com.repisa.app.sources.PriceReport>()
+    private var ratesAt = 0L
+    private var priceJob: Job? = null
+
+    /** País de tu tienda de Steam (el de la última revisión; si no, el del teléfono; si no, EE. UU.). */
+    val priceCountry: String get() = settings.wishCountry
+        ?: java.util.Locale.getDefault().country.takeIf { it.length == 2 && it.all(Char::isLetter) } ?: "US"
+
+    /** Abre la ficha de un juego de la lista de deseos y consulta sus precios (guardados 6 horas). */
+    fun openWish(appId: Long) {
+        val item = wishlist.value.firstOrNull { it.appId == appId } ?: return
+        val country = priceCountry
+        val cached = priceCache[appId]?.takeIf { System.currentTimeMillis() - it.checkedAt < 6 * 3600_000L }
+        priceView.value = PriceView(item, country, cached, loading = cached == null)
+        priceJob?.cancel()
+        priceJob = viewModelScope.launch {
+            val history = runCatching { com.repisa.app.data.PriceHistory(getApplication()).load()[appId].orEmpty() }.getOrDefault(emptyList())
+            priceView.update { v -> if (v?.item?.appId == appId) v.copy(history = history) else v }
+            // El cambio de moneda a la vez que los precios (no uno detrás del otro).
+            launch { loadRates() }
+            if (cached == null) loadPrices(item, country)
+        }
+    }
+
+    /** Vuelve a consultar los precios de la ficha abierta. */
+    fun refreshPrices() {
+        val v = priceView.value ?: return
+        priceCache.remove(v.item.appId)
+        priceView.value = v.copy(loading = true, error = null)
+        priceJob?.cancel()
+        priceJob = viewModelScope.launch { launch { loadRates(force = true) }; loadPrices(v.item, v.country) }
+    }
+
+    fun closeWish() { priceJob?.cancel(); priceView.value = null }
+
+    private suspend fun loadPrices(item: com.repisa.app.sources.WishItem, country: String) {
+        val report = kotlinx.coroutines.coroutineScope {
+            val regions = async { runCatching { com.repisa.app.sources.Prices.regions(item.appId, listOf(country) + com.repisa.app.sources.Prices.COUNTRIES) }.getOrNull() }
+            val deals = async { com.repisa.app.sources.Prices.deals(item.appId) }
+            val d = deals.await()
+            val r = regions.await()
+            if (r == null && d == null) null // ni Steam ni CheapShark respondieron: sin conexión
+            else com.repisa.app.sources.PriceReport(item.appId, r.orEmpty(), d?.first.orEmpty(), d?.second, d?.third, System.currentTimeMillis())
+        }
+        if (report != null) priceCache[item.appId] = report
+        priceView.update { v ->
+            if (v == null || v.item.appId != item.appId) v
+            else v.copy(report = report ?: v.report, loading = false, error = if (report == null) L10n.s(R.string.price_error) else null)
+        }
+    }
+
+    private suspend fun loadRates(force: Boolean = false) {
+        if (!force && priceRates.value.isNotEmpty() && System.currentTimeMillis() - ratesAt < 12 * 3600_000L) return
+        runCatching { com.repisa.app.sources.Prices.rates() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let {
+            priceRates.value = it; ratesAt = System.currentTimeMillis()
+        }
+    }
+
+    /** Solo para las capturas de prueba: una ficha con datos ya puestos. */
+    fun showPricesForTest(view: PriceView, rates: Map<String, Double>) {
+        priceRates.value = rates; ratesAt = System.currentTimeMillis(); priceView.value = view
+    }
+
     // Al final de la clase: aquí ya existen la biblioteca, las partidas y la lista de deseos.
     init {
         viewModelScope.launch {
@@ -1731,3 +2394,4 @@ fun com.repisa.app.sources.WishItem.toGame() = Game(
 )
 
 val Game.isWish: Boolean get() = id.startsWith("wish:")
+

@@ -63,6 +63,9 @@ object Copies {
                 status = main.status ?: group.firstNotNullOfOrNull { it.status },
                 collections = group.flatMap { it.collections }.distinct(),
                 notes = main.notes ?: group.firstNotNullOfOrNull { it.notes },
+                // Lo pagado: el de la preferente o, si no tiene, el de la copia que lo tenga.
+                paid = (if (main.paid != null) main else group.firstOrNull { it.paid != null })?.paid,
+                paidCurrency = (if (main.paid != null) main else group.firstOrNull { it.paid != null })?.paidCurrency,
                 title = name,
                 originalTitle = main.title,
                 copyIds = group.map { it.id }.filter { it != main.id },

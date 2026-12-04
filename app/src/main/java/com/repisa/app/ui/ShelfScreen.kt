@@ -1,5 +1,7 @@
 package com.repisa.app.ui
 
+import com.repisa.app.model.excludedFrom
+
 import androidx.compose.ui.draw.drawWithCache
 
 import androidx.compose.ui.composed
@@ -23,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import android.view.KeyEvent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -96,7 +99,7 @@ import com.repisa.app.model.Source
 import com.repisa.app.model.formatPlaytime
 
 /** Al salir el foco de una carátula, la pantalla de abajo vuelve al resumen (ver LibraryViewModel.blurGame). */
-private var LocalBlur: ((Game) -> Unit)? = null
+internal var LocalBlur: ((Game) -> Unit)? = null
 
 private sealed interface ShelfItem {
     val key: String
@@ -135,12 +138,20 @@ fun ShelfScreen(vm: LibraryViewModel, onOpenSettings: () -> Unit, onOpenGame: (G
                 LocalBlur = { vm.blurGame(it) }
                 val prices by vm.wishPrices.collectAsState()
                 // Cajas de la lista de deseos: abren la tienda de Steam en vez de la ficha.
-                val openStore: (Game) -> Unit = { g -> g.storeUrl?.let { vm.launcher.openSteamStore(it) } }
+                // Una caja de la lista de deseos abre su ficha de precios (desde ahí se va a la tienda).
+                val openWish: (Game) -> Unit = { g -> g.id.removePrefix("wish:").toLongOrNull()?.let { vm.openWish(it) } }
                 val platinums by vm.platinums.collectAsState()
                 androidx.compose.runtime.CompositionLocalProvider(LocalPriceTags provides prices, LocalPlatinums provides platinums.keys) {
-                Shelves(shelves, collapsed, { vm.toggleCollapsed(it) }, boxHeight, onFocus = { vm.focusGame(it) },
-                    onOpen = { if (it.isWish) openStore(it) else onOpenGame(it) },
-                    onPlay = { if (it.isWish) openStore(it) else vm.play(it) },
+                val compact by vm.compactList.collectAsState()
+                if (compact) CompactList(shelves, collapsed, { vm.toggleCollapsed(it) }, onFocus = { vm.focusGame(it) },
+                    onOpen = { if (it.isWish) openWish(it) else onOpenGame(it) },
+                    onPlay = { if (it.isWish) openWish(it) else vm.play(it) },
+                    onFavorite = { if (!it.isWish) vm.toggleFavorite(it) },
+                    plaqueExtra = { gr -> if (gr.key == "wishlist") WishlistControls(vm) },
+                    onHideContinue = { vm.hideFromContinue(it) }, scale = vm.ratingScale.collectAsState().value)
+                else Shelves(shelves, collapsed, { vm.toggleCollapsed(it) }, boxHeight, onFocus = { vm.focusGame(it) },
+                    onOpen = { if (it.isWish) openWish(it) else onOpenGame(it) },
+                    onPlay = { if (it.isWish) openWish(it) else vm.play(it) },
                     onFavorite = { if (!it.isWish) vm.toggleFavorite(it) },
                     onAspect = { g, a -> if (!g.isWish) vm.setCoverAspect(g.id, a) },
                     plaqueExtra = { gr -> if (gr.key == "wishlist") WishlistControls(vm) },
@@ -173,21 +184,27 @@ private fun TopBar(vm: LibraryViewModel, options: ViewOptions, all: List<Game>, 
                 Text("🏆", fontSize = 16.sp, modifier = Modifier.tourTarget("achievements").clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenAchievements)
                     .padding(horizontal = 10.dp, vertical = 6.dp))
                 Text(
-                    // Las horas cuentan también las de los juegos que ya no están (lo jugado, jugado está).
-                    L10n.games(all.size) + " · " + stringResource(R.string.hours_played,
-                        remember(all, gone) { (all.sumOf { it.totalMinutes } + gone.sumOf { it.totalMinutes }) / 60 }) + "  📊",
+                    // Las horas cuentan también las de los juegos que ya no están (lo jugado, jugado está), salvo los que
+                    // dejaste fuera del tiempo jugado.
+                    L10n.games(all.size) + " · " + stringResource(R.string.hours_played, remember(all, gone) {
+                        (all + gone).filter { !it.excludedFrom(com.repisa.app.model.ExcludeFrom.HOURS) }.sumOf { it.totalMinutes } / 60 }) + "  📊",
                     color = Color(0xFFBFA98A), fontSize = 13.sp,
                     modifier = Modifier.tourTarget("stats").clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenStats).padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
             Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
                 if (searching) {
+                    var searchFocused by remember { mutableStateOf(false) }
                     BasicTextField(
-                        value = options.query, onValueChange = vm::setQuery, singleLine = true,
+                        value = options.query, onValueChange = vm::setQuery, singleLine = true, readOnly = padReadOnly,
+                        modifier = Modifier.onFocusChanged { searchFocused = it.isFocused }.padKeyboard(options.query, vm::setQuery),
                         textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
                         cursorBrush = SolidColor(Color(0xFFFFD27A)),
                         decorationBox = { inner ->
-                            Box(Modifier.width(260.dp).background(Color(0x33FFFFFF), RoundedCornerShape(8.dp)).padding(8.dp)) {
+                            // Con el foco del mando, el borde se ve (A abre el teclado de Repisa).
+                            Box(Modifier.width(260.dp).background(Color(0x33FFFFFF), RoundedCornerShape(8.dp))
+                                .border(if (searchFocused) 2.dp else 0.dp, if (searchFocused) Color.White else Color.Transparent, RoundedCornerShape(8.dp))
+                                .padding(8.dp)) {
                                 if (options.query.isEmpty()) Text(stringResource(R.string.search_hint), color = Color(0x88FFFFFF), fontSize = 14.sp)
                                 inner()
                             }
@@ -195,7 +212,11 @@ private fun TopBar(vm: LibraryViewModel, options: ViewOptions, all: List<Game>, 
                     )
                     TopIcon(Icons.Default.Clear, stringResource(R.string.close_search)) { vm.setQuery(""); searching = false }
                 } else {
-                    TopIcon(Icons.Default.Search, stringResource(R.string.search), modifier = Modifier.tourTarget("search")) { searching = true }
+                    TopIcon(Icons.Default.Search, stringResource(R.string.search), modifier = Modifier.tourTarget("search")) {
+                        searching = true
+                        // Con el mando, se abre directamente el teclado del mando para escribir lo que se busca.
+                        if (PadInput.pad) PadKeyboard.request = PadRequest(options.query, numeric = false, secret = false, onChange = vm::setQuery, onDone = null)
+                    }
                     TopTextIcon("🎲", stringResource(R.string.random_title), Modifier.tourTarget("random"), onClick = onOpenRandom)
                 }
                 TopIcon(Icons.Default.Star, stringResource(R.string.my_ratings), Color(0xFFFFC94D), Modifier.tourTarget("ratings"), onClick = onOpenRated)
@@ -373,7 +394,7 @@ internal fun Shelves(
  * [label] da el texto de la burbuja para el elemento al que se llega (el nombre de la repisa).
  */
 @Composable
-private fun FastScrollbar(state: androidx.compose.foundation.lazy.LazyListState, modifier: Modifier, label: (Int) -> String?) {
+internal fun FastScrollbar(state: androidx.compose.foundation.lazy.LazyListState, modifier: Modifier, label: (Int) -> String?) {
     val total = state.layoutInfo.totalItemsCount
     val visible = state.layoutInfo.visibleItemsInfo.size
     if (total == 0 || (!state.canScrollForward && !state.canScrollBackward)) return
@@ -436,7 +457,7 @@ private fun FastScrollbar(state: androidx.compose.foundation.lazy.LazyListState,
 }
 
 @Composable
-private fun GroupPlaque(group: ShelfGroup, isCollapsed: Boolean, extra: @Composable () -> Unit = {}, downTo: FocusRequester? = null, onToggle: () -> Unit) {
+internal fun GroupPlaque(group: ShelfGroup, isCollapsed: Boolean, extra: @Composable () -> Unit = {}, downTo: FocusRequester? = null, onToggle: () -> Unit) {
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val focusedPlaque by interaction.collectIsFocusedAsState()
     Row(Modifier.fillMaxWidth().padding(start = 28.dp, top = 14.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -799,10 +820,12 @@ fun CabinetSides(modifier: Modifier = Modifier, theme: ShelfTheme = ShelfTheme.c
 /** Barra de selección: cuántos hay, poner estado, añadir a colección, seleccionar todo y cancelar. */
 @Composable
 private fun SelectionBar(vm: LibraryViewModel, selection: Set<String>, visible: List<Game>) {
-    val collections by vm.collections.collectAsState()
+    // Solo las de a mano: en las inteligentes los juegos entran solos.
+    val collections = vm.collections.collectAsState().value.filter { !it.smart }
     var statusMenu by remember { mutableStateOf(false) }
     var collMenu by remember { mutableStateOf(false) }
     var newColl by remember { mutableStateOf(false) }
+    var genres by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().background(Color(0xF02A1C14)).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -847,9 +870,14 @@ private fun SelectionBar(vm: LibraryViewModel, selection: Set<String>, visible: 
                 }
             }
         }
-        androidx.compose.material3.TextButton(onClick = { vm.selectAll(visible) }) { Text(stringResource(R.string.select_all)) }
+        // Géneros (también los propios) para todos los elegidos a la vez.
+        androidx.compose.material3.OutlinedButton(onClick = { genres = true }, enabled = selection.isNotEmpty()) {
+            Text("🏷 " + stringResource(R.string.group_genre), color = Color.White)
+        }
+        androidx.compose.material3.TextButton(onClick = { vm.selectAll(visible.filter { !it.isWish }) }) { Text(stringResource(R.string.select_all)) }
         androidx.compose.material3.TextButton(onClick = { vm.endSelection() }) { Text(stringResource(R.string.cancel)) }
     }
+    if (genres) GenreBulkDialog(vm, visible.filter { it.id in selection }, onDismiss = { genres = false })
     if (newColl) CollectionNameDialog(onDismiss = { newColl = false }) { name ->
         val c = vm.createCollection(name); vm.addToCollection(selection, c.id); vm.endSelection(); newColl = false
     }
@@ -863,7 +891,7 @@ fun CollectionNameDialog(initial: String = "", onDismiss: () -> Unit, onSave: (S
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial.isEmpty()) R.string.collection_new else R.string.collection_rename)) },
         text = {
-            androidx.compose.material3.OutlinedTextField(name, { name = it }, singleLine = true,
+            PadOutlinedTextField(name, { name = it }, singleLine = true,
                 placeholder = { Text(stringResource(R.string.collection_hint)) })
         },
         confirmButton = { androidx.compose.material3.TextButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.save)) } },
@@ -882,7 +910,7 @@ val LocalPriceTags = androidx.compose.runtime.staticCompositionLocalOf<Map<Strin
  * De oferta: el precio de antes tachado, el descuento en verde y el precio nuevo.
  */
 @Composable
-private fun PriceBand(w: com.repisa.app.sources.WishItem, modifier: Modifier = Modifier) {
+internal fun PriceBand(w: com.repisa.app.sources.WishItem, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().background(Color(0xE6000000)).padding(horizontal = 3.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -919,4 +947,46 @@ private fun WishlistControls(vm: LibraryViewModel) {
         Text(if (refreshing) "⏳ " + stringResource(R.string.wish_refreshing) else "🔄 " + stringResource(R.string.wish_refresh_prices),
             color = Color(0xFFE8D5B5), fontSize = 12.sp)
     }
+}
+
+/**
+ * Géneros para varios juegos a la vez: cada etiqueta dice si la tienen todos (✓), algunos (–) o ninguno; tocarla se la
+ * pone a todos (o se la quita si ya la tenían todos). También se crean géneros nuevos aquí.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun GenreBulkDialog(vm: LibraryViewModel, games: List<Game>, onDismiss: () -> Unit) {
+    val custom by vm.customGenres.collectAsState()
+    var have by remember { mutableStateOf(games.flatMap { it.genres }.groupingBy { it }.eachCount()) }
+    var name by remember { mutableStateOf("") }
+    val ids = remember(games) { games.map { it.id }.toSet() }
+    val all = remember(custom) { (custom.sortedBy { it.lowercase() } + com.repisa.app.model.Genres.known.sortedBy { L10n.genre(it).lowercase() }).distinct() }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("🏷 " + stringResource(R.string.genre_bulk_title, games.size)) },
+        text = {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.genre_bulk_hint), fontSize = 12.sp, color = Color(0xFFBFA98A))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PadOutlinedTextField(name, { name = it.take(40) }, singleLine = true, modifier = Modifier.weight(1f),
+                        label = { Text(stringResource(R.string.genre_new_name)) })
+                    androidx.compose.material3.TextButton(enabled = name.isNotBlank(), onClick = {
+                        val g = vm.createGenre(name); name = ""
+                        vm.setGenreFor(ids, g, true); have = have + (g to games.size)
+                    }) { Text(stringResource(R.string.genre_add)) }
+                }
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    all.forEach { g ->
+                        val n = have[g] ?: 0
+                        val everyone = n == games.size
+                        androidx.compose.material3.FilterChip(everyone, {
+                            vm.setGenreFor(ids, g, !everyone)
+                            have = if (everyone) have - g else have + (g to games.size)
+                        }, { Text((if (n in 1 until games.size) "– " else "") + (if (g in custom) "🏷 " else "") + L10n.genre(g), fontSize = 12.sp) })
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onDismiss(); vm.endSelection() }) { Text(stringResource(R.string.done)) } },
+    )
 }

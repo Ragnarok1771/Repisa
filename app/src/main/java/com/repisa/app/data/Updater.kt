@@ -23,7 +23,25 @@ object Updater {
     /** GitHub respondió 404: el repositorio es privado (sin cuenta no se ven sus versiones) o no existe. */
     class NotVisible : Exception("404")
 
-    data class Release(val version: String, val notes: String, val apkUrl: String, val apkName: String)
+    /**
+     * [mandatory]: la publicación lleva la marca `<!-- obligatoria -->` en sus notas (invisible en GitHub). Solo para
+     * arreglos importantes (datos que se pierden, algo que no funciona): esa no se puede posponer ni omitir.
+     */
+    data class Release(val version: String, val notes: String, val apkUrl: String, val apkName: String,
+                       val mandatory: Boolean = false) {
+        /** Notas para leer: sin marcas de formato ni comentarios. */
+        val cleanNotes: String get() = notes.replace(reComments, "").replace(reFormat, "").trim()
+    }
+    private val reComments = Regex("""<!--.*?-->""", RegexOption.DOT_MATCHES_ALL)
+    private val reFormat = Regex("""\*\*|`|^#+\s*""", RegexOption.MULTILINE)
+    private val reMandatory = Regex("""<!--\s*obligatori[ao]\s*-->""", RegexOption.IGNORE_CASE)
+
+    /**
+     * ¿Sale el aviso de [r]? Buscada a mano (Ajustes) u obligatoria: siempre. Si no, salvo que la omitieras («Omitir
+     * esta versión») o la pospusieras en esta misma apertura de Repisa («Más tarde»: vuelve a salir al abrirla otra vez).
+     */
+    fun shouldAsk(r: Release, manual: Boolean, skipped: String?, postponed: String?): Boolean =
+        manual || r.mandatory || (r.version != skipped && r.version != postponed)
 
     /** Última release publicada, o null si no hay o no se puede consultar (sin red, repositorio privado...). */
     suspend fun latest(): Release? = withContext(Dispatchers.IO) {
@@ -35,8 +53,9 @@ object Updater {
             val json = Http.json.parseToJsonElement(r.body?.string().orEmpty())
             val tag = json["tag_name"].str ?: return@withContext null
             val apk = json["assets"].arr.firstOrNull { it["name"].str?.endsWith(".apk") == true } ?: return@withContext null
-            Release(tag.removePrefix("v"), json["body"].str.orEmpty(), apk["browser_download_url"].str ?: return@withContext null,
-                apk["name"].str ?: "Repisa.apk")
+            val body = json["body"].str.orEmpty()
+            Release(tag.removePrefix("v"), body, apk["browser_download_url"].str ?: return@withContext null,
+                apk["name"].str ?: "Repisa.apk", mandatory = reMandatory.containsMatchIn(body))
         }
     }
 
@@ -77,7 +96,38 @@ object Updater {
             if (total != null && done != total) { part.delete(); error("descarga incompleta") }
         }
         if (!part.renameTo(out)) { part.copyTo(out, overwrite = true); part.delete() }
+        // Antes de abrir el instalador: el APK tiene que ser de Repisa y estar firmado con la misma clave que la app
+        // instalada. Si alguien cambiara el archivo de la release, no se instala.
+        verify(context, out)?.let { problem -> out.delete(); throw SecurityException(problem) }
         out
+    }
+
+    /** Huellas SHA-256 de los certificados que firman un paquete. */
+    @Suppress("DEPRECATION")
+    private fun signers(info: android.content.pm.PackageInfo?): Set<String> {
+        if (info == null) return emptySet()
+        val certs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.let { si -> if (si.hasMultipleSigners()) si.apkContentsSigners else si.signingCertificateHistory }?.toList().orEmpty()
+        } else info.signatures?.toList().orEmpty()
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        return certs.map { c -> md.digest(c.toByteArray()).joinToString("") { "%02x".format(it) } }.toSet()
+    }
+
+    /**
+     * null si [apk] es una versión de Repisa firmada con la misma clave que la instalada; si no, el motivo.
+     * (Android tampoco instalaría encima una app firmada con otra clave, pero así se avisa antes y se borra.)
+     */
+    @Suppress("DEPRECATION")
+    fun verify(context: Context, apk: File): String? {
+        val pm = context.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            else android.content.pm.PackageManager.GET_SIGNATURES
+        val archive = pm.getPackageArchiveInfo(apk.path, flags) ?: return "bad_apk"
+        if (archive.packageName != context.packageName) return "other_app"
+        val mine = signers(runCatching { pm.getPackageInfo(context.packageName, flags) }.getOrNull())
+        val theirs = signers(archive)
+        if (mine.isEmpty() || theirs.isEmpty() || theirs.none { it in mine }) return "bad_signature"
+        return null
     }
 
     /** ¿Puede Repisa abrir el instalador? (Android pide permitir «instalar apps desconocidas» una vez). */

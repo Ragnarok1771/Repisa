@@ -54,7 +54,7 @@ class LibraryStore(context: Context) {
 val Game.hasPersonalData: Boolean
     get() = status != null || rating != null || !notes.isNullOrBlank() || collections.isNotEmpty() || favorite ||
         manualMinutes != 0 || trackedMinutes > 0 || customCover || userEdited || preferredCopy || noMerge ||
-        achUnlocked != null
+        achUnlocked != null || excludeFrom != null || paid != null
 
 /**
  * Combina lo que acaba de devolver una fuente con lo que ya teníamos guardado.
@@ -64,7 +64,8 @@ fun mergeGame(old: Game?, new: Game): Game {
     if (old == null) return new
     val merged = new.copy(
         title = if (old.userEdited) old.title else new.title,
-        genres = if (old.userEdited || new.genres.isEmpty()) old.genres else new.genres,
+        // Los géneros propios del usuario se quedan aunque la fuente traiga otros.
+        genres = if (old.userEdited || new.genres.isEmpty()) old.genres else com.repisa.app.model.Genres.keepCustom(new.genres, old.genres),
         developer = if (old.userEdited) old.developer else new.developer ?: old.developer,
         publisher = new.publisher ?: old.publisher,
         releaseYear = if (old.userEdited) old.releaseYear else com.repisa.app.sources.Years.valid(new.releaseYear) ?: com.repisa.app.sources.Years.valid(old.releaseYear),
@@ -77,12 +78,14 @@ fun mergeGame(old: Game?, new: Game): Game {
         manualMinutes = old.manualMinutes,
         notes = old.notes,
         status = old.status,
+        excludeFrom = old.excludeFrom,
         collections = old.collections,
         achUnlocked = old.achUnlocked, achTotal = old.achTotal,
         lastPlayed = listOfNotNull(old.lastPlayed, new.lastPlayed).maxOrNull(),
         coverUrl = if ((old.userEdited || old.customCover) && old.coverUrl != null) old.coverUrl else new.coverUrl ?: old.coverUrl,
         customCover = old.customCover,
         rating = old.rating,
+        paid = old.paid, paidCurrency = old.paidCurrency,
         preferredCopy = old.preferredCopy, noMerge = old.noMerge,
         metascore = old.metascore, userScore = old.userScore, metacriticUrl = old.metacriticUrl,
         hltbMain = old.hltbMain, hltbExtra = old.hltbExtra, hltbComplete = old.hltbComplete, hltbUrl = old.hltbUrl,

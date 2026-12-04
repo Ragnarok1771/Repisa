@@ -3,10 +3,12 @@ package com.repisa.app.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -67,6 +69,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.repisa.app.R
+import com.repisa.app.model.playStatus
+import com.repisa.app.model.exclusions
+import androidx.compose.ui.draw.clip
 import com.repisa.app.i18n.L10n
 import com.repisa.app.model.Game
 import com.repisa.app.model.label
@@ -85,6 +90,7 @@ fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit,
     var editingNotes by remember { mutableStateOf(false) }
     var showAchievements by remember { mutableStateOf(false) }
     var showCollections by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
     var resetting by remember { mutableStateOf(false) }
     var searchingCover by remember { mutableStateOf(false) }
     var rating by remember { mutableStateOf(false) }
@@ -104,6 +110,7 @@ fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit,
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { resumes++ }
     val canPlay = remember(game.id, game.copyIds, game.romUri, game.romPath, game.gone, resumes) { !game.gone && vm.launcher.canLaunch(game) }
     var forgetting by remember { mutableStateOf(false) }
+    var excluding by remember { mutableStateOf(false) }
     val density = LocalDensity.current
 
     Box(
@@ -169,6 +176,18 @@ fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit,
                     ScoresRow(game, scale, onRate = { rating = true }, onOpen = { vm.launcher.openUrl(it) })
                     Spacer(Modifier.height(10.dp))
                     StatusPicker(game) { vm.setStatus(game, it) }
+                    // «Dejar fuera de…»: en cualquier estado (no es un estado, es un ajuste del juego).
+                    run {
+                        val out = game.exclusions
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                            TextButton(onClick = { excluding = true }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)) {
+                                Text("🚫 " + stringResource(R.string.exclude_button), color = Color(0xFFFFD27A), fontSize = 13.sp)
+                            }
+                            if (out.isNotEmpty()) Text("  " + stringResource(R.string.exclude_summary,
+                                com.repisa.app.model.ExcludeFrom.entries.filter { it in out }.joinToString(" · ") { it.label }),
+                                color = Color(0xFFBFA98A), fontSize = 13.sp, maxLines = 2)
+                        }
+                    }
                     remainingText(game)?.let { Text(it, color = Color(0xFFBFA98A), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
                     Spacer(Modifier.height(8.dp))
                     Stat(stringResource(R.string.stat_playtime), formatPlaytime(game.totalMinutes) +
@@ -182,6 +201,13 @@ fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit,
                         Text("📅 " + stringResource(R.string.cal_game_button), color = Color(0xFFFFD27A), fontSize = 13.sp)
                     }
                     if (showSessions) GameSessionsDialog(vm, game) { showSessions = false }
+                    // Lo que pagaste y cuánto te sale cada hora jugada.
+                    game.paid?.let { p ->
+                        val cur = game.paidCurrency ?: "USD"
+                        Stat(stringResource(R.string.stat_paid), com.repisa.app.sources.Prices.format(p, cur) +
+                            if (game.totalMinutes >= 30) " · " + stringResource(R.string.stat_per_hour,
+                                com.repisa.app.sources.Prices.format(p / (game.totalMinutes / 60.0), cur)) else "")
+                    }
                     Stat(stringResource(R.string.stat_studio), game.developer ?: "—")
                     game.publisher?.takeIf { it != game.developer }?.let { Stat(stringResource(R.string.stat_publisher), it) }
                     Stat(stringResource(R.string.stat_year), game.releaseYear?.toString() ?: "—")
@@ -223,6 +249,9 @@ fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit,
                         OutlinedButton(onClick = { showCollections = true }) {
                             Text("📂 " + stringResource(R.string.collections), color = Color.White)
                         }
+                        OutlinedButton(onClick = { sharing = true }) {
+                            Text("📤 " + stringResource(R.string.share_share), color = Color.White)
+                        }
                         OutlinedButton(onClick = { editingNotes = true }) {
                             Text("✎ " + stringResource(R.string.notes), color = Color.White)
                         }
@@ -245,9 +274,12 @@ fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit,
     if (rating) RatingDialog(game, vm, onDismiss = { rating = false })
     if (showCopies) CopiesDialog(game, vm, onDismiss = { showCopies = false })
     if (searchingCover) CoverSearchDialog(game, vm, onDismiss = { searchingCover = false })
-    if (editing) EditDialog(game, vm.settings.manualTimeIsTotal, onDismiss = { editing = false }) { vm.updateGame(it); editing = false }
+    if (editing) EditDialog(game, vm.settings.manualTimeIsTotal,
+        game.paidCurrency ?: vm.priceCurrency.value ?: com.repisa.app.sources.Prices.currencyOf(vm.priceCountry),
+        onCreateGenre = vm::createGenre, onDismiss = { editing = false }) { vm.updateGame(it); editing = false }
     if (showAchievements) AchievementsDialog(game, vm, onDismiss = { showAchievements = false })
     if (showCollections) CollectionsDialog(game, vm, onDismiss = { showCollections = false })
+    if (sharing) ShareCardDialog(game, vm, onClose = { sharing = false })
     if (editingNotes) com.repisa.app.NotesDialog(game.notes.orEmpty(), onDismiss = { editingNotes = false }) {
         vm.updateGame(game.copy(notes = it.ifBlank { null })); editingNotes = false
     }
@@ -262,6 +294,7 @@ fun DetailScreen(game: Game, vm: LibraryViewModel, onClose: () -> Unit,
         }) { Text(stringResource(R.string.reset_time)) } },
         dismissButton = { androidx.compose.material3.TextButton(onClick = { resetting = false }) { Text(stringResource(R.string.cancel)) } },
     )
+    if (excluding) ExcludeDialog(game, onDismiss = { excluding = false }) { vm.setExcludeFrom(game, it) }
     if (forgetting) androidx.compose.material3.AlertDialog(
         onDismissRequest = { forgetting = false },
         title = { Text(stringResource(R.string.forget_game)) },
@@ -294,7 +327,11 @@ private fun Stat(label: String, value: String) {
 }
 
 @Composable
-private fun EditDialog(game: Game, totalMode: Boolean, onDismiss: () -> Unit, onSave: (Game) -> Unit) {
+private fun EditDialog(game: Game, totalMode: Boolean, defaultCurrency: String, onCreateGenre: (String) -> String,
+                       onDismiss: () -> Unit, onSave: (Game) -> Unit) {
+    // Lo que pagaste (opcional): en la moneda que elijas; se escribe con coma o punto.
+    var paid by remember { mutableStateOf(game.paid?.let { com.repisa.app.i18n.L10n.decimal(it, if (it % 1.0 == 0.0) 0 else 2) }.orEmpty()) }
+    var currency by remember { mutableStateOf(game.paidCurrency ?: defaultCurrency) }
     var title by remember { mutableStateOf(game.title) }
     var genres by remember { mutableStateOf(game.genres.joinToString(", ")) }
     var dev by remember { mutableStateOf(game.developer.orEmpty()) }
@@ -309,22 +346,29 @@ private fun EditDialog(game: Game, totalMode: Boolean, onDismiss: () -> Unit, on
         title = { Text(stringResource(R.string.edit_title, game.title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.field_title)) }, singleLine = true)
-                OutlinedTextField(genres, { genres = it }, label = { Text(stringResource(R.string.field_genres)) })
-                GenrePicker(genres) { genres = it }
-                OutlinedTextField(dev, { dev = it }, label = { Text(stringResource(R.string.stat_studio)) }, singleLine = true)
-                OutlinedTextField(year, { year = it.filter(Char::isDigit).take(4) }, label = { Text(stringResource(R.string.stat_year)) }, singleLine = true,
+                PadOutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.field_title)) }, singleLine = true)
+                PadOutlinedTextField(genres, { genres = it }, label = { Text(stringResource(R.string.field_genres)) })
+                GenrePicker(genres, onCreateGenre) { genres = it }
+                PadOutlinedTextField(dev, { dev = it }, label = { Text(stringResource(R.string.stat_studio)) }, singleLine = true)
+                PadOutlinedTextField(year, { year = it.filter(Char::isDigit).take(4) }, label = { Text(stringResource(R.string.stat_year)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 // Tiempo jugado fuera de Repisa en horas y minutos (17 h 52 min), no en decimales.
                 Text(stringResource(if (totalMode) R.string.field_total_time else R.string.field_extra_time), fontSize = 13.sp,
                     modifier = Modifier.padding(top = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(hours, { hours = it.filter(Char::isDigit).take(5) }, label = { Text(stringResource(R.string.field_hours)) },
+                    PadOutlinedTextField(hours, { hours = it.filter(Char::isDigit).take(5) }, label = { Text(stringResource(R.string.field_hours)) },
                         singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(2) }, label = { Text(stringResource(R.string.field_minutes)) },
+                    PadOutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(2) }, label = { Text(stringResource(R.string.field_minutes)) },
                         singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 }
-                OutlinedTextField(cover, { cover = it }, label = { Text(stringResource(R.string.field_cover_url)) }, singleLine = true)
+                PadOutlinedTextField(cover, { cover = it }, label = { Text(stringResource(R.string.field_cover_url)) }, singleLine = true)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    PadOutlinedTextField(paid, { paid = it.filter { c -> c.isDigit() || c == ',' || c == '.' }.take(12) },
+                        label = { Text("💰 " + stringResource(R.string.field_paid)) }, singleLine = true, modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                    PaidCurrency(currency) { currency = it }
+                }
+                Text(stringResource(R.string.field_paid_hint), fontSize = 11.sp, color = Color(0xFF9C8A70))
             }
         },
         confirmButton = {
@@ -335,7 +379,9 @@ private fun EditDialog(game: Game, totalMode: Boolean, onDismiss: () -> Unit, on
                 // Solo cambiar el tiempo no «congela» el resto de datos del juego.
                 val onlyTime = title == game.title && genres == game.genres.joinToString(", ") &&
                     dev == game.developer.orEmpty() && year == game.releaseYear?.toString().orEmpty() && cover == game.coverUrl.orEmpty()
-                if (onlyTime) { onSave(game.copy(manualMinutes = manual)); return@TextButton }
+                val paidValue = parsePaid(paid)
+                val paidCur = if (paidValue == null) null else currency
+                if (onlyTime) { onSave(game.copy(manualMinutes = manual, paid = paidValue, paidCurrency = paidCur)); return@TextButton }
                 onSave(game.copy(
                     title = title.ifBlank { game.title },
                     // Si el usuario cambió el nombre, se guarda el suyo y no el de la copia.
@@ -347,6 +393,7 @@ private fun EditDialog(game: Game, totalMode: Boolean, onDismiss: () -> Unit, on
                     coverUrl = cover.ifBlank { null },
                     coverAspect = if (cover.ifBlank { null } == game.coverUrl) game.coverAspect else null,
                     manualMinutes = manual,
+                    paid = paidValue, paidCurrency = paidCur,
                     userEdited = true,
                 ))
             }) { Text(stringResource(R.string.save)) }
@@ -495,7 +542,8 @@ private fun CopiesDialog(game: Game, vm: LibraryViewModel, onDismiss: () -> Unit
 /** Colecciones del juego: marcar/desmarcar y crear una nueva. */
 @Composable
 private fun CollectionsDialog(game: Game, vm: LibraryViewModel, onDismiss: () -> Unit) {
-    val collections by vm.collections.collectAsState()
+    // Solo las de a mano: en las inteligentes los juegos entran solos.
+    val collections = vm.collections.collectAsState().value.filter { !it.smart }
     val current = vm.displayGames.collectAsState().value.firstOrNull { it.id == game.id } ?: game
     var newColl by remember { mutableStateOf(false) }
     androidx.compose.material3.AlertDialog(
@@ -526,22 +574,104 @@ private fun CollectionsDialog(game: Game, vm: LibraryViewModel, onDismiss: () ->
 /** Los géneros que Repisa conoce, como etiquetas que se tocan para añadirlos o quitarlos del campo de texto. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GenrePicker(text: String, onChange: (String) -> Unit) {
+fun GenrePicker(text: String, onCreate: (String) -> String, onChange: (String) -> Unit) {
     val current = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
     val chosen = com.repisa.app.model.Genres.normalize(current, keepUnknown = true).toSet()
-    val all = remember { com.repisa.app.model.Genres.known.sortedBy { L10n.genre(it).lowercase() } }
+    val custom = com.repisa.app.model.Genres.custom
+    val all = remember(custom) { (com.repisa.app.model.Genres.known + custom).sortedBy { L10n.genre(it).lowercase() } }
+    var creating by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
     Text(stringResource(R.string.genres_pick), fontSize = 12.sp, color = Color(0xFF9C8A70), modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        all.forEach { g ->
+        // Primero «crear» y los propios (🏷), luego los de Repisa.
+        androidx.compose.material3.AssistChip(onClick = { creating = !creating }, label = { Text("＋ " + stringResource(R.string.genre_create), fontSize = 12.sp) })
+        (all.filter { it in custom } + all.filter { it !in custom }).forEach { g ->
             val on = g in chosen
             androidx.compose.material3.FilterChip(
                 selected = on,
                 onClick = {
-                    val next = if (on) current.filter { com.repisa.app.model.Genres.normalize(listOf(it)).firstOrNull() != g } else current + g
+                    val next = if (on) current.filter { com.repisa.app.model.Genres.normalize(listOf(it), keepUnknown = true).firstOrNull() != g } else current + g
                     onChange(next.joinToString(", "))
                 },
-                label = { Text(L10n.genre(g), fontSize = 12.sp) },
+                label = { Text((if (g in custom) "🏷 " else "") + L10n.genre(g), fontSize = 12.sp) },
             )
+        }
+    }
+    if (creating) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+        PadOutlinedTextField(name, { name = it.take(40) }, singleLine = true, modifier = Modifier.weight(1f),
+            label = { Text(stringResource(R.string.genre_new_name)) })
+        TextButton(onClick = {
+            val g = onCreate(name)
+            if (g.isNotEmpty() && g !in chosen) onChange((current + g).joinToString(", "))
+            name = ""; creating = false
+        }, enabled = name.isNotBlank()) { Text(stringResource(R.string.genre_add)) }
+    }
+}
+
+/**
+ * «Dejar fuera de…» de un juego: cuatro casillas que se aplican al momento (el juego sigue en su repisa con su estado,
+ * sus horas y su nota; solo deja de contar donde lo quites).
+ */
+@Composable
+private fun ExcludeDialog(game: Game, onDismiss: () -> Unit, onChange: (Set<com.repisa.app.model.ExcludeFrom>) -> Unit) {
+    var chosen by remember(game.id) { mutableStateOf<Set<com.repisa.app.model.ExcludeFrom>>(game.exclusions) }
+    // Apaisada: el texto (con el nombre del juego, a veces largo) a lo ancho y las cuatro opciones una al lado de otra,
+    // así se ven todas a la vez (antes «El dado», la última, podía quedar fuera de la ventana).
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.fillMaxWidth(0.9f).widthIn(max = 1100.dp),
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        title = { Text("🚫 " + stringResource(R.string.exclude_button)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.exclude_hint, game.title), fontSize = 14.sp, color = Color(0xFFBFA98A))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max)) {
+                    com.repisa.app.model.ExcludeFrom.entries.forEach { place ->
+                        val on = place in chosen
+                        var focused by remember { mutableStateOf(false) }
+                        Column(
+                            Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp))
+                                .background(if (on) Color(0x33FFD27A) else Color(0x14FFFFFF))
+                                .border(if (focused) 2.dp else 1.dp, if (focused) Color.White else if (on) Color(0x88FFD27A) else Color(0x22FFFFFF), RoundedCornerShape(12.dp))
+                                .onFocusChanged { focused = it.isFocused }
+                                .clickable { chosen = if (on) chosen - place else chosen + place; onChange(chosen) }
+                                .padding(12.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                androidx.compose.material3.Checkbox(checked = on, onCheckedChange = null)
+                                Text(place.label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp))
+                            }
+                            Text(place.hint, fontSize = 12.sp, color = Color(0xFFBFA98A), modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
+    )
+}
+
+/** «19.990», «19,99» o «1.234,50» → número (el último separador con 1 o 2 cifras detrás es el decimal). */
+internal fun parsePaid(text: String): Double? {
+    val t = text.trim().ifEmpty { return null }
+    val last = maxOf(t.lastIndexOf(','), t.lastIndexOf('.'))
+    val decimals = if (last >= 0 && t.length - last - 1 in 1..2) t.length - last - 1 else 0
+    val digits = t.filter(Char::isDigit).ifEmpty { return null }
+    val v = digits.toDouble() / Math.pow(10.0, decimals.toDouble())
+    return v.takeIf { it > 0 }
+}
+
+/** Moneda de lo pagado (desplegable corto con las del selector de precios). */
+@Composable
+private fun PaidCurrency(value: String, onPick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }) { Text("$value ▾") }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false },
+            modifier = Modifier.heightIn(max = 300.dp)) {
+            com.repisa.app.sources.Prices.CURRENCIES.forEach { c ->
+                androidx.compose.material3.DropdownMenuItem(text = { Text(c) }, onClick = { open = false; onPick(c) })
+            }
         }
     }
 }

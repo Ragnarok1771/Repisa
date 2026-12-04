@@ -26,7 +26,8 @@ class Settings(context: Context) {
 
     private fun putSecret(key: String, value: String?) {
         secretCache[key] = value.orEmpty()
-        runCatching { secure.put(key, value) }.onFailure { put(key, value); return }
+        // Si el almacén cifrado fallara, el dato se queda solo en memoria (hasta cerrar la app): nunca se escribe sin cifrar.
+        runCatching { secure.put(key, value) }
         prefs.edit { remove(key) }
     }
 
@@ -35,7 +36,11 @@ class Settings(context: Context) {
         val SECRET_KEYS = setOf("steam_key", "steam_refresh", "epic_access", "epic_refresh", "sgdb_key", "ra_api_key")
         /** Carpetas: los permisos de Android no sobreviven a reinstalar, así que no se exportan. */
         val DEVICE_KEYS = setOf("rom_folders", "esde_folder", "ra_folder", "cocoon_folder", "session_game", "session_pkg",
-            "session_start", "last_auto_sync", "frontend_report", "cover_pass", "facts_pass", "ach_pass", "last_update_check", "onboarding_step", "steam_installed")
+            "session_start", "last_auto_sync", "frontend_report", "cover_pass", "facts_pass", "ach_pass", "last_update_check", "onboarding_step", "steam_installed",
+            // Avisos de versión de este aparato (al restaurar en otra consola no tienen sentido).
+            "update_skipped",
+            // Copias automáticas: la carpeta (permiso de este aparato) y la lista de las que hay aquí.
+            "auto_backup_folder", "auto_backup_log")
     }
 
     val prefsForBackup: android.content.SharedPreferences get() = prefs
@@ -108,12 +113,38 @@ class Settings(context: Context) {
     /** Colecciones propias, en JSON: [{"id":"c1","name":"Probar"}, ...] (en orden). */
     var collectionsJson: String? get() = str("collections"); set(v) = put("collections", v)
 
+    /** Borra lo que guardaban las sagas (se quitaron en la 0.15.8). */
+    fun forgetSagas() = prefs.edit { remove("saga_prefs"); remove("saga_missing") }
+
+    /** Lista compacta: la biblioteca en filas (carátula pequeña, nombre, consola, horas) en vez de cajas en repisas. */
+    var compactList: Boolean
+        get() = prefs.getBoolean("compact_list", false)
+        set(v) = prefs.edit { putBoolean("compact_list", v) }
+
     /** Repisa «Seguir jugando» arriba del todo. */
     var continueShelf: Boolean
         get() = prefs.getBoolean("continue_shelf", true)
         set(v) = prefs.edit { putBoolean("continue_shelf", v) }
     /** Orden de las repisas por estado («PLAYING,BACKLOG,...»). */
     var statusOrder: String? get() = str("status_order"); set(v) = put("status_order", v)
+    /** Objetivos personales (JSON) y el registro de cambios de estado con el que se cuentan. */
+    var goalsJson: String? get() = str("goals"); set(v) = put("goals", v)
+    /** La sección «Mis objetivos» desplegada (se recuerda). */
+    var goalsOpen: Boolean get() = prefs.getBoolean("goals_open", true); set(v) = prefs.edit { putBoolean("goals_open", v) }
+    var statusLogJson: String? get() = str("status_log"); set(v) = put("status_log", v)
+    /** Géneros creados por el usuario (uno por línea). */
+    var customGenres: List<String>
+        get() = str("custom_genres")?.split('\n')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+        set(v) = put("custom_genres", v.joinToString("\n").ifBlank { null })
+    /** Copias de seguridad automáticas (ver [AutoBackup]). */
+    var autoBackup: Boolean get() = prefs.getBoolean("auto_backup", true); set(v) = prefs.edit { putBoolean("auto_backup", v) }
+    var autoBackupKeep: Int get() = prefs.getInt("auto_backup_keep", 5).coerceIn(1, 20); set(v) = prefs.edit { putInt("auto_backup_keep", v) }
+    var autoBackupFolder: String? get() = str("auto_backup_folder"); set(v) = put("auto_backup_folder", v)
+    var autoBackupLogJson: String? get() = str("auto_backup_log"); set(v) = put("auto_backup_log", v)
+    /** Pendientes al final de cada mes («2026-11» → n), para el progreso de la biblioteca en Estadísticas. */
+    var backlogSnapshotsJson: String? get() = str("backlog_snapshots"); set(v) = put("backlog_snapshots", v)
+    /** Colores elegidos para los estados («PLAYING=FF4A9FE8,...»); sin guardar = los de serie. */
+    var statusColors: String? get() = str("status_colors"); set(v) = put("status_colors", v)
     /** Repisas plegadas (solo se ve su placa): «continue», «col:<id>», «grp:<agrupación>:<título>». */
     var collapsedShelves: Set<String>
         get() = prefs.getStringSet("collapsed_shelves", emptySet()) ?: emptySet()
@@ -136,6 +167,10 @@ class Settings(context: Context) {
     var closeFadeMs: Int
         get() = (prefs.getInt("close_fade_ms", 500) / 100 * 100).coerceIn(100, 1500)
         set(v) = prefs.edit { putInt("close_fade_ms", v.coerceIn(100, 1500)) }
+    /** Versión que pediste no volver a avisar («Omitir esta versión»). La siguiente sí avisa. */
+    var skippedVersion: String?
+        get() = str("update_skipped")
+        set(v) = put("update_skipped", v)
     /** Al volver de jugar, avisar de los logros conseguidos en esa partida (Steam y RetroAchievements). */
     var achievementAlerts: Boolean
         get() = prefs.getBoolean("achievement_alerts", true)
@@ -144,6 +179,14 @@ class Settings(context: Context) {
     var companionPanel: Boolean
         get() = prefs.getBoolean("companion_panel", true)
         set(v) = prefs.edit { putBoolean("companion_panel", v) }
+    /** «La última vez…»: recuerdos de la partida anterior en la pantalla de abajo al volver a jugar (ver [Recaps]). */
+    var recaps: Boolean
+        get() = prefs.getBoolean("recaps", true)
+        set(v) = prefs.edit { putBoolean("recaps", v) }
+    /** Filtro de los recuerdos: «bw» blanco y negro, «sepia», «vintage» o «color». */
+    var recapFilter: String
+        get() = prefs.getString("recap_filter", "bw") ?: "bw"
+        set(v) = prefs.edit { putString("recap_filter", v) }
     /** Juegos que el usuario quitó de la repisa (no vuelven al sincronizar). */
     var hiddenGames: Set<String>
         get() = prefs.getStringSet("hidden_games", emptySet()) ?: emptySet()
@@ -239,4 +282,8 @@ class Settings(context: Context) {
         set(v) = prefs.edit { putBoolean("wishlist_background", v) }
     /** Orden de la repisa de la lista de deseos: STEAM, NAME, PRICE_DESC, PRICE_ASC, DISCOUNT. */
     var wishlistSort: String get() = str("wishlist_sort") ?: "STEAM"; set(v) = put("wishlist_sort", v)
+    /** Moneda en la que ver los precios de la lista de deseos (null = la de tu tienda de Steam). */
+    var priceCurrency: String? get() = str("price_currency"); set(v) = put("price_currency", v)
+    /** País de la tienda de Steam de la última revisión de la lista de deseos. */
+    var wishCountry: String? get() = str("wish_country"); set(v) = put("wish_country", v)
 }

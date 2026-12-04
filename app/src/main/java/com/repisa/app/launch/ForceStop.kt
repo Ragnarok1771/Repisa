@@ -199,6 +199,65 @@ class ForceStopService : AccessibilityService() {
         handler.postAtTime(r, POLL, android.os.SystemClock.uptimeMillis() + 40)
     }
 
+    // ------------------------------------------------------------------ Recuerdos (ver Recaps)
+
+    /** Un solo hilo para reducir y guardar las capturas (sin tocar el hilo de la pantalla ni el del juego). */
+    private val recapExec by lazy {
+        // Prioridad de segundo plano: reducir y guardar una captura nunca le quita procesador al juego.
+        java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread({ android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND); r.run() }, "repisa-recuerdos")
+        }
+    }
+
+    /** Captura la pantalla del juego cada [com.repisa.app.data.Recaps.EVERY_MS] mientras dure la partida [s]. */
+    fun startRecapCaptures(s: com.repisa.app.data.Recaps.Session) {
+        handler.removeCallbacksAndMessages(RECAP)
+        val r = object : Runnable {
+            override fun run() {
+                if (com.repisa.app.data.Recaps.active !== s) return
+                capture(s) {}
+                handler.postAtTime(this, RECAP, android.os.SystemClock.uptimeMillis() + s.every)
+            }
+        }
+        handler.postAtTime(r, RECAP, android.os.SystemClock.uptimeMillis() + com.repisa.app.data.Recaps.FIRST_MS)
+    }
+
+    /**
+     * Una captura de la pantalla de arriba (la del juego) para la partida [s]; [done] se llama al terminar, salga bien o
+     * no (en el hilo de la pantalla). Android la hace sin avisar al juego; aquí solo se reduce y se guarda, en otro hilo.
+     * Si un juego no deja capturar (ventana protegida), simplemente no hay foto.
+     */
+    fun capture(s: com.repisa.app.data.Recaps.Session, done: () -> Unit) {
+        // Con la pantalla «Cerrando…» puesta, la captura sería esa pantalla: no se hace.
+        if (cover != null || com.repisa.app.data.Recaps.active !== s) { done(); return }
+        val finish = { handler.post(done); Unit }
+        runCatching {
+            takeScreenshot(android.view.Display.DEFAULT_DISPLAY, recapExec, object : TakeScreenshotCallback {
+                override fun onSuccess(result: ScreenshotResult) {
+                    val hb = result.hardwareBuffer
+                    try {
+                        val hw = android.graphics.Bitmap.wrapHardwareBuffer(hb, result.colorSpace) ?: return
+                        val sw = hw.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                        hw.recycle()
+                        if (sw == null) return
+                        // Al tamaño de guardar, sin deformar (los juegos 4:3 siguen siendo 4:3).
+                        val k = minOf(com.repisa.app.data.Recaps.H.toFloat() / sw.height, com.repisa.app.data.Recaps.W.toFloat() / sw.width, 1f)
+                        val small = if (k < 1f) android.graphics.Bitmap.createScaledBitmap(sw, (sw.width * k).toInt().coerceAtLeast(1),
+                            (sw.height * k).toInt().coerceAtLeast(1), true) else sw
+                        if (small !== sw) sw.recycle()
+                        com.repisa.app.data.Recaps.store(this@ForceStopService, s, small)
+                        small.recycle()
+                    } catch (_: Throwable) {
+                    } finally {
+                        runCatching { hb.close() }
+                        finish()
+                    }
+                }
+                override fun onFailure(errorCode: Int) { finish() }
+            })
+        }.onFailure { finish() }
+    }
+
     /** La pantalla «Cerrando [juego]» sobre la de arriba mientras se fuerza la detención. */
     fun showCover(title: String?, coverUrl: String?) {
         if (cover != null) return
@@ -289,12 +348,14 @@ class ForceStopService : AccessibilityService() {
     override fun onInterrupt() {}
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
+        handler.removeCallbacksAndMessages(RECAP)
         ForceStop.connected = false
         hideCover(); instance = null
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
+        handler.removeCallbacksAndMessages(RECAP)
         ForceStop.connected = false
         hideCover(); instance = null
         super.onDestroy()
@@ -304,5 +365,6 @@ class ForceStopService : AccessibilityService() {
         @Volatile var instance: ForceStopService? = null
         const val FILL_MS = 400L
         private val POLL = Any()
+        private val RECAP = Any()
     }
 }

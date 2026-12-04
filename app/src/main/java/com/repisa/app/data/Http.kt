@@ -14,6 +14,8 @@ object Http {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .followRedirects(true)
+        // Estado de cada servicio para Ajustes → Diagnóstico.
+        .addInterceptor(Health.interceptor)
         .addInterceptor { chain ->
             val req = chain.request()
             // Solo si la petición no trae ya su propia identificación (Epic necesita la del lanzador).

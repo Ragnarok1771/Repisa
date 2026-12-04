@@ -3,4 +3,5 @@
 <full-backup-content>
     <exclude domain="sharedpref" path="repisa_secure.xml" />
     <exclude domain="root" path="app_webview/" />
+    <exclude domain="file" path="recaps/" />
 </full-backup-content>
