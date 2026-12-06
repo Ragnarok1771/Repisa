@@ -2,6 +2,13 @@
 
 Cada versión se publica en la pestaña **Releases** con su APK listo para instalar.
 
+## [0.15.11]
+
+**Arreglo**
+- **Al cerrar la ficha de un juego, el cursor del mando vuelve a su caja** (en las repisas y en la lista compacta), en vez
+  de irse arriba a la izquierda. Si al editarlo cambió de repisa, la repisa se desplaza hasta él; y si el juego sale dos
+  veces (en «Seguir jugando» y en su repisa), vuelve a la caja desde la que abriste la ficha.
+
 ## [0.15.10]
 
 **Arreglos al abrir un juego**

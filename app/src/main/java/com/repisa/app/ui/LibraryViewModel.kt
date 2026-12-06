@@ -142,6 +142,12 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     /** Juego resaltado (con el mando o el dedo): se muestra en la segunda pantalla. */
     val focused = MutableStateFlow<Game?>(null)
     val selectedId = MutableStateFlow<String?>(null)
+
+    /**
+     * Juego al que vuelve el foco del mando al cerrar su ficha (la repisa lo busca, se desplaza hasta él si hace falta y
+     * lo enfoca). Antes el foco se perdía y el siguiente botón empezaba arriba a la izquierda.
+     */
+    val refocus = MutableStateFlow<String?>(null)
     val inSettings = MutableStateFlow(false)
 
     /** Guía de primera vez visible. */

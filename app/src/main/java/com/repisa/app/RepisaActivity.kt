@@ -264,6 +264,12 @@ private fun App(vm: LibraryViewModel, onSettingsClosed: () -> Unit, onLanguageCh
     val gone by vm.goneGames.collectAsState()
     // También los que ya no están: su ficha se sigue pudiendo abrir (desde su repisa o desde Mis calificaciones).
     val selected = games.firstOrNull { it.id == selectedId } ?: gone.firstOrNull { it.id == selectedId }
+    // Al cerrar una ficha (con B, la ✕, Atrás o lo que sea), el foco vuelve a la caja de ese juego.
+    var lastSelected by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(selectedId) {
+        if (selectedId == null && lastSelected != null) vm.refocus.value = lastSelected
+        lastSelected = selectedId
+    }
     val snackbar = remember { SnackbarHostState() }
     val detailFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var detailHasFocus by remember { mutableStateOf(false) }

@@ -78,6 +78,8 @@ internal fun CompactList(
     plaqueExtra: @Composable (ShelfGroup) -> Unit = {},
     onHideContinue: (Game) -> Unit = {},
     scale: com.repisa.app.model.RatingScale = com.repisa.app.model.RatingScale.entries.first(),
+    refocus: String? = null,
+    onRefocused: () -> Unit = {},
 ) {
     val items = remember(shelves, collapsed) {
         buildList<CompactItem> {
@@ -96,6 +98,18 @@ internal fun CompactList(
     val listState = rememberLazyListState()
     // Primera fila de cada repisa: desde la placa, abajo lleva a ella.
     val firstRow = remember { mutableStateMapOf<String, FocusRequester>() }
+    // Al cerrar una ficha, el foco vuelve a la fila de ese juego (la misma desde la que se abrió si sale dos veces).
+    var openedInContinue by remember { mutableStateOf(false) }
+    var refocusKey by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(refocus, items) {
+        val id = refocus ?: run { refocusKey = null; return@LaunchedEffect }
+        fun has(it: CompactItem) = it is CompactItem.Line && (it.game.id == id || id in it.game.copyIds)
+        val idx = items.indexOfFirst { has(it) && (it as CompactItem.Line).inContinue == openedInContinue }.takeIf { it >= 0 }
+            ?: items.indexOfFirst { has(it) }
+        if (idx < 0) { refocusKey = null; onRefocused(); return@LaunchedEffect }
+        refocusKey = items[idx].key
+        if (listState.layoutInfo.visibleItemsInfo.none { it.index == idx }) listState.scrollToItem(idx)
+    }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(end = 40.dp, bottom = 24.dp)) {
             items(items, key = { it.key }, contentType = { if (it is CompactItem.Header) 0 else 1 }) { item ->
@@ -103,9 +117,10 @@ internal fun CompactList(
                     is CompactItem.Header -> GroupPlaque(item.group, item.group.key in collapsed, { plaqueExtra(item.group) },
                         downTo = if (item.group.key in collapsed) null else firstRow.getOrPut(item.group.key) { FocusRequester() }) { onToggle(item.group.key) }
                     is CompactItem.Line -> CompactRow(
-                        item.game, scale, onFocus, onOpen, onPlay, onFavorite,
+                        item.game, scale, onFocus, { g -> openedInContinue = item.inContinue; onOpen(g) }, onPlay, onFavorite,
                         firstFocus = if (item.first) firstRow.getOrPut(item.groupKey) { FocusRequester() } else null,
                         onHideContinue = if (item.inContinue) onHideContinue else null,
+                        refocus = item.key == refocusKey && refocus != null, onRefocused = onRefocused,
                     )
                 }
             }
@@ -128,8 +143,16 @@ private fun CompactRow(
     onFavorite: (Game) -> Unit,
     firstFocus: FocusRequester?,
     onHideContinue: ((Game) -> Unit)?,
+    refocus: Boolean = false,
+    onRefocused: () -> Unit = {},
 ) {
     val sel = LocalSelection.current
+    val back = remember(refocus) { if (refocus) FocusRequester() else null }
+    if (back != null) androidx.compose.runtime.LaunchedEffect(back) {
+        androidx.compose.runtime.withFrameNanos { }
+        runCatching { back.requestFocus() }
+        onRefocused()
+    }
     var focused by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     val selected = sel.active && g.id in sel.ids
@@ -140,6 +163,7 @@ private fun CompactRow(
                 .fillMaxWidth()
                 .padding(start = 28.dp, top = 4.dp)
                 .then(if (firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier)
+                .then(if (back != null) Modifier.focusRequester(back) else Modifier)
                 .onFocusChanged { f ->
                     if (f.isFocused) onFocus(g) else if (focused) LocalBlur?.invoke(g)
                     focused = f.isFocused

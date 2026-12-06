@@ -143,13 +143,16 @@ fun ShelfScreen(vm: LibraryViewModel, onOpenSettings: () -> Unit, onOpenGame: (G
                 val platinums by vm.platinums.collectAsState()
                 androidx.compose.runtime.CompositionLocalProvider(LocalPriceTags provides prices, LocalPlatinums provides platinums.keys) {
                 val compact by vm.compactList.collectAsState()
+                val refocus by vm.refocus.collectAsState()
                 if (compact) CompactList(shelves, collapsed, { vm.toggleCollapsed(it) }, onFocus = { vm.focusGame(it) },
+                    refocus = refocus, onRefocused = { vm.refocus.value = null },
                     onOpen = { if (it.isWish) openWish(it) else onOpenGame(it) },
                     onPlay = { if (it.isWish) openWish(it) else vm.play(it) },
                     onFavorite = { if (!it.isWish) vm.toggleFavorite(it) },
                     plaqueExtra = { gr -> if (gr.key == "wishlist") WishlistControls(vm) },
                     onHideContinue = { vm.hideFromContinue(it) }, scale = vm.ratingScale.collectAsState().value)
                 else Shelves(shelves, collapsed, { vm.toggleCollapsed(it) }, boxHeight, onFocus = { vm.focusGame(it) },
+                    refocus = refocus, onRefocused = { vm.refocus.value = null },
                     onOpen = { if (it.isWish) openWish(it) else onOpenGame(it) },
                     onPlay = { if (it.isWish) openWish(it) else vm.play(it) },
                     onFavorite = { if (!it.isWish) vm.toggleFavorite(it) },
@@ -333,6 +336,8 @@ internal fun Shelves(
     onAspect: (Game, Float) -> Unit,
     plaqueExtra: @Composable (ShelfGroup) -> Unit = {},
     onHideContinue: (Game) -> Unit = {},
+    refocus: String? = null,
+    onRefocused: () -> Unit = {},
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val sidePad = 28.dp
@@ -369,14 +374,29 @@ internal fun Shelves(
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         // Primer juego de cada repisa: desde la placa, abajo lleva a él (no al que quede más centrado bajo la placa).
         val firstGame = remember { mutableMapOf<String, FocusRequester>() }
+        // Al cerrar una ficha: la balda con la caja de ese juego (la misma desde la que se abrió si sale dos veces, en
+        // «Seguir jugando» y en su repisa); si quedó fuera de la vista (al editarlo cambió de repisa), se va hasta ella.
+        var openedInContinue by remember { mutableStateOf(false) }
+        var refocusRow by remember { mutableStateOf<String?>(null) }
+        androidx.compose.runtime.LaunchedEffect(refocus, items) {
+            val id = refocus ?: run { refocusRow = null; return@LaunchedEffect }
+            fun has(it: ShelfItem) = it is ShelfItem.Row && it.games.any { g -> g.id == id || id in g.copyIds }
+            val idx = items.indexOfFirst { has(it) && (it as ShelfItem.Row).inContinue == openedInContinue }.takeIf { it >= 0 }
+                ?: items.indexOfFirst { has(it) }
+            if (idx < 0) { refocusRow = null; onRefocused(); return@LaunchedEffect }
+            refocusRow = items[idx].key
+            if (listState.layoutInfo.visibleItemsInfo.none { it.index == idx }) listState.scrollToItem(idx)
+        }
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
             items(items, key = { it.key }) { item ->
                 when (item) {
                     is ShelfItem.Header -> GroupPlaque(item.group, item.group.key in collapsed, { plaqueExtra(item.group) },
                         downTo = if (item.group.key in collapsed) null else firstGame.getOrPut(item.group.key) { FocusRequester() }) { onToggle(item.group.key) }
-                    is ShelfItem.Row -> ShelfRow(item.games, boxHeight, sidePad, gap, onFocus, onOpen, onPlay, onFavorite, onAspect,
+                    is ShelfItem.Row -> ShelfRow(item.games, boxHeight, sidePad, gap, onFocus,
+                        onOpen = { g -> openedInContinue = item.inContinue; onOpen(g) }, onPlay, onFavorite, onAspect,
                         firstFocus = item.groupKey?.let { firstGame.getOrPut(it) { FocusRequester() } },
-                        onHideContinue = if (item.inContinue) onHideContinue else null)
+                        onHideContinue = if (item.inContinue) onHideContinue else null,
+                        refocus = refocus.takeIf { item.key == refocusRow }, onRefocused = onRefocused)
                 }
             }
         }
@@ -499,6 +519,9 @@ private fun ShelfRow(
     firstFocus: FocusRequester? = null,
     /** En «Seguir jugando»: mantener pulsada una caja abre un menú para quitarla de esa repisa. */
     onHideContinue: ((Game) -> Unit)? = null,
+    /** Juego de esta balda que recupera el foco (al cerrar su ficha). */
+    refocus: String? = null,
+    onRefocused: () -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxWidth()
@@ -518,6 +541,15 @@ private fun ShelfRow(
                 var isFocused by remember { mutableStateOf(false) }
                 var menu by remember { mutableStateOf(false) }
                 val selected = sel.active && g.id in sel.ids
+                // Al cerrar su ficha, el foco vuelve a esta caja (cuando ya está colocada en pantalla).
+                val back = remember(refocus != null && (g.id == refocus || refocus in g.copyIds)) {
+                    if (refocus != null && (g.id == refocus || refocus in g.copyIds)) FocusRequester() else null
+                }
+                if (back != null) androidx.compose.runtime.LaunchedEffect(back) {
+                    androidx.compose.runtime.withFrameNanos { }
+                    runCatching { back.requestFocus() }
+                    onRefocused()
+                }
                 // Cada caja con su altura real: Switch más baja que PS2, 3DS más pequeña, Neo Geo enorme...
                 Box {
                     GameBox(
@@ -539,6 +571,7 @@ private fun ShelfRow(
                         onCoverAspect = { onAspect(g, it) },
                         modifier = Modifier
                             .then(if (firstFocus != null && g === games.first()) Modifier.focusRequester(firstFocus) else Modifier)
+                            .then(if (back != null) Modifier.focusRequester(back) else Modifier)
                             .onFocusChanged { f ->
                                 if (f.isFocused) onFocus(g) else if (isFocused) LocalBlur?.invoke(g)
                                 isFocused = f.isFocused
