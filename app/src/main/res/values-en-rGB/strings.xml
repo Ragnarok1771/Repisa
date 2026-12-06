@@ -633,6 +633,7 @@
     <string name="android_declared">says it is a game</string>
     <string name="android_count">%1$s on the shelf</string>
     <string name="android_loading">Looking at your apps…</string>
+    <string name="launch_not_opened">%1$s didn’t open (or closed as soon as it started). If it happens again, try opening it from the emulator.</string>
     <string name="price_by_country">Price by country</string>
     <string name="price_sorted">In %1$s · cheapest first</string>
     <string name="price_loading">Checking prices in %1$d countries…</string>

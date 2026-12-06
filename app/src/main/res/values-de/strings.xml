@@ -633,6 +633,7 @@
     <string name="android_declared">gibt sich als Spiel aus</string>
     <string name="android_count">%1$s im Regal</string>
     <string name="android_loading">Apps werden gelesen…</string>
+    <string name="launch_not_opened">%1$s wurde nicht geöffnet (oder hat sich sofort wieder geschlossen). Passiert es wieder, öffne es im Emulator.</string>
     <string name="price_by_country">Preis nach Land</string>
     <string name="price_sorted">In %1$s · günstigste zuerst</string>
     <string name="price_loading">Preise in %1$d Ländern werden abgefragt…</string>

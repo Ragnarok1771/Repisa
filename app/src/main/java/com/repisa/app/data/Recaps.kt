@@ -28,6 +28,8 @@ object Recaps {
     /** Fotos del recuerdo: 3 en partidas cortas (menos de 20 min), 4 en las demás (el recuerdo dura unos 10-12 s). */
     const val MAX_SHOTS = 4
     const val SHORT_SESSION_MS = 20 * 60_000L
+    /** Una partida más corta que esto sin capturas nuevas (el juego se cerró al empezar) no gasta el recuerdo visto. */
+    const val KEEP_SEEN_MS = 2 * 60_000L
     const val W = 1280
     const val H = 720
     /** Huella para comparar y puntuar: luminancia en 32×18. */
@@ -74,6 +76,22 @@ object Recaps {
         com.repisa.app.launch.ForceStopService.instance?.startRecapCaptures(s)
     }
 
+    /**
+     * El juego no llegó a abrirse: se deja de capturar y lo capturado se tira, sin tocar el recuerdo que había (se
+     * enseñará la próxima vez).
+     */
+    fun cancel(ctx: Context) {
+        synchronized(lock) {
+            if (active == null) return
+            active = null
+            shown = null
+            runCatching { staging(ctx).deleteRecursively() }
+        }
+    }
+
+    /** El recuerdo que se está enseñando (los ids del juego y su carpeta): se borra al terminar una partida de verdad. */
+    @Volatile private var shown: Pair<List<String>, File>? = null
+
     /** Empezar y terminar partidas no se pisan (una nueva justo al volver de otra). */
     private val lock = Any()
 
@@ -119,6 +137,12 @@ object Recaps {
             val raws = readRaws(dir).sortedBy { it.at }
             val long = raws.isNotEmpty() && raws.last().at - s.start >= SHORT_SESSION_MS
             val chosen = pick(raws.map { Frame(it.at, it.lum.toFloatArray(), it.sat) }, if (long) MAX_SHOTS else MAX_SHOTS - 1).map { raws[it] }
+            // El recuerdo que se enseñó al empezar: ya visto, se borra si esta partida deja uno nuevo o si fue una partida
+            // de verdad (aunque el juego no dejara capturar). Si el juego se cerró al empezar (se colgó, o lo cerraste
+            // enseguida), se queda para la próxima vez.
+            val seen = shown?.takeIf { s.gameId in it.first }?.second
+            shown = null
+            if (seen != null && (chosen.isNotEmpty() || System.currentTimeMillis() - s.start >= KEEP_SEEN_MS)) seen.deleteRecursively()
             if (chosen.isNotEmpty()) {
                 val out = dirOf(ctx, s.gameId)
                 out.deleteRecursively(); out.mkdirs()
@@ -144,7 +168,8 @@ object Recaps {
     fun has(ctx: Context, ids: List<String>) = ids.any { File(dirOf(ctx, it), "meta.json").isFile }
 
     /**
-     * Carga el recuerdo de [ids] (el juego y sus copias) y lo borra de la consola: ya visto, no se vuelve a enseñar.
+     * Carga el recuerdo de [ids] (el juego y sus copias) para enseñarlo. Se borra al terminar la partida (ver [end]): si
+     * el juego no llega a abrirse o se cierra al empezar, se vuelve a enseñar la próxima vez.
      * Las imágenes se reducen al tamaño de [maxH] de alto para no gastar memoria de más.
      */
     fun take(ctx: Context, ids: List<String>, maxH: Int = H): Loaded? {
@@ -159,11 +184,12 @@ object Recaps {
                 while (o.outHeight / (sample * 2) >= maxH) sample *= 2
                 BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = sample })?.let { it to s.at }
             }
-            shots.takeIf { it.isNotEmpty() }?.let { Loaded(meta.title, meta.start, meta.end, it) }
+            val loaded = shots.takeIf { it.isNotEmpty() }?.let { Loaded(meta.title, meta.start, meta.end, it) }
+            if (loaded == null) runCatching { dir.deleteRecursively() } else shown = ids to dir
+            loaded
         } catch (e: Exception) {
-            null
-        } finally {
             runCatching { dir.deleteRecursively() }
+            null
         }
     }
 

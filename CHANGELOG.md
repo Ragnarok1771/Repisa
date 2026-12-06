@@ -2,6 +2,16 @@
 
 Cada versión se publica en la pestaña **Releases** con su APK listo para instalar.
 
+## [0.15.10]
+
+**Arreglos al abrir un juego**
+- **El recuerdo de la pantalla de abajo ya no sigue si el juego se cierra al empezar.** Si el emulador se cerraba justo
+  después de la animación de insertar el juego, «La última vez en…» seguía en la pantalla de abajo con el juego cerrado.
+- **Si el juego no llega a abrirse**, Repisa lo nota a los 10 segundos: quita el panel y el recuerdo de abajo, no anota
+  una partida que no hubo (ni horas de más), no guarda capturas de la propia Repisa como recuerdo y te avisa.
+- **El recuerdo de tu partida anterior ya no se pierde si el juego se cuelga al empezar**: solo se sustituye cuando juegas
+  de verdad (con capturas nuevas o más de 2 minutos); si no, lo vuelves a ver la próxima vez.
+
 ## [0.15.9]
 
 **📱 Juegos de Android** — los juegos instalados en la consola (Genshin Impact, Honkai, Zenless Zone Zero, los ports de

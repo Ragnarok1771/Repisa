@@ -239,6 +239,9 @@ class Launcher(private val context: Context, private val settings: Settings) {
      * Con "Acceso a datos de uso" se cuenta solo el tiempo con el emulador en pantalla;
      * sin él, el tiempo transcurrido hasta volver a Repisa (máx. 12 h).
      */
+    /** El juego no llegó a abrirse: no hay partida que anotar. */
+    fun cancelSession() { settings.pendingSessionGame = null }
+
     fun consumeSession(): Session? {
         val id = settings.pendingSessionGame ?: return null
         val start = settings.pendingSessionStart

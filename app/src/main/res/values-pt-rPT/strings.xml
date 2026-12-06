@@ -633,6 +633,7 @@
     <string name="android_declared">declara-se jogo</string>
     <string name="android_count">%1$s na prateleira</string>
     <string name="android_loading">A ver as tuas apps…</string>
+    <string name="launch_not_opened">%1$s não chegou a abrir (ou fechou logo ao começar). Se voltar a acontecer, experimente abri-lo a partir do emulador.</string>
     <string name="price_by_country">Preço por país</string>
     <string name="price_sorted">Em %1$s · do mais barato ao mais caro</string>
     <string name="price_loading">A consultar preços em %1$d países…</string>

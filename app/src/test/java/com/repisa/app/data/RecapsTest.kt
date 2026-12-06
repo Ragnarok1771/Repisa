@@ -119,11 +119,27 @@ class RecapsTest {
         assertEquals("Hades II", r!!.title)
         assertTrue(r.shots.size in 1..Recaps.MAX_SHOTS)
         assertEquals(r.shots.map { it.second }.sorted(), r.shots.map { it.second })
-        // Ya visto: se borró (no se acumulan) y no queda nada de la partida en curso.
-        assertFalse(Recaps.has(ctx, listOf("steam:1145350")))
-        assertNull(Recaps.take(ctx, listOf("steam:1145350")))
-        val left = File(ctx.filesDir, "recaps").walkTopDown().filter { it.isFile }.toList()
-        assertTrue("No debe quedar nada: $left", left.isEmpty())
+        // El juego no llegó a abrirse: lo capturado se tira y el recuerdo sigue para la próxima vez.
+        Recaps.begin(ctx, "steam:1145350", "Hades II")
+        Recaps.store(ctx, Recaps.active!!, shot(50))
+        Recaps.cancel(ctx)
+        assertNull(Recaps.active)
+        assertTrue(Recaps.has(ctx, listOf("steam:1145350")))
+        // El juego se cerró nada más empezar (sin capturas nuevas): el recuerdo tampoco se gasta.
+        assertNotNull(Recaps.take(ctx, listOf("steam:1145350")))
+        Recaps.begin(ctx, "steam:1145350", "Hades II"); Recaps.end(ctx)
+        assertTrue(Recaps.has(ctx, listOf("steam:1145350")))
+        // Una partida de verdad deja su recuerdo nuevo en lugar del visto (no se acumulan).
+        val before = Recaps.take(ctx, listOf("steam:1145350"))!!.start
+        Recaps.begin(ctx, "steam:1145350", "Hades II")
+        val s2 = Recaps.active!!
+        repeat(5) { Recaps.store(ctx, s2, shot(100 + it)); Thread.sleep(2) }
+        Recaps.end(ctx)
+        val again = Recaps.take(ctx, listOf("steam:1145350"))!!
+        assertTrue(again.start > before)
+        val dirs = File(ctx.filesDir, "recaps").listFiles { f -> f.isDirectory && !f.name.startsWith("_") }.orEmpty()
+        assertEquals("Un solo recuerdo por juego: ${dirs.map { it.name }}", 1, dirs.size)
+        Recaps.clearAll(ctx)
     }
 
     @Test fun veryLongSessionsKeepAtMostMaxRaw() {

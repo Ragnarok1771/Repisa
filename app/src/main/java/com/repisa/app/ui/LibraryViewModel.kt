@@ -1744,6 +1744,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     /** Abre el juego. Devuelve false si no se pudo (el motivo va en [message]). */
     private fun playNow(game: Game): Boolean {
         closing = false
+        val at = android.os.SystemClock.elapsedRealtime()
         if (game.consoleId in setOf("nds", "3ds")) releaseSecondScreen?.invoke()
         val app = getApplication<android.app.Application>()
         // Si estaba pendiente o pausado, al jugarlo pasa a «Jugando».
@@ -1754,6 +1755,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         val bottom = if (companion) secondDisplayId(app) else null
         if (bottom == null) {
             launcher.launch(game)?.let { message.value = it; return false }
+            watchLaunch(game, at)
             return true
         }
         // Panel en la pantalla de abajo y el juego en la de arriba: las dos siguen activas a la vez.
@@ -1769,8 +1771,38 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                 android.app.ActivityOptions.makeCustomAnimation(app, 0, 0).setLaunchDisplayId(bottom).toBundle(),
             )
         }
-        launcher.launch(game, android.view.Display.DEFAULT_DISPLAY)?.let { message.value = it; playing.value = null; return false }
+        launcher.launch(game, android.view.Display.DEFAULT_DISPLAY)?.let {
+            message.value = it; playing.value = null
+            com.repisa.app.data.Recaps.cancel(app)
+            return false
+        }
+        watchLaunch(game, at)
         return true
+    }
+
+    /** Cuándo dejó Repisa de estar delante por última vez (la llama RepisaActivity al pausarse). */
+    @Volatile private var leftAt = 0L
+    fun onActivityPause() { leftAt = android.os.SystemClock.elapsedRealtime() }
+
+    private var launchWatch: Job? = null
+
+    /**
+     * El juego se abrió (Android aceptó abrirlo) en [at]: si a los 10 s Repisa sigue delante, es que el emulador no llegó a
+     * salir (o se cerró antes de tapar Repisa). Entonces se deshace todo lo de la partida: el panel y el recuerdo de abajo,
+     * las capturas y la partida pendiente (si no, se anotaría tiempo de juego que no fue), y se avisa.
+     */
+    private fun watchLaunch(game: Game, at: Long) {
+        launchWatch?.cancel()
+        launchWatch = viewModelScope.launch {
+            kotlinx.coroutines.delay(10_000)
+            if (leftAt >= at) return@launch
+            playing.value = null
+            stopRecap()
+            com.repisa.app.data.Recaps.cancel(getApplication())
+            launcher.cancelSession()
+            launching.value?.takeIf { it.launched }?.let { launching.value = null }
+            message.value = L10n.s(R.string.launch_not_opened, game.title)
+        }
     }
 
     /** La pantalla secundaria (la de abajo en la AYN Thor), si hay. */
@@ -1782,8 +1814,10 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onResume() = viewModelScope.launch {
         playing.value = null // de vuelta en Repisa: se cierra el panel de la partida
-        // Un recuerdo que siguiera puesto (se cerró el juego enseguida) ya no pinta nada.
-        if (launching.value == null) stopRecap()
+        launchWatch?.cancel()
+        // Un recuerdo que siguiera puesto (se cerró el juego enseguida) ya no pinta nada. Solo sigue si la animación de
+        // insertar el juego aún no ha terminado (antes también seguía si ya había terminado y el juego se cerró al empezar).
+        if (launching.value.let { it == null || it.launched }) stopRecap()
         // Fin de la partida: se eligen las mejores capturas (en segundo plano) y se guardan para la próxima vez.
         if (com.repisa.app.data.Recaps.active != null) launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching { com.repisa.app.data.Recaps.end(getApplication()) }

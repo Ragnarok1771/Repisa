@@ -121,6 +121,7 @@ class RepisaActivity : ComponentActivity() {
     override fun onPause() {
         // Si se suelta el joystick fuera de Repisa (al abrir un juego), no se sabría: se para aquí.
         stickY = 0f
+        vm.onActivityPause()
         super.onPause()
     }
 

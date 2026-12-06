@@ -1306,6 +1306,14 @@ s('android_search', 'Search apps', 'Buscar apps', 'Chercher des apps', 'Apps suc
 s('android_declared', 'says it is a game', 'se declara juego', 'se déclare jeu', 'gibt sich als Spiel aus', 'si dichiara gioco', 'declara-se jogo', ptBR='se declara jogo')
 s('android_count', '%1$s on the shelf', '%1$s en la repisa', '%1$s sur l’étagère', '%1$s im Regal', '%1$s sulla mensola', '%1$s na prateleira')
 s('android_loading', 'Looking at your apps…', 'Mirando tus apps…', 'Lecture de tes apps…', 'Apps werden gelesen…', 'Lettura delle app…', 'A ver as tuas apps…', ptBR='Lendo seus apps…')
+s('launch_not_opened', '%1$s didn’t open (or closed as soon as it started). If it happens again, try opening it from the emulator.',
+  '%1$s no llegó a abrirse (o se cerró nada más empezar). Si vuelve a pasar, prueba a abrirlo desde el emulador.',
+  '%1$s ne s’est pas ouvert (ou s’est fermé dès le départ). Si cela se reproduit, essayez de l’ouvrir depuis l’émulateur.',
+  '%1$s wurde nicht geöffnet (oder hat sich sofort wieder geschlossen). Passiert es wieder, öffne es im Emulator.',
+  '%1$s non si è aperto (o si è chiuso appena avviato). Se succede di nuovo, prova ad aprirlo dall’emulatore.',
+  '%1$s não chegou a abrir (ou fechou logo ao começar). Se voltar a acontecer, experimente abri-lo a partir do emulador.',
+  es419='%1$s no llegó a abrirse (o se cerró apenas empezó). Si vuelve a pasar, prueba abrirlo desde el emulador.',
+  ptBR='%1$s não chegou a abrir (ou fechou assim que começou). Se acontecer de novo, tente abri-lo pelo emulador.')
 s('price_by_country', 'Price by country', 'Precio por país', 'Prix par pays', 'Preis nach Land', 'Prezzo per paese', 'Preço por país')
 s('price_sorted', 'In %1$s · cheapest first', 'En %1$s · de más barato a más caro', 'En %1$s · du moins cher au plus cher', 'In %1$s · günstigste zuerst', 'In %1$s · dal più economico', 'Em %1$s · do mais barato ao mais caro')
 s('price_loading', 'Checking prices in %1$d countries…', 'Consultando precios en %1$d países…', 'Vérification des prix dans %1$d pays…', 'Preise in %1$d Ländern werden abgefragt…', 'Controllo dei prezzi in %1$d paesi…', 'Consultando preços em %1$d países…', ptPT='A consultar preços em %1$d países…')
