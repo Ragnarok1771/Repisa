@@ -4,6 +4,9 @@ name: Publicar versiones
 # y sus notas de CHANGELOG.md. Las versiones ya publicadas se saltan.
 on:
   push:
+    # Solo la rama de releases publica. Las ramas de desarrollo (partida...) se suben como respaldo sin publicar nada.
+    branches:
+      - "claude/anthor-game-library-program-0ckiap"
     paths:
       - "releases/versions.json"
       - "CHANGELOG.md"
