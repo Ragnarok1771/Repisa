@@ -1314,6 +1314,14 @@ s('launch_not_opened', '%1$s didn’t open (or closed as soon as it started). If
   '%1$s não chegou a abrir (ou fechou logo ao começar). Se voltar a acontecer, experimente abri-lo a partir do emulador.',
   es419='%1$s no llegó a abrirse (o se cerró apenas empezó). Si vuelve a pasar, prueba abrirlo desde el emulador.',
   ptBR='%1$s não chegou a abrir (ou fechou assim que começou). Se acontecer de novo, tente abri-lo pelo emulador.')
+s('err_ps3_not_installed', 'ARMSX3 says %1$s isn’t installed, so it can’t start it. Install it again in ARMSX3 (or scan emulators in Repisa if you removed it).',
+  'ARMSX3 dice que %1$s no está instalado, así que no puede abrirlo. Vuelve a instalarlo en ARMSX3 (o escanea los emuladores en Repisa si lo quitaste).',
+  'ARMSX3 indique que %1$s n’est pas installé, il ne peut donc pas le lancer. Réinstallez-le dans ARMSX3 (ou analysez les émulateurs dans Repisa si vous l’avez supprimé).',
+  'Laut ARMSX3 ist %1$s nicht installiert, daher kann es nicht starten. Installiere es in ARMSX3 erneut (oder scanne in Repisa die Emulatoren, falls du es entfernt hast).',
+  'ARMSX3 dice che %1$s non è installato, quindi non può avviarlo. Reinstallalo in ARMSX3 (o analizza gli emulatori in Repisa se l’hai rimosso).',
+  'O ARMSX3 diz que %1$s não está instalado, por isso não o consegue abrir. Volta a instalá-lo no ARMSX3 (ou analisa os emuladores no Repisa se o removeste).',
+  es419='ARMSX3 dice que %1$s no está instalado, así que no puede abrirlo. Vuelve a instalarlo en ARMSX3 (o escanea los emuladores en Repisa si lo quitaste).',
+  ptBR='O ARMSX3 diz que %1$s não está instalado, então não consegue abri-lo. Instale-o de novo no ARMSX3 (ou escaneie os emuladores no Repisa se o removeu).')
 s('armsx3_share_off', 'ARMSX3 isn’t sharing the PS3 games you installed from PKG, so Repisa can’t list them. In ARMSX3 turn on Settings > App > Share installed games with other apps, then tap “Scan emulators”.',
   'ARMSX3 no está compartiendo los juegos de PS3 que instalaste desde PKG, así que Repisa no puede verlos. En ARMSX3 activa Settings > App > Share installed games with other apps y luego pulsa «Escanear emuladores».',
   'ARMSX3 ne partage pas les jeux PS3 installés depuis un PKG, Repisa ne peut donc pas les afficher. Dans ARMSX3, activez Settings > App > Share installed games with other apps, puis touchez « Analyser les émulateurs ».',
