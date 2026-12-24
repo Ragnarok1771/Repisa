@@ -19,6 +19,14 @@ REPISA_KEYSTORE=/ruta/repisa-release.jks REPISA_KEYSTORE_PASSWORD=... ./gradlew 
 
 Sin esas variables, la versión release se firma con la clave debug de quien compila (solo sirve para pruebas).
 
+**APK sin firmar para firmarlo en tu ordenador:** `./gradlew -Prepisa.unsigned assembleRelease` deja
+`app/build/outputs/apk/release/app-release-unsigned.apk`. Se firma en Windows con doble clic con
+[`tools/firma-windows`](../tools/firma-windows/LEEME.md), que además comprueba que la clave y el APK firmado llevan la
+firma de Repisa (huella SHA-256 `9e7e37d2652697d62dbe7e269695176f7ed6dc71c5700fbdfe40a414024ac934`).
+
+**Repisa Beta:** `./gradlew assembleBeta` compila `com.repisa.app.beta` («Repisa Beta»), firmada con la clave debug,
+que se instala junto a Repisa sin tocar sus datos (para probar cambios en la consola). No busca actualizaciones.
+
 **Guarda una copia del `.jks` y de la contraseña fuera de GitHub**: si se pierden, las versiones nuevas no se
 podrán instalar encima y todos tendrían que desinstalar.
 

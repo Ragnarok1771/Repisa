@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Repisa Beta: el nombre visible, para distinguirla de Repisa (los demás textos son los de siempre). -->
+<resources>
+    <string name="app_name" translatable="false">Repisa Beta</string>
+</resources>

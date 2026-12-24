@@ -452,6 +452,8 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
      * desde Ajustes enseña siempre el aviso, aunque esa versión estuviera omitida o pospuesta.
      */
     fun checkForUpdate(quiet: Boolean) = viewModelScope.launch {
+        // Repisa Beta no se actualiza sola: las versiones publicadas son de Repisa (otra app).
+        if (com.repisa.app.BuildConfig.BUILD_TYPE == "beta") return@launch
         // La omitida ya no es más nueva que esta (se instaló esa u otra posterior): se olvida.
         settings.skippedVersion?.let { if (!com.repisa.app.data.Updater.isNewer(it, com.repisa.app.BuildConfig.VERSION_NAME)) settings.skippedVersion = null }
         if (update.value != null) return@launch

@@ -125,6 +125,7 @@ class Launcher(private val context: Context, private val settings: Settings) {
                     g.romPath, g.corePath)
             pkg == null -> return L10n.s(R.string.err_launch_noemu, g.console.name)
             g.romUri == null && (g.titleId == null || Emulators.profileFor(pkg)?.titleIdExtra == null) -> return L10n.s(R.string.err_launch_nofile)
+            ps3NotInstalled(pkg, g) -> return L10n.s(R.string.err_ps3_not_installed, g.title)
             else -> gameIntent(pkg, g) ?: return L10n.s(R.string.err_launch_noemu, g.console.name)
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
@@ -139,6 +140,17 @@ class Launcher(private val context: Context, private val settings: Settings) {
         } catch (e: SecurityException) {
             L10n.s(R.string.err_launch_denied, e.message ?: "")
         }
+    }
+
+    /**
+     * Un juego de PS3 que se abre por su código (instalado, o acceso .ps3, que ARMSX3 solo exporta de lo instalado) y que
+     * ARMSX3, compartiendo su lista, dice que no tiene: con ese código abriría su biblioteca en vez del juego.
+     */
+    private fun ps3NotInstalled(pkg: String, g: Game): Boolean {
+        val id = g.titleId ?: return false
+        if (pkg !in com.repisa.app.sources.Ps3.ARMSX3 || settings.armsx3Share != com.repisa.app.sources.Ps3.Share.OK.name) return false
+        if (g.romUri != null && !g.romUri.endsWith(".ps3", ignoreCase = true)) return false
+        return com.repisa.app.sources.Ps3.decode(settings.armsx3Titles).none { it.titleId == id }
     }
 
     private fun activityExists(pkg: String, cls: String) =

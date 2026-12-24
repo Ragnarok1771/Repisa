@@ -634,6 +634,7 @@
     <string name="android_count">%1$s im Regal</string>
     <string name="android_loading">Apps werden gelesen…</string>
     <string name="launch_not_opened">%1$s wurde nicht geöffnet (oder hat sich sofort wieder geschlossen). Passiert es wieder, öffne es im Emulator.</string>
+    <string name="err_ps3_not_installed">Laut ARMSX3 ist %1$s nicht installiert, daher kann es nicht starten. Installiere es in ARMSX3 erneut (oder scanne in Repisa die Emulatoren, falls du es entfernt hast).</string>
     <string name="armsx3_share_off">ARMSX3 teilt die per PKG installierten PS3-Spiele nicht, daher kann Repisa sie nicht anzeigen. Aktiviere in ARMSX3 Settings &gt; App &gt; Share installed games with other apps und tippe dann auf „Emulatoren scannen“.</string>
     <string name="price_by_country">Preis nach Land</string>
     <string name="price_sorted">In %1$s · günstigste zuerst</string>

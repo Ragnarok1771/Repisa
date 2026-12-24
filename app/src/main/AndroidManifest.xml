@@ -370,7 +370,7 @@
             android:name=".CompanionActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:taskAffinity="com.repisa.app.companion"
+            android:taskAffinity="${applicationId}.companion"
             android:launchMode="singleTask"
             android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboardHidden|keyboard|navigation"

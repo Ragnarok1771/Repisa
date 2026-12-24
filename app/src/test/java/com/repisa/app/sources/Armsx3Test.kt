@@ -273,4 +273,23 @@ class Armsx3Test {
         val withId = json.encodeToString(ser, listOf(old.single().copy(titleId = "NPEB01234")))
         assertEquals("NPEB01234", json.decodeFromString(ser, withId).single().titleId)
     }
+
+    @Test fun unknownTitleIdIsCaughtBeforeOpeningArmsx3() {
+        install("com.armsx3", "com.armsx2.Main")
+        // ARMSX3 comparte su lista y NPEB09999 no está en ella: con ese código ARMSX3 abriría su biblioteca.
+        settings.armsx3Share = Ps3.Share.OK.name
+        settings.armsx3Titles = Ps3.encode(listOf(Ps3.Title("NPEB01234", "J-STARS Victory VS+", "HG", null)))
+        val shortcut = Game("emu:ps3:otro", Source.EMULATOR, "Otro", "ps3", romUri = doc("Otro.ps3"), titleId = "NPEB09999")
+        val (error, intent) = launched(shortcut)
+        assertNotNull(error)
+        assertNull(intent)
+        assertNull(settings.pendingSessionGame) // ninguna partida anotada
+        // El que sí está instalado se abre.
+        val (ok, intent2) = launched(Game("emu:ps3:npeb01234", Source.EMULATOR, "J-STARS Victory VS+", "ps3", titleId = "NPEB01234"))
+        assertNull(ok)
+        assertEquals("NPEB01234", intent2?.getStringExtra("title_id"))
+        // Una ISO no depende de esa lista (se abre por su archivo).
+        val (iso, _) = launched(Game("emu:ps3:disco", Source.EMULATOR, "Disco", "ps3", romUri = doc("Disco.iso"), titleId = "BLES05555"))
+        assertNull(iso)
+    }
 }

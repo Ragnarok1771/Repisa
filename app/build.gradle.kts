@@ -35,7 +35,21 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = if (releaseKeystore != null) signingConfigs.getByName("repisa") else signingConfigs.getByName("debug")
+            // -Prepisa.unsigned: APK de producción SIN firmar, para firmarlo tú en tu ordenador (tools/firma-windows).
+            signingConfig = when {
+                project.hasProperty("repisa.unsigned") -> null
+                releaseKeystore != null -> signingConfigs.getByName("repisa")
+                else -> signingConfigs.getByName("debug")
+            }
+        }
+        // Repisa Beta: otra app (com.repisa.app.beta) que se instala junto a Repisa sin tocar sus datos, para probar
+        // cambios en la consola. Firma de desarrollo, nombre «Repisa Beta» (src/beta) y sin buscar actualizaciones.
+        create("beta") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
         }
     }
     // Solo los idiomas de Repisa: las librerías traen textos en ~80 idiomas que la app nunca muestra.

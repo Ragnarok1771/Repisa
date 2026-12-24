@@ -634,6 +634,7 @@
     <string name="android_count">%1$s na prateleira</string>
     <string name="android_loading">A ver as tuas apps…</string>
     <string name="launch_not_opened">%1$s não chegou a abrir (ou fechou logo ao começar). Se voltar a acontecer, experimente abri-lo a partir do emulador.</string>
+    <string name="err_ps3_not_installed">O ARMSX3 diz que %1$s não está instalado, por isso não o consegue abrir. Volta a instalá-lo no ARMSX3 (ou analisa os emuladores no Repisa se o removeste).</string>
     <string name="armsx3_share_off">O ARMSX3 não está a partilhar os jogos de PS3 instalados a partir de PKG, por isso o Repisa não os consegue ver. No ARMSX3 ativa Settings &gt; App &gt; Share installed games with other apps e depois toca em «Analisar emuladores».</string>
     <string name="price_by_country">Preço por país</string>
     <string name="price_sorted">Em %1$s · do mais barato ao mais caro</string>
