@@ -107,7 +107,9 @@ jobs:
       - name: Comprobar la firma
         run: |
           apk=version/app/build/outputs/apk/release/app-release.apk
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"/apksigner verify --print-certs "$apk" | grep -i "CN=Repisa" \
+          # Huella SHA-256 completa del certificado de Repisa (no solo el nombre CN=Repisa, que cualquiera puede poner).
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"/apksigner verify --print-certs "$apk" \
+            | grep -qi "SHA-256 digest: 9e7e37d2652697d62dbe7e269695176f7ed6dc71c5700fbdfe40a414024ac934" \
             || { echo "::error::El APK no está firmado con la clave de Repisa."; exit 1; }
       - name: Notas de la versión
         run: |

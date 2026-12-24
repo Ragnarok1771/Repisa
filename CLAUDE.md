@@ -12,12 +12,31 @@ subir, carpetas temporales, scratchpad). Por eso:
   `git push origin partida` (nunca `--force`). Subir `partida` **no publica nada**.
 - **Rama de releases: `claude/anthor-game-library-program-0ckiap`.** Solo se toca para publicar una versión, y solo
   cuando el usuario lo pide expresamente. El flujo *Publicar versiones* (`.github/workflows/releases.yml`) solo se
-  ejecuta en esa rama. *Compilar APK* (`build.yml`) compila en cada push, pero no publica.
+  ejecuta en esa rama. *Compilar APK* (`build.yml`) compila en cada push (sin firma de Repisa) y no publica.
 - **Nada importante solo en carpetas temporales.** Lo que haya que conservar va al repositorio (código, pruebas,
   documentación) o se entrega al usuario. Las capturas y APK de prueba se pueden regenerar.
 - **Nunca en el repositorio:** claves de firma (`*.jks`, `*.keystore`), contraseñas, tokens, claves API. Antes de cada
   push, revisar el diff (`git diff origin/partida..partida`) en busca de secretos.
 - Commits con el pie de autoría que indique la sesión. Sin pull requests salvo que el usuario los pida.
+
+## APK de prueba (procedimiento habitual)
+
+El usuario prueba cada cambio instalando el APK **encima de su Repisa** (mismo `applicationId`, firma de Repisa, sin
+perder datos). No se usa Repisa Beta para esto ni se publican releases.
+
+1. Commit y `git push origin partida`. El flujo *APK de prueba firmada* (`.github/workflows/apk-prueba.yml`, solo en
+   `partida`, solo lectura, sin acceso a releases) firma con la clave de Repisa de los secretos, comprueba la huella
+   completa y el paquete `com.repisa.app`, y deja el artefacto `Repisa-<versión>-prueba.<N>` **1 día**.
+2. Descargar: `gh api "repos/Ragnarok1771/Pruebas/actions/workflows/apk-prueba.yml/runs?per_page=1"` (id; esperar a
+   `conclusion: success`), `gh api repos/Ragnarok1771/Pruebas/actions/runs/<id>/artifacts` y
+   `gh api repos/Ragnarok1771/Pruebas/actions/artifacts/<id>/zip > apk.zip`. Después **borrar el artefacto**
+   (`gh api -X DELETE repos/Ragnarok1771/Pruebas/actions/artifacts/<id>`): el repositorio es público.
+3. **Antes de entregarlo, comprobar la firma**: `apksigner verify --print-certs <apk>` debe mostrar la huella de Repisa
+   (abajo). Nunca entregar para instalar encima un APK compilado en el contenedor (lleva firma de desarrollo).
+4. Versiones: la prueba lleva la versión actual con `-prueba.N` y el mismo `versionCode`, así se instala encima de la
+   publicada; la versión definitiva sube `versionCode` y `versionName` y se instala encima de cualquier prueba
+   (`UpdaterTest`). No subir la versión para las pruebas.
+5. Si la firma falla: informar del motivo (paso que falló) sin mostrar secretos y **sin generar otra clave**.
 
 ## Firma
 

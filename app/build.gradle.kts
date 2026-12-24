@@ -32,6 +32,8 @@ android {
 
     buildTypes {
         release {
+            // APK de prueba de «Compilar APK»: la versión actual con «-prueba.N» (la siguiente publicada se ofrece encima).
+            versionNameSuffix = System.getenv("REPISA_VERSION_SUFFIX")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

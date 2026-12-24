@@ -1,0 +1,78 @@
+name: APK de prueba firmada
+
+# APK de prueba para instalar ENCIMA de Repisa (com.repisa.app, firma de Repisa) sin publicar nada.
+# - Solo con push a «partida» (la rama de desarrollo): ni pull requests ni otras ramas llegan a la clave.
+# - Solo lectura: no puede crear, cambiar ni borrar releases ni etiquetas.
+# - Versión: la actual con «-prueba.N» y el mismo versionCode (se instala encima de la publicada; la siguiente
+#   versión publicada se instala encima de esta).
+# - Comprueba la huella SHA-256 completa del certificado y el paquete; si no coinciden, no hay APK.
+# - El APK queda como artefacto 1 día (el repositorio es público): Claude lo descarga, lo comprueba y lo borra.
+on:
+  push:
+    branches:
+      - partida
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: apk-prueba
+  cancel-in-progress: true
+
+env:
+  HUELLA_REPISA: 9e7e37d2652697d62dbe7e269695176f7ed6dc71c5700fbdfe40a414024ac934
+
+jobs:
+  apk:
+    if: github.repository == 'Ragnarok1771/Repisa' || github.repository == 'Ragnarok1771/Pruebas'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Clave de firma de Repisa (secretos del repositorio)
+        env:
+          KEYSTORE_B64: ${{ secrets.REPISA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.REPISA_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Faltan los secretos de firma de Repisa (REPISA_KEYSTORE_BASE64 / REPISA_KEYSTORE_PASSWORD). No se genera ninguna clave nueva."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/repisa-release.jks" \
+            || { echo "::error::El secreto REPISA_KEYSTORE_BASE64 no es un base64 válido."; exit 1; }
+          echo "REPISA_KEYSTORE=$RUNNER_TEMP/repisa-release.jks" >> "$GITHUB_ENV"
+      - name: Compilar
+        env:
+          REPISA_KEYSTORE_PASSWORD: ${{ secrets.REPISA_KEYSTORE_PASSWORD }}
+          REPISA_VERSION_SUFFIX: -prueba.${{ github.run_number }}
+        run: ./gradlew --no-daemon :app:assembleRelease
+      - name: Comprobar firma y paquete
+        run: |
+          rm -f "$REPISA_KEYSTORE"
+          apk=app/build/outputs/apk/release/app-release.apk
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/apksigner" verify --print-certs "$apk" > firma.txt \
+            || { echo "::error::La firma del APK no es válida."; exit 1; }
+          n=$(grep -c "^Signer #" firma.txt)
+          grep -qi "SHA-256 digest: $HUELLA_REPISA" firma.txt && [ "$n" = "1" ] \
+            || { echo "::error::El APK no lleva la firma de Repisa (huella distinta): no se entrega."; exit 1; }
+          info=$("$bt/aapt" dump badging "$apk")
+          echo "$info" | grep -q "^package: name='com.repisa.app' " \
+            || { echo "::error::El paquete no es com.repisa.app."; exit 1; }
+          version=$(echo "$info" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          case "$version" in *-prueba.*) ;; *) echo "::error::Versión inesperada: $version"; exit 1;; esac
+          mkdir -p entrega && cp "$apk" "entrega/Repisa-$version.apk"
+          echo "NOMBRE=Repisa-$version" >> "$GITHUB_ENV"
+          echo "APK verificado: Repisa-$version.apk (com.repisa.app, huella de Repisa)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NOMBRE }}
+          path: entrega/*.apk
+          retention-days: 1
