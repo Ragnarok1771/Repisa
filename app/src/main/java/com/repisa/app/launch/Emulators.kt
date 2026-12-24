@@ -26,6 +26,8 @@ data class EmuProfile(
     val retroArch: Boolean = false,
     /** Extras sí/no que necesita el emulador para arrancar el juego directamente. */
     val boolExtras: Map<String, Boolean> = emptyMap(),
+    /** Extra donde va el código del juego (Game.titleId): así se abren los juegos instalados, que no tienen archivo. */
+    val titleIdExtra: String? = null,
 )
 
 object Emulators {
@@ -95,6 +97,10 @@ object Emulators {
         EmuProfile("PPSSPP", listOf("org.ppsspp.ppssppgold", "org.ppsspp.ppsspp"), setOf("psp"),
             listOf("org.ppsspp.ppsspp.PpssppActivity")),
         EmuProfile("Vita3K", listOf("org.vita3k.emulator"), setOf("psvita"), openOnly = true),
+        // ARMSX3: ISO y accesos .ps3 por su URI, carpetas por su ruta en «path» (Android no deja pasar file://) y los
+        // juegos instalados desde PKG por su código en «title_id» (issue #13 de ARMSX3).
+        EmuProfile("ARMSX3", com.repisa.app.sources.Ps3.ARMSX3, setOf("ps3"), listOf("com.armsx2.Main"),
+            pathExtra = "path", titleIdExtra = "title_id"),
         EmuProfile("aPS3e", listOf("aenu.aps3e"), setOf("ps3"), openOnly = true),
         EmuProfile("RPCS3", listOf("net.rpcs3"), setOf("ps3"), openOnly = true),
         // Sega y otros

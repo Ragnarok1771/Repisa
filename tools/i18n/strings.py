@@ -1314,6 +1314,14 @@ s('launch_not_opened', '%1$s didn’t open (or closed as soon as it started). If
   '%1$s não chegou a abrir (ou fechou logo ao começar). Se voltar a acontecer, experimente abri-lo a partir do emulador.',
   es419='%1$s no llegó a abrirse (o se cerró apenas empezó). Si vuelve a pasar, prueba abrirlo desde el emulador.',
   ptBR='%1$s não chegou a abrir (ou fechou assim que começou). Se acontecer de novo, tente abri-lo pelo emulador.')
+s('armsx3_share_off', 'ARMSX3 isn’t sharing the PS3 games you installed from PKG, so Repisa can’t list them. In ARMSX3 turn on Settings > App > Share installed games with other apps, then tap “Scan emulators”.',
+  'ARMSX3 no está compartiendo los juegos de PS3 que instalaste desde PKG, así que Repisa no puede verlos. En ARMSX3 activa Settings > App > Share installed games with other apps y luego pulsa «Escanear emuladores».',
+  'ARMSX3 ne partage pas les jeux PS3 installés depuis un PKG, Repisa ne peut donc pas les afficher. Dans ARMSX3, activez Settings > App > Share installed games with other apps, puis touchez « Analyser les émulateurs ».',
+  'ARMSX3 teilt die per PKG installierten PS3-Spiele nicht, daher kann Repisa sie nicht anzeigen. Aktiviere in ARMSX3 Settings > App > Share installed games with other apps und tippe dann auf „Emulatoren scannen“.',
+  'ARMSX3 non condivide i giochi PS3 installati da PKG, quindi Repisa non può mostrarli. In ARMSX3 attiva Settings > App > Share installed games with other apps, poi tocca «Analizza emulatori».',
+  'O ARMSX3 não está a partilhar os jogos de PS3 instalados a partir de PKG, por isso o Repisa não os consegue ver. No ARMSX3 ativa Settings > App > Share installed games with other apps e depois toca em «Analisar emuladores».',
+  es419='ARMSX3 no está compartiendo los juegos de PS3 que instalaste desde PKG, así que Repisa no puede verlos. En ARMSX3 activa Settings > App > Share installed games with other apps y luego toca «Escanear emuladores».',
+  ptBR='O ARMSX3 não está compartilhando os jogos de PS3 instalados a partir de PKG, então o Repisa não consegue vê-los. No ARMSX3 ative Settings > App > Share installed games with other apps e depois toque em “Escanear emuladores”.')
 s('price_by_country', 'Price by country', 'Precio por país', 'Prix par pays', 'Preis nach Land', 'Prezzo per paese', 'Preço por país')
 s('price_sorted', 'In %1$s · cheapest first', 'En %1$s · de más barato a más caro', 'En %1$s · du moins cher au plus cher', 'In %1$s · günstigste zuerst', 'In %1$s · dal più economico', 'Em %1$s · do mais barato ao mais caro')
 s('price_loading', 'Checking prices in %1$d countries…', 'Consultando precios en %1$d países…', 'Vérification des prix dans %1$d pays…', 'Preise in %1$d Ländern werden abgefragt…', 'Controllo dei prezzi in %1$d paesi…', 'Consultando preços em %1$d países…', ptPT='A consultar preços em %1$d países…')

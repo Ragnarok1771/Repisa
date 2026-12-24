@@ -2,6 +2,19 @@
 
 Cada versión se publica en la pestaña **Releases** con su APK listo para instalar.
 
+## [0.15.12]
+
+**🎮 PlayStation 3 con ARMSX3**
+- **ARMSX3 se detecta solo** (la versión de GitHub/Obtainium y la de Google Play) y queda elegido para PS3 si no
+  elegiste otro emulador. Lo que tuvieras elegido a mano se respeta.
+- **«Jugar» abre el juego directamente**, sin volver a elegirlo dentro de ARMSX3: las ISO y los accesos `.ps3` por su
+  archivo, los juegos en carpeta por su ruta y los instalados desde PKG por su código de juego (BLES01234, NPEB00567...).
+- **Los juegos instalados desde PKG salen en la repisa** si en ARMSX3 activas Settings > App > Share installed games
+  with other apps (si está apagado, Ajustes → Emuladores te explica cómo activarlo y no se quita nada).
+- **Más formatos de PS3 en tus carpetas**: ISO, juegos en carpeta (copia del disco o de disco duro, con su EBOOT.BIN) y
+  accesos `.ps3`. El nombre y el código salen del propio juego (PARAM.SFO), y cada juego sale una sola vez aunque esté
+  en dos formatos. Los .pkg (instaladores), las actualizaciones y los datos de juegos ya no aparecen como juegos.
+
 ## [0.15.11]
 
 **Arreglo**

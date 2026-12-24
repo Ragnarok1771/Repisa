@@ -68,6 +68,18 @@ class SafTree(private val context: Context, val treeUri: Uri) {
         }
     }.getOrNull()
 
+    /** [len] bytes desde [offset] (sin leer lo de antes: una ISO pesa varios GB). */
+    fun readAt(doc: Doc, offset: Long, len: Int): ByteArray? = runCatching {
+        context.contentResolver.openFileDescriptor(doc.uri, "r")?.use { pfd ->
+            java.io.FileInputStream(pfd.fileDescriptor).channel.use { ch ->
+                val buf = java.nio.ByteBuffer.allocate(len)
+                ch.position(offset)
+                while (buf.hasRemaining() && ch.read(buf) > 0) Unit
+                buf.array().copyOf(buf.position())
+            }
+        }
+    }.getOrNull()
+
     fun readText(doc: Doc): String? = runCatching {
         context.contentResolver.openInputStream(doc.uri)?.bufferedReader()?.use { it.readText() }?.removePrefix("\uFEFF")
     }.getOrNull()

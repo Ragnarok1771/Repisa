@@ -952,7 +952,10 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun hasAnySource() = settings.steamConfigured || epic.isLoggedIn ||
-        settings.hasEmulatorSources || (settings.androidGames && _games.value.any { it.source == Source.ANDROID })
+        hasEmulatorSources() || (settings.androidGames && _games.value.any { it.source == Source.ANDROID })
+
+    /** Carpetas o frontends elegidos, o ARMSX3 instalado (sus juegos de PS3 instalados no tienen carpeta). */
+    private fun hasEmulatorSources() = settings.hasEmulatorSources || launcher.armsx3() != null
 
     // ------------------------------------------------------------------ Vista
 
@@ -1087,7 +1090,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             val errors = mutableListOf<String>()
             if (settings.steamConfigured) syncSource(Source.STEAM, quiet)?.let(errors::add)
             if (epic.isLoggedIn) syncSource(Source.EPIC, quiet)?.let(errors::add)
-            if (settings.hasEmulatorSources) syncSource(Source.EMULATOR, quiet)?.let(errors::add)
+            if (hasEmulatorSources()) syncSource(Source.EMULATOR, quiet)?.let(errors::add)
             if (settings.androidGames) syncSource(Source.ANDROID, quiet)?.let(errors::add)
             if (settings.steamConfigured && settings.wishlistShelf) refreshWishlist(quiet = true)
             if (errors.isNotEmpty()) message.value = errors.joinToString("\n")

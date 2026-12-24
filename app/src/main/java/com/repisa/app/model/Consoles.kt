@@ -105,7 +105,7 @@ object Consoles {
             setOf("vpk", "zip"), null,
             CaseStyle(0.80f, 0xFF15171C, 0xFF1E5AA8, "PS Vita", depth = 0.07f, heightMm = 135), listOf("vita3k", "vita")),
         Console("ps3", "PlayStation 3", "Sony", 2006, listOf("ps3"),
-            setOf("iso", "pkg"), "Sony - PlayStation 3",
+            setOf("iso", "ps3"), "Sony - PlayStation 3",
             CaseStyle(0.80f, DVD_BLACK, 0xFF0A0A0C, "PS3", 0xFFCFD3DA, heightMm = 170), listOf("rpcs3", "playstation 3")),
         Console("ps4", "PlayStation 4", "Sony", 2013, listOf("ps4", "playstation4"),
             setOf("pkg", "iso"), null,

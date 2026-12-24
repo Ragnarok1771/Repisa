@@ -687,6 +687,8 @@ private fun EmulatorsPage(vm: LibraryViewModel, tick: Int, changed: () -> Unit) 
     var pickEmuFor by remember { mutableStateOf<String?>(null) }
 
     Section(stringResource(R.string.menu_emulators)) {
+        // ARMSX3 no comparte sus juegos instalados (los de PKG no salen): cómo activarlo.
+        if (s.armsx3Share == com.repisa.app.sources.Ps3.Share.OFF.name) Hint("🎮 " + stringResource(R.string.armsx3_share_off))
         Hint(stringResource(R.string.folder_deep_hint))
         Hint(stringResource(R.string.rom_hint))
         s.romFolders.forEach { uri -> FolderRow(SafTree.displayName(context, uri)) { s.romFolders = s.romFolders - uri; changed() } }

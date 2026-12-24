@@ -57,6 +57,8 @@ data class Game(
     val corePath: String? = null,
     /** Nombre del archivo sin extensión, usado para cruzar datos (ES-DE, RetroArch, thumbnails). */
     val romName: String? = null,
+    /** Código del juego en su consola (PS3: BLES01234, NPEB00567...), para abrirlo directamente y no repetirlo. */
+    val titleId: String? = null,
     val storeUrl: String? = null,
     val favorite: Boolean = false,
     /** Juego de Steam prestado por el grupo familiar (no es de la cuenta del usuario). */

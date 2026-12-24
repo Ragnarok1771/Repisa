@@ -49,6 +49,21 @@ class EmulatorSource(private val context: Context, private val settings: Setting
             runCatching { scanRomFolder(tree) }.onFailure { scannedAll = false }.getOrDefault(emptyList()).forEach(::add)
             if (tree.failed) scannedAll = false
         }
+        // PS3: los juegos instalados desde PKG en ARMSX3 (no tienen archivo en tus carpetas). Solo los que no salieron ya
+        // en las carpetas con el mismo código, para no repetirlos.
+        Ps3.ARMSX3.firstOrNull { runCatching { context.packageManager.getPackageInfo(it, 0) }.isSuccess }?.let { pkg ->
+            val (share, titles) = Ps3.installedTitles(context, pkg)
+            settings.armsx3Share = share.name
+            // Con el ajuste apagado (o una versión sin él) se usa la última lista que compartió: no se quita nada.
+            val list = if (share == Ps3.Share.OK) titles.filter(Ps3::isGame).also { settings.armsx3Titles = Ps3.encode(it) }
+                else Ps3.decode(settings.armsx3Titles)
+            val known = games.values.mapNotNullTo(HashSet()) { it.titleId }
+            list.filter { it.titleId !in known }.forEach { t ->
+                val name = t.title ?: t.titleId
+                add(Game("emu:ps3:${romKey(name)}", Source.EMULATOR, name, "ps3", romName = name, titleId = t.titleId))
+            }
+        } ?: run { settings.armsx3Share = null }
+
         // Juegos de Steam instalados (accesos directos de Steam Shortcut Generator): se abren con GameNative.
         if (settings.romFolders.isNotEmpty() && scannedAll) settings.steamInstalledIds = steamShortcuts.toSet()
         if (!scannedAll) complete = false
@@ -145,6 +160,7 @@ class EmulatorSource(private val context: Context, private val settings: Setting
     )
 
     private fun mergeEmu(a: Game, b: Game) = a.copy(
+        titleId = a.titleId ?: b.titleId,
         romUri = a.romUri ?: b.romUri,
         romPath = a.romPath ?: b.romPath,
         corePath = a.corePath ?: b.corePath,
@@ -223,8 +239,51 @@ class EmulatorSource(private val context: Context, private val settings: Setting
         return out.distinctBy { it.id }
     }
 
+    // ---------------------------------------------------------------- PlayStation 3
+
+    /**
+     * Juegos de PS3: ISO, carpetas (copia del disco con PS3_GAME/PARAM.SFO o juego de disco duro con PARAM.SFO junto a
+     * USRDIR, con su EBOOT.BIN dentro) y accesos directos `.ps3` (los que exporta ARMSX3). Nombre y código salen del
+     * PARAM.SFO. Se dejan fuera los .pkg (instaladores) y las carpetas de actualizaciones o datos (categoría GD).
+     */
+    private fun scanPs3(tree: SafTree, dir: SafTree.Doc): List<Game> {
+        val out = mutableListOf<Game>()
+        fun add(name: String, uri: android.net.Uri, sfo: Map<String, String>, titleId: String? = null) {
+            out += Game("emu:ps3:${romKey(name)}", Source.EMULATOR, sfo["TITLE"]?.ifBlank { null } ?: cleanTitle(name), "ps3",
+                romUri = uri.toString(), romName = name, titleId = (sfo["TITLE_ID"]?.let(Ps3::titleIdIn) ?: titleId))
+        }
+        fun walk(d: SafTree.Doc, depth: Int) {
+            for (c in tree.children(d)) {
+                if (c.name.startsWith(".")) continue
+                if (c.isDir) {
+                    val kids = tree.children(c)
+                    fun kid(name: String) = kids.firstOrNull { it.name.equals(name, ignoreCase = true) }
+                    val sfoDoc = kid("PS3_GAME")?.takeIf { it.isDir }?.let { tree.child(it, "PARAM.SFO") }
+                        ?: kid("PARAM.SFO")?.takeIf { kid("USRDIR")?.isDir == true }
+                    when {
+                        sfoDoc != null -> {
+                            val sfo = tree.readBytes(sfoDoc, 64 * 1024)?.let(Ps3::sfo).orEmpty()
+                            if (sfo["CATEGORY"] != "GD") add(c.name, c.uri, sfo)
+                        }
+                        depth < 2 && c.name.lowercase() !in skipDirs -> walk(c, depth + 1)
+                    }
+                    continue
+                }
+                val name = c.name.substringBeforeLast('.')
+                when (c.name.substringAfterLast('.', "").lowercase()) {
+                    "iso" -> add(name, c.uri, Ps3.isoSfo { off, len -> tree.readAt(c, off, len) }?.let(Ps3::sfo).orEmpty())
+                    "ps3" -> add(name, c.uri, emptyMap(), tree.readBytes(c, 4096)?.let { Ps3.titleIdIn(String(it)) })
+                }
+            }
+        }
+        walk(dir, 0)
+        // El mismo juego en dos formatos (ISO y acceso directo...): una sola caja, la que tiene el archivo del juego.
+        return out.sortedBy { it.romUri.orEmpty().endsWith(".ps3", true) }.distinctBy { it.titleId ?: it.id }
+    }
+
     private fun scanConsole(tree: SafTree, dir: SafTree.Doc, console: Console): List<Game> {
         if (console.id == "switch2") return scanSwitch2(tree, dir)
+        if (console.id == "ps3") return scanPs3(tree, dir)
         val files = mutableListOf<SafTree.Doc>()
         if (console.id == "pc") {
             fun walkSteam(d: SafTree.Doc, depth: Int) {

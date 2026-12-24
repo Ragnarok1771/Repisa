@@ -153,6 +153,9 @@ class Settings(context: Context) {
      * Juegos de Steam instalados en esta consola (su número de Steam), leídos de los accesos directos `.steamappid`
      * que crea Steam Shortcut Generator en la carpeta de ROMs. Se abren con GameNative.
      */
+    /** ARMSX3: si comparte sus juegos instalados (OK, OFF, NONE; null sin ARMSX3) y la última lista que compartió. */
+    var armsx3Share: String? get() = str("armsx3_share"); set(v) = put("armsx3_share", v)
+    var armsx3Titles: String? get() = str("armsx3_titles"); set(v) = put("armsx3_titles", v)
     var steamInstalledIds: Set<String>
         get() = prefs.getStringSet("steam_installed", emptySet()) ?: emptySet()
         set(v) = prefs.edit { putStringSet("steam_installed", v) }

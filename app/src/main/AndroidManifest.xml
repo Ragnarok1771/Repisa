@@ -26,6 +26,9 @@
         <package android:name="app.nativerunner" />
         <!-- App de Steam: la lista de deseos abre ahí la página del juego si está instalada. -->
         <package android:name="com.valvesoftware.android.steam.community" />
+        <!-- ARMSX3 (PS3): abrir juegos y leer sus juegos instalados (content://com.armsx3.installed). -->
+        <package android:name="com.armsx3" />
+        <package android:name="com.armsx3.play" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

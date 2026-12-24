@@ -63,6 +63,9 @@ class Launcher(private val context: Context, private val settings: Settings) {
 
     fun isInstalled(pkg: String): Boolean = runCatching { pm.getPackageInfo(pkg, 0); true }.getOrDefault(false)
 
+    /** ARMSX3 instalado (el de GitHub o el de Google Play), o null. */
+    fun armsx3(): String? = com.repisa.app.sources.Ps3.ARMSX3.firstOrNull(::isInstalled)
+
     /** El primer emulador conocido instalado para un sistema (ver [Emulators]). */
     fun autoEmulator(consoleId: String): String? =
         Emulators.candidates(consoleId).firstOrNull { isInstalled(it.second) }?.second
@@ -121,7 +124,7 @@ class Launcher(private val context: Context, private val settings: Settings) {
                 retroArchIntent(pkg ?: Emulators.candidates("snes").map { it.second }.firstOrNull { it.startsWith("com.retroarch") && isInstalled(it) } ?: "com.retroarch",
                     g.romPath, g.corePath)
             pkg == null -> return L10n.s(R.string.err_launch_noemu, g.console.name)
-            g.romUri == null -> return L10n.s(R.string.err_launch_nofile)
+            g.romUri == null && (g.titleId == null || Emulators.profileFor(pkg)?.titleIdExtra == null) -> return L10n.s(R.string.err_launch_nofile)
             else -> gameIntent(pkg, g) ?: return L10n.s(R.string.err_launch_noemu, g.console.name)
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
@@ -146,8 +149,14 @@ class Launcher(private val context: Context, private val settings: Settings) {
      * a ese emulador, y si tampoco, el emulador sin juego. Nunca el selector de apps.
      */
     private fun gameIntent(pkg: String, g: Game): Intent? {
-        val uri = Uri.parse(g.romUri)
+        val uri = g.romUri?.let(Uri::parse)
         val profile = Emulators.profileFor(pkg)
+        if (uri == null) {
+            // Sin archivo (PS3 instalado desde PKG): solo con el código del juego.
+            val act = profile?.activities?.firstOrNull { activityExists(pkg, it) } ?: return null
+            return Intent(profile.action).setComponent(ComponentName(pkg, act)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(profile.titleIdExtra ?: return null, g.titleId ?: return null)
+        }
         val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         if (profile?.openOnly == true) return pm.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (profile?.retroArch == true) {
@@ -156,11 +165,15 @@ class Launcher(private val context: Context, private val settings: Settings) {
             if (path != null && core != null) return retroArchIntent(pkg, path, core)
         }
         profile?.activities?.firstOrNull { activityExists(pkg, it) }?.let { act ->
-            return Intent(profile.action).setComponent(ComponentName(pkg, act))
-                .setDataAndType(uri, "application/octet-stream").addFlags(flags).apply {
+            // Una carpeta (juego de PS3 en carpeta) no se pasa como dato: el emulador no puede abrirla por content://
+            // y la recibe por su ruta en el extra.
+            val dir = profile.titleIdExtra != null && runCatching { context.contentResolver.getType(uri) }.getOrNull() == DocumentsContract.Document.MIME_TYPE_DIR
+            return Intent(profile.action).setComponent(ComponentName(pkg, act)).addFlags(flags).apply {
+                    if (!dir) setDataAndType(uri, "application/octet-stream")
                     profile.uriExtra?.let { putExtra(it, uri.toString()) }
                     profile.pathExtra?.let { k -> filePath(uri)?.let { putExtra(k, it) } }
                     profile.boolExtras.forEach { (k, v) -> putExtra(k, v) }
+                    profile.titleIdExtra?.let { k -> g.titleId?.let { putExtra(k, it) } }
                 }
         }
         val view = Intent(Intent.ACTION_VIEW).setPackage(pkg).setDataAndType(uri, "application/octet-stream").addFlags(flags)

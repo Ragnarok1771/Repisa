@@ -634,6 +634,7 @@
     <string name="android_count">%1$s sulla mensola</string>
     <string name="android_loading">Lettura delle app…</string>
     <string name="launch_not_opened">%1$s non si è aperto (o si è chiuso appena avviato). Se succede di nuovo, prova ad aprirlo dall’emulatore.</string>
+    <string name="armsx3_share_off">ARMSX3 non condivide i giochi PS3 installati da PKG, quindi Repisa non può mostrarli. In ARMSX3 attiva Settings &gt; App &gt; Share installed games with other apps, poi tocca «Analizza emulatori».</string>
     <string name="price_by_country">Prezzo per paese</string>
     <string name="price_sorted">In %1$s · dal più economico</string>
     <string name="price_loading">Controllo dei prezzi in %1$d paesi…</string>
