@@ -54,6 +54,20 @@ class Armsx3Test {
         override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
     }
 
+    /** Dos versiones del mismo juego instaladas (europea y americana). */
+    class TwoVersions : ContentProvider() {
+        override fun onCreate() = true
+        override fun query(uri: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): Cursor =
+            MatrixCursor(arrayOf("title_id", "folder", "title", "category", "version")).apply {
+                addRow(arrayOf("NPEB01234", "NPEB01234", "J-STARS Victory VS+", "HG", "01.02"))
+                addRow(arrayOf("NPUB31234", "NPUB31234", "J-STARS Victory VS+", "HG", "01.00"))
+            }
+        override fun getType(uri: Uri) = null
+        override fun insert(uri: Uri, v: ContentValues?) = null
+        override fun delete(uri: Uri, s: String?, a: Array<out String>?) = 0
+        override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
+    }
+
     /** ARMSX3 con el ajuste apagado: su proveedor responde con SecurityException. */
     class NotSharing : ContentProvider() {
         override fun onCreate() = true
@@ -205,5 +219,58 @@ class Armsx3Test {
         assertTrue(games.isEmpty())
         assertNull(settings.armsx3Share)
         assertFalse(Launcher(app, settings).armsx3() != null)
+    }
+
+    @Test fun playStoreBuildUsesItsOwnAuthority() = runBlocking {
+        // Solo la versión de Google Play: su proveedor es com.armsx3.play.installed (no com.armsx3.installed).
+        install("com.armsx3.play", "com.armsx2.Main")
+        Robolectric.setupContentProvider(Sharing::class.java, "com.armsx3.play.installed")
+        val ps3 = EmulatorSource(app, settings).fetchGames { }.filter { it.consoleId == "ps3" }
+        assertEquals(listOf("NPEB01234"), ps3.mapNotNull { it.titleId })
+        assertEquals(Ps3.Share.OK.name, settings.armsx3Share)
+    }
+
+    @Test fun twoVersionsOfTheSameGameStaySeparate() = runBlocking {
+        install("com.armsx3", "com.armsx2.Main")
+        Robolectric.setupContentProvider(TwoVersions::class.java, "com.armsx3.installed")
+        val ps3 = EmulatorSource(app, settings).fetchGames { }.filter { it.consoleId == "ps3" }
+        // Mismo título, dos juegos (cada uno con sus horas y su estado); en la repisa se agrupan como copias.
+        assertEquals(setOf("emu:ps3:npeb01234", "emu:ps3:npub31234"), ps3.map { it.id }.toSet())
+    }
+
+    @Test fun gameFoundBeforeByItsPkgKeepsItsData() {
+        // Antes: el .pkg de la carpeta de ROMs era «el juego» (nombre técnico con el código dentro).
+        val old = Game("emu:ps3:up0700-npeb01234_00-jstarsvictoryvs0", Source.EMULATOR, "UP0700 NPEB01234 00 JSTARSVICTORYVS0", "ps3",
+            romName = "UP0700-NPEB01234_00-JSTARSVICTORYVS0", status = "PLAYING", notes = "Me quedé en el capítulo 3", trackedMinutes = 300)
+        val other = Game("emu:ps3:up0001-npub31234_00-jstars0000000000", Source.EMULATOR, "UP0001 NPUB31234", "ps3",
+            romName = "UP0001-NPUB31234_00-JSTARS0000000000", trackedMinutes = 60)
+        // Ahora: el mismo juego llega de ARMSX3 por su código, con otro id. Y la versión americana por su cuenta.
+        val fresh = listOf(
+            Game("emu:ps3:npeb01234", Source.EMULATOR, "J-STARS Victory VS+", "ps3", romName = "J-STARS Victory VS+", titleId = "NPEB01234"),
+            Game("emu:ps3:npub31234", Source.EMULATOR, "J-STARS Victory VS+", "ps3", romName = "J-STARS Victory VS+", titleId = "NPUB31234"),
+        )
+        val renamed = com.repisa.app.data.GoneMatch.renamed(fresh, mapOf(old.id to old, other.id to other), emptyMap(), leaving = true)
+        assertEquals(old.id, renamed["emu:ps3:npeb01234"]?.id)
+        assertEquals(other.id, renamed["emu:ps3:npub31234"]?.id)
+        // Y al juntarlos se quedan su estado, sus notas y sus horas.
+        val merged = com.repisa.app.data.mergeGame(renamed["emu:ps3:npeb01234"], fresh[0])
+        assertEquals("PLAYING", merged.status)
+        assertEquals("Me quedé en el capítulo 3", merged.notes)
+        assertEquals(300, merged.trackedMinutes)
+        assertEquals("NPEB01234", merged.titleId)
+    }
+
+    @Test fun titleIdIsCompatibleWithOldLibrariesAndBackups() {
+        val json = com.repisa.app.data.Http.json
+        val ser = kotlinx.serialization.builtins.ListSerializer(Game.serializer())
+        // Biblioteca o copia de una versión anterior (sin titleId): se lee igual.
+        val old = json.decodeFromString(ser, """[{"id":"emu:ps3:x","source":"EMULATOR","title":"X","consoleId":"ps3","notes":"n"}]""")
+        assertNull(old.single().titleId)
+        assertEquals("n", old.single().notes)
+        // Sin código no se escribe nada nuevo (una versión anterior lee lo mismo que antes)...
+        assertFalse(json.encodeToString(ser, old).contains("titleId"))
+        // ...y con código se guarda y se recupera.
+        val withId = json.encodeToString(ser, listOf(old.single().copy(titleId = "NPEB01234")))
+        assertEquals("NPEB01234", json.decodeFromString(ser, withId).single().titleId)
     }
 }

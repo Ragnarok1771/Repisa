@@ -29,7 +29,12 @@ object GoneMatch {
         key(g.originalTitle)?.let(::add)
         g.altTitles.forEach { a -> key(a)?.let(::add) }
         g.romName?.let { key(EmulatorSource.cleanTitle(it.replace(reExt, ""))) }?.let(::add)
+        // PS3: el código del juego, también el que lleva el nombre de un .pkg («UP0700-NPEB01234_00-...»), así un juego
+        // reconocido antes por su archivo conserva sus datos al reconocerse ahora por su código.
+        if (g.consoleId == "ps3") (g.titleId ?: g.romName?.uppercase()?.let { reTitleId.find(it)?.value })?.let { add("id:$it") }
     }
+
+    private val reTitleId = Regex("[A-Z]{4}[0-9]{5}")
 
     /**
      * Juegos nuevos de esta sincronización que son uno guardado con otro nombre: id nuevo → el guardado (del archivo, o

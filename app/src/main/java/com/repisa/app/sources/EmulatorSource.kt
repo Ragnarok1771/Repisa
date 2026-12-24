@@ -59,8 +59,9 @@ class EmulatorSource(private val context: Context, private val settings: Setting
                 else Ps3.decode(settings.armsx3Titles)
             val known = games.values.mapNotNullTo(HashSet()) { it.titleId }
             list.filter { it.titleId !in known }.forEach { t ->
+                // Por su código: dos versiones con el mismo título (europea y americana) son dos juegos con sus datos.
                 val name = t.title ?: t.titleId
-                add(Game("emu:ps3:${romKey(name)}", Source.EMULATOR, name, "ps3", romName = name, titleId = t.titleId))
+                add(Game("emu:ps3:${t.titleId.lowercase()}", Source.EMULATOR, name, "ps3", romName = name, titleId = t.titleId))
             }
         } ?: run { settings.armsx3Share = null }
 
